@@ -1,0 +1,56 @@
+{
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "言练 AI",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/practice/practice",
+      "style": {
+        "navigationBarTitleText": "选择训练"
+      }
+    },
+    {
+      "path": "pages/english/english",
+      "style": {
+        "navigationBarTitleText": "英语口语训练"
+      }
+    },
+    {
+      "path": "pages/english-chat/english-chat",
+      "style": {
+        "navigationBarTitleText": "英语口语对话",
+        "navigationStyle": "custom",
+        "navigationBarBackgroundColor": "#F5F7FA"
+      }
+    },
+    {
+      "path": "pages/english-report/english-report",
+      "style": {
+        "navigationBarTitleText": "英语口语复盘",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/report/report",
+      "style": {
+        "navigationBarTitleText": "训练报告"
+      }
+    },
+    {
+      "path": "pages/profile/profile",
+      "style": {
+        "navigationBarTitleText": "我的"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "言练 AI",
+    "navigationBarBackgroundColor": "#F6F7F9",
+    "backgroundColor": "#F6F7F9"
+  }
+}

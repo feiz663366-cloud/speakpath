@@ -1,0 +1,29 @@
+{
+  "name": "言练 AI",
+  "appid": "__UNI__YANLIAN001",
+  "description": "AI 表达与英语口语训练",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "app-plus": {
+    "usingComponents": true
+  },
+  "h5": {
+    "title": "言练 AI",
+    "router": { "mode": "hash" }
+  },
+  "mp-weixin": {
+    "appid": "",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "postcss": true,
+      "minified": true
+    },
+    "permission": {
+      "scope.record": {
+        "desc": "用于英语口语练习中的语音输入和转写"
+      }
+    }
+  }
+}
