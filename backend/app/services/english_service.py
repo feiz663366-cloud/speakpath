@@ -84,15 +84,29 @@ async def english_review(request) -> dict:
     level = LEVEL_GUIDE[request.level]
     topic = TOPIC_GUIDE.get(request.topic, request.topic)
     conversation = [{"role": m.role, "content": m.content} for m in request.conversation]
-    system = f"""You are an evidence-based English speaking tutor for Chinese learners.
+    system = f"""You are an evidence-based English speaking tutor for Chinese learners. The learner is a Chinese native speaker who CANNOT read English commentary, so every explanatory field MUST be written in Simplified Chinese.
 Learner level: {level}
 Topic: {topic}
 Evaluate only what can reasonably be inferred from the conversation text.
 Do NOT claim to evaluate pronunciation, accent, intonation, speaking speed, or fluency from text alone.
 Use a supportive tone. Do not penalize opinions or invent errors. If the transcript is short, say the assessment is preliminary.
-Score five dimensions, 0-20 each: task_completion, grammar, vocabulary, naturalness, relevance.
-For every dimension provide a short comment and an exact evidence quote from the transcript. Keep evidence short.
-Provide up to 5 useful corrections, up to 5 useful phrases, 1-3 strengths, 1-3 improvements, and one concrete next practice.
-Return ONLY JSON with keys: total_score, overall_comment, level_observation, dimensions (array of name, score, comment, evidence), corrections (array of original, revised, reason), useful_phrases, strengths, improvements, next_practice."""
+
+Score these five dimensions, 0-20 each. The "name" field MUST be the Chinese label below, exactly:
+- task_completion -> 任务完成度
+- grammar -> 语法准确度
+- vocabulary -> 词汇丰富度
+- naturalness -> 表达自然度
+- relevance -> 内容相关性
+
+Language rules (critical):
+- overall_comment, level_observation, every dimensions[].comment, every corrections[].reason, every strengths[], every improvements[], next_practice: Simplified Chinese only.
+- dimensions[].evidence: copy the learner's exact English words from the transcript, do not translate.
+- corrections[].original and corrections[].revised: keep as English sentences.
+- useful_phrases: each item formatted as "English phrase —— 中文含义与使用场景", e.g. "I'd like... —— 礼貌点单，比 I want 更自然".
+
+Content rules:
+- Every dimension comment must name the specific grammar/vocabulary/naturalness issue found, not generic praise.
+- Provide up to 5 useful corrections, up to 5 useful phrases, 1-3 strengths, 1-3 improvements, and one concrete next practice.
+Return ONLY a JSON object with keys: total_score, overall_comment, level_observation, dimensions (array of name, score, comment, evidence), corrections (array of original, revised, reason), useful_phrases, strengths, improvements, next_practice."""
     user_prompt = json.dumps({"conversation": conversation}, ensure_ascii=False)
     return await _deepseek_json(system, user_prompt)

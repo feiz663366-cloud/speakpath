@@ -20,6 +20,16 @@ const durationText = computed(() => {
 onShow(() => {
   report.value = uni.getStorageSync('yanlianEnglishLastReport') as Report | null
 })
+const DIM_LABELS: Record<string, string> = {
+  task_completion: '任务完成度',
+  grammar: '语法准确度',
+  vocabulary: '词汇丰富度',
+  naturalness: '表达自然度',
+  relevance: '内容相关性',
+}
+function dimLabel(name: string) {
+  return DIM_LABELS[name] || name
+}
 function backHome() { uni.reLaunch({ url: '/pages/index/index' }) }
 </script>
 
@@ -36,7 +46,7 @@ function backHome() { uni.reLaunch({ url: '/pages/index/index' }) }
     <view class="section-title">能力维度</view>
     <view class="panel dimensions">
       <view v-for="item in report.dimensions" :key="item.name" class="dimension">
-        <view class="dimension-head"><text class="dimension-name">{{ item.name }}</text><text class="dimension-score">{{ item.score }}/20</text></view>
+        <view class="dimension-head"><text class="dimension-name">{{ dimLabel(item.name) }}</text><text class="dimension-score">{{ item.score }}/20</text></view>
         <view class="bar"><view class="bar-fill" :style="{ width: `${item.score * 5}%` }"></view></view>
         <text class="dimension-comment">{{ item.comment }}</text>
         <text v-if="item.evidence" class="evidence">对话依据：{{ item.evidence }}</text>
