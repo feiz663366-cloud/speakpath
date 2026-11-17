@@ -5,3 +5,7 @@ dist/
 __pycache__/
 *.pyc
 .DS_Store
+
+# WorkBuddy 本地产物
+_verify/
+frontend/.npmrc

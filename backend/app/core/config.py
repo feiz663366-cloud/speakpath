@@ -1,10 +1,19 @@
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# backend/ 目录的绝对路径。用绝对路径定位 .env，避免从其它目录启动 uvicorn 时读不到配置。
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     app_name: str = "Yanlian AI API"
     app_env: str = "development"
     api_prefix: str = "/api/v1"
-    frontend_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # 5174 为 5173 被占用时 vite 自动顺延的端口，一并放行避免本地联调跨域失败。
+    frontend_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:5174,http://127.0.0.1:5174"
+    )
 
     deepseek_api_key: str = ""
     deepseek_base_url: str = "https://api.deepseek.com"
@@ -15,6 +24,8 @@ class Settings(BaseSettings):
     tencent_region: str = "ap-guangzhou"
     tencent_tts_voice_type: int = 402001
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
+    model_config = SettingsConfigDict(
+        env_file=str(BACKEND_DIR / ".env"), extra="ignore", case_sensitive=False
+    )
 
 settings = Settings()
