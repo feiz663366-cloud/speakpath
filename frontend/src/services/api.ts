@@ -1,5 +1,10 @@
 // 本地开发默认地址。部署后请改为已备案并配置 HTTPS 的 API 域名。
-export const API_BASE_URL = 'http://127.0.0.1:8000/api/v1'
+// 真机调试时：在 frontend 下新建 .env.local，写入
+//   VITE_API_BASE_URL=http://<电脑局域网IP>:8000/api/v1
+// 然后重新执行 npm run dev:mp-weixin（电脑与手机需连同一个 WiFi）。
+const DEFAULT_BASE_URL = 'http://127.0.0.1:8000/api/v1'
+const envBase = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || '').trim()
+export const API_BASE_URL = (envBase || DEFAULT_BASE_URL).replace(/\/+$/, '')
 
 type RequestOptions = {
   url: string

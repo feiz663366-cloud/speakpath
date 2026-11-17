@@ -9,3 +9,6 @@ __pycache__/
 # WorkBuddy 本地产物
 _verify/
 frontend/.npmrc
+
+# 真机调试本地配置（含局域网 IP，不入库）
+frontend/.env.local
