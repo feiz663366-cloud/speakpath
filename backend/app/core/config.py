@@ -24,6 +24,11 @@ class Settings(BaseSettings):
     tencent_region: str = "ap-guangzhou"
     tencent_tts_voice_type: int = 402001
 
+    # 实时通话的语音识别引擎：vosk（本地离线，默认）/ browser（前端识别）/ tencent（云端，待接入）
+    asr_provider: str = "vosk"
+    # 留空则使用 backend/models/vosk-model-small-en-us-0.15
+    vosk_model_dir: str = ""
+
     model_config = SettingsConfigDict(
         env_file=str(BACKEND_DIR / ".env"), extra="ignore", case_sensitive=False
     )

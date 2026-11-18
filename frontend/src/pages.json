@@ -28,6 +28,14 @@
       }
     },
     {
+      "path": "pages/english-call/english-call",
+      "style": {
+        "navigationBarTitleText": "实时通话",
+        "navigationStyle": "custom",
+        "navigationBarBackgroundColor": "#0D1B2A"
+      }
+    },
+    {
       "path": "pages/english-report/english-report",
       "style": {
         "navigationBarTitleText": "英语口语复盘",
