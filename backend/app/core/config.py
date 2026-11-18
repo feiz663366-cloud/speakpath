@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     asr_provider: str = "vosk"
     # 留空则使用 backend/models/vosk-model-small-en-us-0.15
     vosk_model_dir: str = ""
+    # 中文识别模型（朗读/自由表达训练用）。Vosk 不支持非 ASCII 路径，必须放纯英文目录
+    vosk_cn_model_dir: str = "D:/wb-models/vosk-model-small-cn-0.22"
 
     model_config = SettingsConfigDict(
         env_file=str(BACKEND_DIR / ".env"), extra="ignore", case_sensitive=False

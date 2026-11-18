@@ -10,7 +10,43 @@
     {
       "path": "pages/practice/practice",
       "style": {
-        "navigationBarTitleText": "选择训练"
+        "navigationBarTitleText": "选择训练",
+        "navigationBarBackgroundColor": "#FDF8F2"
+      }
+    },
+    {
+      "path": "pages/practice-read/practice-read",
+      "style": {
+        "navigationBarTitleText": "精选朗读",
+        "navigationBarBackgroundColor": "#FDF8F2"
+      }
+    },
+    {
+      "path": "pages/practice-free/practice-free",
+      "style": {
+        "navigationBarTitleText": "自由表达",
+        "navigationBarBackgroundColor": "#FDF8F2"
+      }
+    },
+    {
+      "path": "pages/practice-train/practice-train",
+      "style": {
+        "navigationBarTitleText": "训练中",
+        "navigationBarBackgroundColor": "#FDF8F2"
+      }
+    },
+    {
+      "path": "pages/practice-report/practice-report",
+      "style": {
+        "navigationBarTitleText": "训练分析",
+        "navigationBarBackgroundColor": "#FDF8F2"
+      }
+    },
+    {
+      "path": "pages/practice-history/practice-history",
+      "style": {
+        "navigationBarTitleText": "训练记录",
+        "navigationBarBackgroundColor": "#FDF8F2"
       }
     },
     {

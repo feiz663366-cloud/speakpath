@@ -16,3 +16,6 @@ frontend/.env.local
 # 离线识别模型（体积大，不入库）
 backend/models/*.zip
 backend/models/vosk-model-*/
+
+# 训练记录与录音（本地产物，不入库）
+backend/data/
