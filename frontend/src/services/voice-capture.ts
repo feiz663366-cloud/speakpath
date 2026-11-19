@@ -241,8 +241,9 @@ export class VoiceCapture {
           numberOfChannels: 1,
           encodeBitRate: 48000,
           format: 'PCM',
-          // 单位 KB；8KB ≈ 256ms，既保证 VAD 精度又不至于回调过密
-          frameSize: 8,
+          // 单位 KB。微信的 PCM 单帧下限约 1024 个采样点（16k/16bit 正好 2KB ≈ 64ms），
+          // 取 2 是在不触底的前提下把"打断"的感知延迟压到最小。
+          frameSize: 2,
         });
       } catch (error) {
         settle(() => reject(new Error((error as Error)?.message || '录音启动失败')));
