@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { practiceApi, type Board, type GeneratedTopic } from '../../services/practice-api'
+import { handleActivationError } from '../../services/http'
 import { RecordingCapture, arrayBufferToBase64 } from '../../services/recording-capture'
 
 const topic = ref('')
@@ -44,6 +45,7 @@ const generate = async () => {
       duration_sec: durationMin.value * 60,
     })
   } catch (error) {
+    if (handleActivationError(error)) return
     uni.showToast({ title: (error as Error).message, icon: 'none' })
   } finally {
     generating.value = false
@@ -81,6 +83,7 @@ const toggleRecord = async () => {
         uni.showToast({ title: '没听清，请再说一次', icon: 'none' })
       }
     } catch (error) {
+      if (handleActivationError(error)) return
       uni.showToast({ title: (error as Error).message, icon: 'none' })
     } finally {
       recognizing.value = false

@@ -4,7 +4,7 @@ import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { LiveClient, type LiveEvent } from '@/services/live-client'
 import { VoiceCapture } from '@/services/voice-capture'
 import { SpeechPlayer } from '@/services/speech-playback'
-import { apiRequest } from '@/services/api'
+import { apiRequest, wechatLogin } from '@/services/api'
 
 type Bubble = {
   role: 'user' | 'assistant'
@@ -190,9 +190,14 @@ async function startCall(): Promise<void> {
       else if (!generating) state.value = 'idle'
       refreshStatus()
     },
+    onUnavailable: (reason) => {
+      // 播报不可用时只提示一次，通话本身继续（字幕照常推进），不打断用户
+      uni.showToast({ title: reason, icon: 'none', duration: 2600 })
+    },
   })
   const rateMap: Record<string, number> = { beginner: 0.82, elementary: 0.9, intermediate: 0.98, advanced: 1.05 }
   player.setRate(rateMap[level.value] ?? 0.95)
+  player.setLevel(level.value)
 
   client = new LiveClient({
     onEvent: handleEvent,
@@ -207,6 +212,7 @@ async function startCall(): Promise<void> {
   })
 
   try {
+    await wechatLogin()
     const ready = await client.connect()
     asrProvider.value = ready.asr?.provider || ''
     client.start({ level: level.value, mode: mode.value, topic: topic.value, enrich: true })
@@ -283,7 +289,6 @@ async function startMicrophone(): Promise<void> {
 function sendDraft(): void {
   const text = draft.value.trim()
   if (!text || !client) return
-  pushBubble({ role: 'user', content: text })
   draft.value = ''
   state.value = 'thinking'
   client.sendText(text)

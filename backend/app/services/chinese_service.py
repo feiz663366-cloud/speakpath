@@ -15,9 +15,8 @@ import uuid
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-import httpx
-
 from app.core.config import settings
+from app.services.http_client import get_client
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = BACKEND_DIR / "data"
@@ -97,15 +96,14 @@ async def _deepseek_json(system_prompt: str, user_prompt: str) -> dict:
             {"role": "user", "content": user_prompt},
         ],
     }
-    async with httpx.AsyncClient(timeout=90) as client:
-        response = await client.post(
-            f"{settings.deepseek_base_url.rstrip('/')}/chat/completions",
-            headers=headers,
-            json=payload,
-        )
-        if response.status_code != 200:
-            raise RuntimeError(f"AI 调用失败（{response.status_code}）：{response.text[:200]}")
-        data = response.json()
+    response = await get_client().post(
+        f"{settings.deepseek_base_url.rstrip('/')}/chat/completions",
+        headers=headers,
+        json=payload,
+    )
+    if response.status_code != 200:
+        raise RuntimeError(f"AI 调用失败（{response.status_code}）：{response.text[:200]}")
+    data = response.json()
     return json.loads(data["choices"][0]["message"]["content"])
 
 
@@ -167,6 +165,9 @@ def _clean(text: str) -> str:
 def char_accuracy(reference: str, hypothesis: str) -> float:
     """字准率 = 1 - 编辑距离/参考长度。原始值含识别引擎误差，需校准后再打分。"""
     ref, hyp = _clean(reference), _clean(hypothesis)
+    # 防止超长文本触发 O(n*m) 的 CPU 消耗。
+    if len(ref) > 5000 or len(hyp) > 5000:
+        ref, hyp = ref[:5000], hyp[:5000]
     if not ref:
         return 0.0
     prev = list(range(len(hyp) + 1))
@@ -573,8 +574,42 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id TEXT PRIMARY KEY,
+                openid TEXT NOT NULL UNIQUE,
+                unionid TEXT,
+                created_at TEXT NOT NULL,
+                last_login_at TEXT NOT NULL
+            )
+            """
+        )
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(practice_records)").fetchall()}
+        if "user_id" not in columns:
+            conn.execute("ALTER TABLE practice_records ADD COLUMN user_id TEXT")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_records_user_created ON practice_records(user_id, created_at DESC)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_records_created ON practice_records(created_at DESC)")
         conn.commit()
+
+
+def upsert_user(openid: str, unionid: str | None = None) -> dict:
+    """Create or update a WeChat user without ever storing session_key."""
+    import uuid
+
+    init_db()
+    now = _now()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute("SELECT id, openid, created_at FROM users WHERE openid = ?", (openid,)).fetchone()
+        if row:
+            conn.execute("UPDATE users SET unionid = COALESCE(?, unionid), last_login_at = ? WHERE id = ?", (unionid, now, row[0]))
+            user = {"id": row[0], "openid": row[1], "created_at": row[2]}
+        else:
+            user_id = uuid.uuid4().hex
+            conn.execute("INSERT INTO users(id, openid, unionid, created_at, last_login_at) VALUES(?,?,?,?,?)", (user_id, openid, unionid, now, now))
+            user = {"id": user_id, "openid": openid, "created_at": now}
+        conn.commit()
+    return user
 
 
 def save_record(
@@ -587,6 +622,7 @@ def save_record(
     material_id: str | None = None,
     reference: str | None = None,
     audio_url: str | None = None,
+    user_id: str | None = None,
 ) -> str:
     init_db()
     record_id = uuid.uuid4().hex[:12]
@@ -596,8 +632,8 @@ def save_record(
             """
             INSERT INTO practice_records
               (id, created_at, practice_type, board, material_id, title, prompt, reference,
-               transcript, duration_sec, speech_rate, total_score, report, audio_url)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+               transcript, duration_sec, speech_rate, total_score, report, audio_url, user_id)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             """,
             (
                 record_id,
@@ -614,19 +650,26 @@ def save_record(
                 int(report.get("total_score") or 0),
                 json.dumps(report, ensure_ascii=False),
                 audio_url,
+                user_id,
             ),
         )
         conn.commit()
     return record_id
 
 
-def list_records(practice_type: str | None = None, limit: int = 30) -> list[dict]:
+def list_records(practice_type: str | None = None, limit: int = 30, user_id: str | None = None) -> list[dict]:
     init_db()
     sql = "SELECT id, created_at, practice_type, board, title, duration_sec, speech_rate, total_score, audio_url, report FROM practice_records"
     params: list = []
+    conditions: list[str] = []
     if practice_type and practice_type != "all":
-        sql += " WHERE practice_type = ?"
+        conditions.append("practice_type = ?")
         params.append(practice_type)
+    if user_id:
+        conditions.append("user_id = ?")
+        params.append(user_id)
+    if conditions:
+        sql += " WHERE " + " AND ".join(conditions)
     sql += " ORDER BY created_at DESC LIMIT ?"
     params.append(limit)
     with _db_lock, sqlite3.connect(DB_PATH) as conn:
@@ -652,11 +695,14 @@ def list_records(practice_type: str | None = None, limit: int = 30) -> list[dict
     return result
 
 
-def get_record(record_id: str) -> dict | None:
+def get_record(record_id: str, user_id: str | None = None) -> dict | None:
     init_db()
     with _db_lock, sqlite3.connect(DB_PATH) as conn:
         conn.row_factory = sqlite3.Row
-        row = conn.execute("SELECT * FROM practice_records WHERE id = ?", (record_id,)).fetchone()
+        if user_id:
+            row = conn.execute("SELECT * FROM practice_records WHERE id = ? AND user_id = ?", (record_id, user_id)).fetchone()
+        else:
+            row = conn.execute("SELECT * FROM practice_records WHERE id = ?", (record_id,)).fetchone()
     if not row:
         return None
     return {
@@ -676,7 +722,16 @@ def get_record(record_id: str) -> dict | None:
     }
 
 
-def stats(practice_type: str | None = "all") -> dict:
+def has_audio_for_user(filename: str, user_id: str) -> bool:
+    init_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        return conn.execute(
+            "SELECT 1 FROM practice_records WHERE user_id = ? AND audio_url LIKE ? LIMIT 1",
+            (user_id, f"%/{filename}"),
+        ).fetchone() is not None
+
+
+def stats(practice_type: str | None = "all", user_id: str | None = None) -> dict:
     """成长记录：总次数、平均分、累计时长、趋势、薄弱关键词。"""
     init_db()
     where = ""
@@ -684,6 +739,10 @@ def stats(practice_type: str | None = "all") -> dict:
     if practice_type and practice_type != "all":
         where = " WHERE practice_type = ?"
         params.append(practice_type)
+    if user_id:
+        where += " AND " if where else " WHERE "
+        where += "user_id = ?"
+        params.append(user_id)
 
     with _db_lock, sqlite3.connect(DB_PATH) as conn:
         conn.row_factory = sqlite3.Row

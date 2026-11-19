@@ -1,5 +1,6 @@
 /** 中文口才训练相关的接口封装。 */
-import { API_BASE_URL } from './api'
+import { API_BASE_URL, TOKEN_KEY } from './api'
+import { authRequest } from './http'
 
 const ORIGIN = API_BASE_URL.replace(/\/api\/v1$/, '')
 
@@ -9,26 +10,38 @@ export function absoluteUrl(path?: string | null): string {
   return `${ORIGIN}${path}`
 }
 
+/**
+ * 录音回放地址，额外拼上登录令牌。
+ * 播放音频用的是 <audio> / uni.createInnerAudioContext，走浏览器原生请求，
+ * 不会带 Authorization 头，所以令牌只能放在查询参数里。
+ */
+export function audioUrl(path?: string | null): string {
+  const url = absoluteUrl(path)
+  if (!url) return ''
+  let token = ''
+  try {
+    token = uni.getStorageSync(TOKEN_KEY) || ''
+  } catch {
+    token = ''
+  }
+  if (!token) return url
+  return `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`
+}
+
+/**
+ * 公开接口：不需要登录、不需要激活。
+ * 素材浏览必须公开——审核员和第一次进来的用户没有激活码，
+ * 如果连板块和范文都看不到，会判「功能不完整」直接驳回。
+ */
+const PUBLIC_PATHS = ['/practice/boards', '/practice/materials', '/practice/asr/status']
+
+function isPublic(path: string): boolean {
+  const clean = path.split('?')[0]
+  return PUBLIC_PATHS.some((item) => clean === item || clean.startsWith(`${item}/`))
+}
+
 function request<T>(path: string, method: 'GET' | 'POST' = 'GET', data?: unknown): Promise<T> {
-  return new Promise((resolve, reject) => {
-    uni.request({
-      url: `${API_BASE_URL}${path}`,
-      method,
-      data: data as any,
-      header: { 'Content-Type': 'application/json' },
-      timeout: 120000,
-      success: (res) => {
-        const status = res.statusCode ?? 0
-        if (status >= 200 && status < 300) {
-          resolve(res.data as T)
-          return
-        }
-        const detail = (res.data as any)?.detail
-        reject(new Error(typeof detail === 'string' ? detail : `请求失败（${status}）`))
-      },
-      fail: (err) => reject(new Error(err?.errMsg || '网络请求失败，请确认后端已启动')),
-    })
-  })
+  return authRequest<T>({ path, method, data, needAuth: !isPublic(path) })
 }
 
 export type Board = { key: string; name: string; desc: string; count?: number; hint?: string }

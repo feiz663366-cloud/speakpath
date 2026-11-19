@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
+from app.core.config import settings
+from app.services import activation_service, auth_service, chinese_service
+from app.services.auth_service import current_user
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+class WechatLoginRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=512)
+
+
+class ActivateRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=64)
+
+
+@router.post("/wechat/login")
+async def wechat_login(request: WechatLoginRequest):
+    try:
+        session = await auth_service.exchange_wechat_code(request.code.strip())
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=401, detail="微信登录失败，请重试") from exc
+
+    user = chinese_service.upsert_user(session["openid"], session.get("unionid"))
+    status = activation_service.get_status(user["id"])
+    return {
+        "access_token": auth_service.issue_token(user["id"], user["openid"]),
+        "token_type": "bearer",
+        "expires_in": settings.auth_token_ttl_days * 86400,
+        "user": {"id": user["id"], "created_at": user["created_at"], **status},
+    }
+
+
+@router.get("/me")
+async def me(user: dict = Depends(current_user)):
+    """当前用户信息 + 激活状态。前端进首页调一次，决定显示训练入口还是激活引导。"""
+    activation_service.ensure_user_row(user["id"], user.get("openid", ""))
+    status = activation_service.get_status(user["id"])
+    return {
+        "id": user["id"],
+        **status,
+        # 前端据此决定文案；不做任何购买引导，只提示输入激活码
+        "activation_required": not status["activated"],
+    }
+
+
+@router.post("/activate")
+async def activate(request: ActivateRequest, user: dict = Depends(current_user)):
+    """兑换激活码。失败原因用 4xx + detail 返回，前端直接展示 detail。"""
+    return activation_service.redeem(request.code, user["id"], user.get("openid", ""))

@@ -25,6 +25,7 @@ from app.core.config import settings
 SetLogLevel(-1)
 
 SAMPLE_RATE = 16000
+MAX_SESSION_BYTES = SAMPLE_RATE * 2 * 600  # 单次最多 10 分钟，避免内存和磁盘无限增长
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 AUDIO_DIR = BACKEND_DIR / "data" / "audio"
 
@@ -111,6 +112,8 @@ class AudioSession:
     def feed(self, pcm: bytes) -> str:
         if self.finished or not pcm:
             return self.partial
+        if self.total_bytes + len(pcm) > MAX_SESSION_BYTES:
+            raise ValueError("单次录音不能超过 10 分钟")
         self.pcm_chunks.append(pcm)
         self.total_bytes += len(pcm)
         if self.recognizer.AcceptWaveform(pcm):

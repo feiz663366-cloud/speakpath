@@ -8,6 +8,12 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     app_name: str = "Yanlian AI API"
     app_env: str = "development"
+    wechat_app_id: str = ""
+    wechat_app_secret: str = ""
+    auth_token_secret: str = "change-me-in-production"
+    auth_token_ttl_days: int = 30
+    # 管理接口口令（批量生成激活码用）。留空则 /admin 接口整体禁用。
+    admin_token: str = ""
     api_prefix: str = "/api/v1"
     # 5174 为 5173 被占用时 vite 自动顺延的端口，一并放行避免本地联调跨域失败。
     frontend_origins: str = (

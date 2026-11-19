@@ -2,24 +2,30 @@
 import { onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import { practiceApi, type Board, type GrowthStats } from '../../services/practice-api'
+import { activationApi } from '../../services/activation-api'
 
 const freeBoards = ref<Board[]>([])
 const stats = ref<GrowthStats | null>(null)
 const loading = ref(true)
+/** 未激活时给一条提示，避免用户点进训练才被拦。默认 true，避免首屏闪一下提示条 */
+const activated = ref(true)
 
 const goRead = () => uni.navigateTo({ url: '/pages/practice-read/practice-read' })
 const goFree = (board?: string) =>
   uni.navigateTo({ url: `/pages/practice-free/practice-free${board ? `?board=${board}` : ''}` })
 const goHistory = (tab = 'history') => uni.navigateTo({ url: `/pages/practice-history/practice-history?tab=${tab}` })
+const goActivate = () => uni.navigateTo({ url: '/pages/activate/activate' })
 
 const load = async () => {
   try {
-    const [boardData, statData] = await Promise.all([
+    const [boardData, statData, me] = await Promise.all([
       practiceApi.boards(),
       practiceApi.stats().catch(() => null),
+      activationApi.me().catch(() => null),
     ])
     freeBoards.value = boardData.free_boards
     stats.value = statData
+    if (me) activated.value = me.activated
   } catch (error) {
     uni.showToast({ title: (error as Error).message, icon: 'none' })
   } finally {
@@ -52,6 +58,14 @@ onShow(load)
           <text class="stat-label">累计分钟</text>
         </view>
       </view>
+    </view>
+
+    <view v-if="!activated" class="gate-tip" @click="goActivate">
+      <view class="gate-copy">
+        <text class="gate-title">当前未激活</text>
+        <text class="gate-sub">输入激活码后即可开始全部训练</text>
+      </view>
+      <text class="gate-arrow">›</text>
     </view>
 
     <view class="mode-row">
@@ -154,6 +168,35 @@ onShow(load)
   height: 46rpx;
   background: #ecd8c2;
 }
+.gate-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff4e8;
+  border: 1rpx solid #f2ddc2;
+  border-radius: 20rpx;
+  padding: 22rpx 26rpx;
+  margin-top: 20rpx;
+}
+.gate-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+.gate-title {
+  font-size: 25rpx;
+  font-weight: 800;
+  color: #a8764f;
+}
+.gate-sub {
+  font-size: 21rpx;
+  color: #b08f70;
+}
+.gate-arrow {
+  font-size: 34rpx;
+  color: #d3b394;
+}
+
 .mode-row {
   display: flex;
   gap: 20rpx;

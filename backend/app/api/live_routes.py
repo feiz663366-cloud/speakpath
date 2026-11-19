@@ -37,13 +37,18 @@ import logging
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from app.services.asr_service import SAMPLE_RATE, asr_status, create_session
+from app.services.asr_service import SAMPLE_RATE, asr_status, create_session, run_vosk
 from app.services.english_service import enrich_english_turn, stream_english_chat
+from app.core.config import settings
+from app.services.auth_service import verify_token
 
 logger = logging.getLogger("yanlian.live")
 router = APIRouter()
 
 MAX_HISTORY_MESSAGES = 40
+MAX_AUDIO_FRAME_BYTES = 100_000
+MAX_CALL_AUDIO_BYTES = 16_000 * 2 * 600
+MAX_TEXT_LENGTH = 3_000
 ALLOWED_LEVELS = {"beginner", "elementary", "intermediate", "advanced"}
 ALLOWED_MODES = {"scene", "free"}
 
@@ -62,6 +67,8 @@ class LiveCallSession:
         self.partial_reply = ""
         self.turn_index = 0
         self.closed = False
+        self.background_tasks: set[asyncio.Task] = set()
+        self.audio_bytes = 0
 
     # ------------------------------------------------------------------ 基础
     async def send(self, payload: dict) -> None:
@@ -83,6 +90,12 @@ class LiveCallSession:
             except Exception:  # noqa: BLE001
                 pass
             self.asr = None
+        tasks = list(self.background_tasks)
+        self.background_tasks.clear()
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
 
     # ------------------------------------------------------------------ 识别
     async def feed_audio(self, pcm_b64: str) -> None:
@@ -90,17 +103,25 @@ class LiveCallSession:
             return
         if self.asr is None:
             try:
-                self.asr = await asyncio.to_thread(create_session)
+                self.asr = await run_vosk(create_session)
             except Exception as exc:  # noqa: BLE001
                 self.asr_failed = True
                 await self.send({"type": "error", "message": str(exc), "fatal": "asr"})
                 return
         try:
-            pcm = base64.b64decode(pcm_b64, validate=False)
+            pcm = base64.b64decode(pcm_b64, validate=True)
         except (binascii.Error, ValueError):
             return
+        if not pcm or len(pcm) > MAX_AUDIO_FRAME_BYTES:
+            await self.send({"type": "error", "message": "音频帧过大或为空"})
+            return
+        if self.audio_bytes + len(pcm) > MAX_CALL_AUDIO_BYTES:
+            await self.send({"type": "error", "message": "单次通话不能超过 10 分钟", "fatal": "audio_limit"})
+            self.asr_failed = True
+            return
+        self.audio_bytes += len(pcm)
         try:
-            result = await asyncio.to_thread(self.asr.accept, pcm)
+            result = await run_vosk(self.asr.accept, pcm)
         except Exception as exc:  # noqa: BLE001
             logger.warning("识别失败：%s", exc)
             return
@@ -119,7 +140,7 @@ class LiveCallSession:
         if self.asr is None:
             return
         try:
-            result = await asyncio.to_thread(self.asr.force_final)
+            result = await run_vosk(self.asr.force_final)
         except Exception:  # noqa: BLE001
             return
         final = (result or {}).get("final")
@@ -183,7 +204,9 @@ class LiveCallSession:
         await self.send({"type": "reply_done", "text": final_text, "interrupted": False})
 
         if self.enrich_enabled and final_text and user_text:
-            asyncio.create_task(self._run_enrich(user_text, final_text))
+            task = asyncio.create_task(self._run_enrich(user_text, final_text))
+            self.background_tasks.add(task)
+            task.add_done_callback(self.background_tasks.discard)
 
     async def _run_enrich(self, user_text: str, reply_text: str) -> None:
         """旁路补充信息：晚到也不影响通话，失败就静默丢弃。"""
@@ -226,6 +249,15 @@ class LiveCallSession:
 @router.websocket("/english/live")
 async def english_live(websocket: WebSocket) -> None:
     await websocket.accept()
+    token = websocket.query_params.get("token")
+    if settings.app_env.lower() not in {"development", "dev", "test"}:
+        try:
+            if not token:
+                raise ValueError("missing token")
+            verify_token(token)
+        except ValueError:
+            await websocket.close(code=1008, reason="请先登录")
+            return
     session = LiveCallSession(websocket)
     await session.send(
         {
@@ -253,6 +285,9 @@ async def english_live(websocket: WebSocket) -> None:
                 await session.feed_audio(message.get("pcm") or "")
             elif kind == "text":
                 text = str(message.get("text") or "").strip()
+                if len(text) > MAX_TEXT_LENGTH:
+                    await session.send({"type": "error", "message": "文本过长"})
+                    continue
                 if text:
                     await session.send({"type": "asr", "final": text})
                     await session.start_reply(text)

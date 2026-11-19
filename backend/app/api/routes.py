@@ -1,4 +1,7 @@
+import base64
+
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form
+from fastapi.responses import Response
 from app.schemas.practice import AnalyzeRequest, AnalyzeResponse
 from app.schemas.english import (
     EnglishChatRequest, EnglishChatResponse,
@@ -81,3 +84,34 @@ async def synthesize_english(request: EnglishTTSRequest):
         raise HTTPException(status_code=503, detail=str(exc))
     except Exception as exc:
         raise HTTPException(status_code=502, detail="语音播报暂时不可用，请稍后重试") from exc
+
+
+@router.get("/speech/tts")
+async def synthesize_english_direct(text: str, level: str = "beginner"):
+    """直接返回 MP3 音频流，供小程序 InnerAudioContext 播放。
+
+    为什么需要这个 GET：小程序的音频播放器只能吃 URL，**不能设置请求头**，
+    也没法把 POST 的 base64 直接喂进去。所以额外提供一个"把合成结果当文件返回"
+    的入口，前端把 `src` 指向它即可，不需要落盘再读。
+    """
+    if not text:
+        raise HTTPException(status_code=400, detail="缺少要朗读的文本")
+    try:
+        audio_base64 = await run_in_threadpool(synthesize_english_audio, text, level)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="语音播报暂时不可用，请稍后重试") from exc
+    try:
+        audio = base64.b64decode(audio_base64)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="语音数据异常，请稍后重试") from exc
+    if not audio:
+        raise HTTPException(status_code=502, detail="语音合成没有返回音频")
+    return Response(
+        content=audio,
+        media_type="audio/mpeg",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )

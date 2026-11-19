@@ -19,6 +19,8 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from app.core.config import BACKEND_DIR, settings
@@ -31,6 +33,13 @@ SAMPLE_RATE = 16000
 _model = None
 _model_lock = threading.Lock()
 _model_load_error: str | None = None
+_vosk_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="vosk-en")
+
+
+async def run_vosk(fn, *args):
+    """Serialize native Vosk calls so concurrent WebSocket sessions cannot race."""
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(_vosk_executor, fn, *args)
 
 
 def resolve_model_dir() -> Path:

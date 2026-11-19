@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { practiceApi, type GrowthStats, type PracticeRecord } from '../../services/practice-api'
+import { handleActivationError } from '../../services/http'
 
 const tab = ref<'history' | 'growth'>('history')
 const filter = ref<'all' | 'reading' | 'free'>('all')
@@ -26,6 +27,7 @@ const loadHistory = async () => {
     const data = await practiceApi.records(filter.value)
     records.value = data.items
   } catch (error) {
+    if (handleActivationError(error)) return
     uni.showToast({ title: (error as Error).message, icon: 'none' })
   } finally {
     loading.value = false

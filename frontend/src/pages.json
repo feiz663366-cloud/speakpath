@@ -50,6 +50,13 @@
       }
     },
     {
+      "path": "pages/activate/activate",
+      "style": {
+        "navigationBarTitleText": "会员激活",
+        "navigationBarBackgroundColor": "#FDF8F2"
+      }
+    },
+    {
       "path": "pages/english/english",
       "style": {
         "navigationBarTitleText": "英语口语训练"

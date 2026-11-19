@@ -1,6 +1,6 @@
 import json
-import httpx
 from app.core.config import settings
+from app.services.http_client import get_client
 
 LEVEL_GUIDE = {
     "beginner": "入门：使用非常短的句子和高频词汇；每次只问一个简单问题；必要时给出句型开头。",
@@ -39,14 +39,13 @@ async def _deepseek_json(system_prompt: str, user_prompt: str) -> dict:
             {"role": "user", "content": user_prompt},
         ],
     }
-    async with httpx.AsyncClient(timeout=75) as client:
-        response = await client.post(
-            f"{settings.deepseek_base_url.rstrip('/')}/chat/completions",
-            headers=headers,
-            json=payload,
-        )
-        response.raise_for_status()
-        data = response.json()
+    response = await get_client().post(
+        f"{settings.deepseek_base_url.rstrip('/')}/chat/completions",
+        headers=headers,
+        json=payload,
+    )
+    response.raise_for_status()
+    data = response.json()
     content = data["choices"][0]["message"]["content"]
     return json.loads(content)
 
@@ -252,37 +251,35 @@ async def stream_english_chat(
         "Content-Type": "application/json",
     }
     splitter = SentenceSplitter()
-    timeout = httpx.Timeout(60.0, connect=10.0)
-
-    async with httpx.AsyncClient(timeout=timeout) as client:
-        async with client.stream(
-            "POST",
-            f"{settings.deepseek_base_url.rstrip('/')}/chat/completions",
-            headers=headers,
-            json=payload,
-        ) as response:
-            if response.status_code != 200:
-                body = (await response.aread()).decode("utf-8", "ignore")[:300]
-                raise RuntimeError(f"AI 流式调用失败（{response.status_code}）：{body}")
-            async for line in response.aiter_lines():
-                if not line or not line.startswith("data:"):
-                    continue
-                chunk = line[5:].strip()
-                if chunk == "[DONE]":
-                    break
-                try:
-                    data = json.loads(chunk)
-                except json.JSONDecodeError:
-                    continue
-                choices = data.get("choices") or []
-                if not choices:
-                    continue
-                delta = (choices[0].get("delta") or {}).get("content") or ""
-                if not delta:
-                    continue
-                yield ("delta", delta)
-                for sentence in splitter.feed(delta):
-                    yield ("sentence", sentence)
+    client = get_client()
+    async with client.stream(
+        "POST",
+        f"{settings.deepseek_base_url.rstrip('/')}/chat/completions",
+        headers=headers,
+        json=payload,
+    ) as response:
+        if response.status_code != 200:
+            body = (await response.aread()).decode("utf-8", "ignore")[:300]
+            raise RuntimeError(f"AI 流式调用失败（{response.status_code}）：{body}")
+        async for line in response.aiter_lines():
+            if not line or not line.startswith("data:"):
+                continue
+            chunk = line[5:].strip()
+            if chunk == "[DONE]":
+                break
+            try:
+                data = json.loads(chunk)
+            except json.JSONDecodeError:
+                continue
+            choices = data.get("choices") or []
+            if not choices:
+                continue
+            delta = (choices[0].get("delta") or {}).get("content") or ""
+            if not delta:
+                continue
+            yield ("delta", delta)
+            for sentence in splitter.feed(delta):
+                yield ("sentence", sentence)
 
     remainder = splitter.flush()
     if remainder:

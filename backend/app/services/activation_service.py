@@ -1,0 +1,355 @@
+"""激活码服务。
+
+商业模式：小程序内不提供任何付费入口，用户从站外（社媒）购得激活码后在此兑换。
+因此这里的逻辑只做「校验 + 绑定 + 叠加有效期」，不涉及订单、金额、退款。
+
+安全设计：
+- 激活码一次一用，兑换用 `WHERE status='unused'` 做条件更新，并发下不会一码多用
+- 码体去掉 0/O/1/I/L 等易混字符（用户会手抄、会看截图转发）
+- 同一用户连续输错达上限后短暂锁定，防在线爆破
+"""
+from __future__ import annotations
+
+import secrets
+import sqlite3
+from datetime import datetime, timedelta
+
+from fastapi import Depends, HTTPException
+
+from app.services.auth_service import current_user
+from app.services.chinese_service import CST, DB_PATH, _db_lock, _now, init_db
+
+# 去掉 0 O 1 I L，避免手抄歧义
+CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+CODE_PREFIX = "YL"
+CODE_BODY_LEN = 12
+
+PERMANENT_EXPIRE_AT = "9999-12-31 23:59:59"
+MAX_FAIL_PER_USER = 5
+LOCK_SECONDS = 600
+
+# 进程内失败计数：user_id -> (次数, 首次失败时间)
+# 只用于防在线爆破，不是安全边界，重启丢失可接受。
+_fail_state: dict[str, tuple[int, datetime]] = {}
+
+
+# ----------------------------------------------------------------------------
+# 建表
+# ----------------------------------------------------------------------------
+def init_activation_db() -> None:
+    """建激活码表，并给 users 补 vip_expire_at 列。幂等，可重复调用。"""
+    init_db()  # 先确保 users 表存在
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS activation_codes (
+                code TEXT PRIMARY KEY,
+                plan_days INTEGER NOT NULL DEFAULT 0,
+                plan_name TEXT,
+                batch TEXT,
+                status TEXT NOT NULL DEFAULT 'unused',
+                bound_user_id TEXT,
+                bound_openid TEXT,
+                created_at TEXT NOT NULL,
+                used_at TEXT,
+                note TEXT
+            )
+            """
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_codes_status ON activation_codes(status)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_codes_batch ON activation_codes(batch)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_codes_user ON activation_codes(bound_user_id)")
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
+        if "vip_expire_at" not in columns:
+            conn.execute("ALTER TABLE users ADD COLUMN vip_expire_at TEXT")
+        conn.commit()
+
+
+# ----------------------------------------------------------------------------
+# 码的生成与规范化
+# ----------------------------------------------------------------------------
+def _random_body() -> str:
+    return "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_BODY_LEN))
+
+
+def format_code(body: str) -> str:
+    """YL-XXXX-XXXX-XXXX，分组便于手抄与拍照识别。"""
+    return f"{CODE_PREFIX}-{body[0:4]}-{body[4:8]}-{body[8:12]}"
+
+
+def normalize_code(raw: str) -> str:
+    """用户可能输成小写、带空格、漏掉横杠，统一还原成标准格式再查库。"""
+    cleaned = "".join(ch for ch in (raw or "").upper() if ch.isalnum())
+    if cleaned.startswith(CODE_PREFIX):
+        cleaned = cleaned[len(CODE_PREFIX):]
+    if len(cleaned) != CODE_BODY_LEN:
+        return (raw or "").strip().upper()
+    return format_code(cleaned)
+
+
+def create_codes(
+    count: int,
+    plan_days: int = 0,
+    plan_name: str | None = None,
+    batch: str | None = None,
+    note: str | None = None,
+) -> list[str]:
+    """批量生成激活码。plan_days=0 表示永久。"""
+    if count <= 0:
+        return []
+    if count > 500:
+        raise ValueError("单次最多生成 500 个")
+    if plan_days < 0:
+        raise ValueError("plan_days 不能为负")
+
+    init_activation_db()
+    label = plan_name or ("永久卡" if plan_days == 0 else f"{plan_days} 天卡")
+    now = _now()
+    created: list[str] = []
+
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        while len(created) < count:
+            code = format_code(_random_body())
+            try:
+                conn.execute(
+                    "INSERT INTO activation_codes(code, plan_days, plan_name, batch, status, created_at, note)"
+                    " VALUES(?,?,?,?,'unused',?,?)",
+                    (code, plan_days, label, batch, now, note),
+                )
+                created.append(code)
+            except sqlite3.IntegrityError:
+                # 极小概率撞码，重新生成即可
+                continue
+        conn.commit()
+    return created
+
+
+# ----------------------------------------------------------------------------
+# 状态查询
+# ----------------------------------------------------------------------------
+def ensure_user_row(user_id: str, openid: str) -> None:
+    """兜底创建用户行。
+
+    正常登录流程已由 upsert_user 建好，这里只覆盖开发环境的虚拟用户（dev-local），
+    否则 ALTER 后的 vip_expire_at 无处可写。
+    """
+    init_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        exists = conn.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not exists:
+            now = _now()
+            try:
+                conn.execute(
+                    "INSERT INTO users(id, openid, unionid, created_at, last_login_at, vip_expire_at)"
+                    " VALUES(?,?,NULL,?,?,NULL)",
+                    (user_id, openid, now, now),
+                )
+                conn.commit()
+            except sqlite3.IntegrityError:
+                # openid 已被其它 id 占用（理论上不会发生），忽略即可
+                pass
+
+
+def _parse_dt(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(value, fmt).replace(tzinfo=CST)
+        except ValueError:
+            continue
+    return None
+
+
+def get_status(user_id: str) -> dict:
+    """返回用户的激活状态。未激活时 activated=False。"""
+    init_activation_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute("SELECT vip_expire_at FROM users WHERE id = ?", (user_id,)).fetchone()
+
+    expire_raw = row[0] if row else None
+    expire_dt = _parse_dt(expire_raw)
+    now = datetime.now(CST)
+
+    if expire_dt is None:
+        return {"activated": False, "vip_expire_at": None, "is_permanent": False, "days_left": 0}
+
+    is_permanent = expire_raw == PERMANENT_EXPIRE_AT
+    activated = is_permanent or expire_dt > now
+    days_left = 0
+    if activated:
+        # 永久卡给一个便于展示的大数，前端按 is_permanent 单独渲染
+        days_left = 36500 if is_permanent else max(0, (expire_dt - now).days)
+    return {
+        "activated": activated,
+        "vip_expire_at": expire_raw,
+        "is_permanent": is_permanent,
+        "days_left": days_left,
+    }
+
+
+# ----------------------------------------------------------------------------
+# 兑换
+# ----------------------------------------------------------------------------
+def _check_lock(user_id: str) -> None:
+    state = _fail_state.get(user_id)
+    if not state:
+        return
+    count, first_at = state
+    if (datetime.now(CST) - first_at).total_seconds() > LOCK_SECONDS:
+        _fail_state.pop(user_id, None)
+        return
+    if count >= MAX_FAIL_PER_USER:
+        remain = int(LOCK_SECONDS - (datetime.now(CST) - first_at).total_seconds())
+        raise HTTPException(status_code=429, detail=f"尝试次数过多，请 {max(1, remain // 60)} 分钟后再试")
+
+
+def _record_fail(user_id: str) -> None:
+    count, first_at = _fail_state.get(user_id, (0, datetime.now(CST)))
+    _fail_state[user_id] = (count + 1, first_at)
+
+
+def _clear_fail(user_id: str) -> None:
+    _fail_state.pop(user_id, None)
+
+
+def redeem(code_input: str, user_id: str, openid: str) -> dict:
+    """兑换激活码。成功返回新的到期信息，失败抛 HTTPException。"""
+    _check_lock(user_id)
+    code = normalize_code(code_input)
+    if not code:
+        raise HTTPException(status_code=400, detail="请输入激活码")
+
+    init_activation_db()
+    ensure_user_row(user_id, openid)
+    now_str = _now()
+    now_dt = datetime.now(CST)
+
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute(
+            "SELECT code, plan_days, plan_name, status, bound_user_id FROM activation_codes WHERE code = ?",
+            (code,),
+        ).fetchone()
+
+        if not row:
+            _record_fail(user_id)
+            raise HTTPException(status_code=404, detail="激活码不存在，请检查是否输入有误")
+
+        _, plan_days, plan_name, status, bound_user_id = row
+
+        if status == "revoked":
+            raise HTTPException(status_code=403, detail="该激活码已被停用，请联系卖家")
+        if status == "used" or bound_user_id:
+            if bound_user_id == user_id:
+                raise HTTPException(status_code=409, detail="该激活码你已经使用过了")
+            raise HTTPException(status_code=409, detail="该激活码已被使用")
+
+        # 条件更新：并发下只有一个请求能成功抢到这张码
+        updated = conn.execute(
+            "UPDATE activation_codes SET status='used', bound_user_id=?, bound_openid=?, used_at=?"
+            " WHERE code=? AND status='unused'",
+            (user_id, openid, now_str, code),
+        ).rowcount
+        if updated != 1:
+            raise HTTPException(status_code=409, detail="该激活码已被使用")
+
+        user_row = conn.execute("SELECT vip_expire_at FROM users WHERE id = ?", (user_id,)).fetchone()
+        current_raw = user_row[0] if user_row else None
+        current_dt = _parse_dt(current_raw)
+
+        if plan_days == 0:
+            new_raw = PERMANENT_EXPIRE_AT
+        else:
+            base = current_dt if (current_dt and current_dt > now_dt) else now_dt
+            new_raw = (base + timedelta(days=plan_days)).strftime("%Y-%m-%d %H:%M:%S")
+
+        conn.execute("UPDATE users SET vip_expire_at = ? WHERE id = ?", (new_raw, user_id))
+        conn.commit()
+
+    _clear_fail(user_id)
+    status_after = get_status(user_id)
+    return {
+        "ok": True,
+        "plan_name": plan_name,
+        "added_days": plan_days,
+        "vip_expire_at": status_after["vip_expire_at"],
+        "is_permanent": status_after["is_permanent"],
+        "days_left": status_after["days_left"],
+    }
+
+
+# ----------------------------------------------------------------------------
+# 运营查询
+# ----------------------------------------------------------------------------
+def list_codes(batch: str | None = None, status: str | None = None, limit: int = 200) -> list[dict]:
+    init_activation_db()
+    sql = (
+        "SELECT code, plan_days, plan_name, batch, status, bound_openid, created_at, used_at, note"
+        " FROM activation_codes"
+    )
+    conditions: list[str] = []
+    params: list[object] = []
+    if batch:
+        conditions.append("batch = ?")
+        params.append(batch)
+    if status:
+        conditions.append("status = ?")
+        params.append(status)
+    if conditions:
+        sql += " WHERE " + " AND ".join(conditions)
+    sql += " ORDER BY created_at DESC LIMIT ?"
+    params.append(max(1, min(limit, 2000)))
+
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        rows = conn.execute(sql, params).fetchall()
+    keys = ("code", "plan_days", "plan_name", "batch", "status", "bound_openid", "created_at", "used_at", "note")
+    return [dict(zip(keys, row)) for row in rows]
+
+
+def code_stats() -> dict:
+    init_activation_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        rows = conn.execute("SELECT status, COUNT(*) FROM activation_codes GROUP BY status").fetchall()
+        activated_users = conn.execute(
+            "SELECT COUNT(*) FROM users WHERE vip_expire_at IS NOT NULL AND vip_expire_at > ?", (_now(),)
+        ).fetchone()
+    by_status = {row[0]: row[1] for row in rows}
+    return {
+        "unused": by_status.get("unused", 0),
+        "used": by_status.get("used", 0),
+        "revoked": by_status.get("revoked", 0),
+        "total": sum(by_status.values()),
+        "activated_users": activated_users[0] if activated_users else 0,
+    }
+
+
+def revoke_codes(codes: list[str]) -> int:
+    """停用未使用的码。已使用的不会被回收，避免误伤已付费用户。"""
+    if not codes:
+        return 0
+    normalized = [normalize_code(c) for c in codes]
+    init_activation_db()
+    changed = 0
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        for code in normalized:
+            changed += conn.execute(
+                "UPDATE activation_codes SET status='revoked' WHERE code=? AND status='unused'", (code,)
+            ).rowcount
+        conn.commit()
+    return changed
+
+
+# ----------------------------------------------------------------------------
+# 依赖：要求已激活
+# ----------------------------------------------------------------------------
+# 本地开发用的虚拟身份：APP_ENV=development 且未带令牌时由 current_user 生成。
+# 放行以免本机 H5 联调被卡住；真机与生产环境走真实 openid，照常校验。
+DEV_BYPASS_USER_IDS = {"dev-local"}
+
+
+def require_active_user(user: dict = Depends(current_user)) -> dict:
+    """挂在需要付费权限的接口上。未激活返回 403 NEED_ACTIVATION 供前端识别。"""
+    status = get_status(user["id"])
+    if not status["activated"] and user["id"] not in DEV_BYPASS_USER_IDS:
+        raise HTTPException(status_code=403, detail="NEED_ACTIVATION")
+    return {**user, **status}

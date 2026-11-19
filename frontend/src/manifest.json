@@ -15,6 +15,8 @@
   },
   "mp-weixin": {
     "appid": "",
+    "usingComponents": true,
+    "lazyCodeLoading": "requiredComponents",
     "setting": {
       "urlCheck": false,
       "es6": true,
@@ -23,7 +25,7 @@
     },
     "permission": {
       "scope.record": {
-        "desc": "用于英语口语练习中的语音输入和转写"
+        "desc": "用于朗读练习和口语对话的语音识别，录音仅用于本次评分"
       }
     }
   }

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
-import { absoluteUrl, practiceApi, type PracticeReport } from '../../services/practice-api'
+import { audioUrl as buildAudioUrl, practiceApi, type PracticeReport } from '../../services/practice-api'
+import { resolvePlayableAudio } from '../../services/audio-play'
+import { handleActivationError } from '../../services/http'
 
 const report = ref<PracticeReport | null>(null)
 const createdAt = ref('')
@@ -16,7 +18,7 @@ const ringStyle = computed(() => {
   const score = report.value?.total_score ?? 0
   return { background: `conic-gradient(#b4582a ${score * 3.6}deg, #f0e2d2 0deg)` }
 })
-const audioUrl = computed(() => absoluteUrl(report.value?.audio_url))
+const audioUrl = computed(() => buildAudioUrl(report.value?.audio_url))
 
 const fmt = (seconds: number) => {
   const total = Math.max(0, Math.floor(seconds))
@@ -36,10 +38,12 @@ const barColor = (score: number) => {
   return 'linear-gradient(90deg,#d08060,#b4582a)'
 }
 
-const setupAudio = () => {
+const setupAudio = async () => {
   if (!audioUrl.value) return
+  // 小程序端先下到本地临时文件再播，避免媒体通道的域名校验差异
+  const playable = await resolvePlayableAudio(audioUrl.value)
   audio = uni.createInnerAudioContext()
-  audio.src = audioUrl.value
+  audio.src = playable
   audio.onCanplay(() => {
     audioDuration.value = audio?.duration || 0
   })
@@ -84,6 +88,7 @@ const load = async (recordId?: string) => {
     }
     if (report.value) setupAudio()
   } catch (error) {
+    if (handleActivationError(error)) return
     uni.showToast({ title: (error as Error).message, icon: 'none' })
   } finally {
     loading.value = false

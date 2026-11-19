@@ -13,6 +13,9 @@
  * 输出格式：16kHz / 16bit / 单声道 PCM，按 20ms 一帧
  */
 
+import { isMiniProgram } from './platform'
+import { ensurePrivacyAuthorized } from './privacy'
+
 const WORKLET_CODE = `
 class YanlianCapture extends AudioWorkletProcessor {
   constructor(options) {
@@ -74,6 +77,16 @@ const DEFAULTS: CaptureConfig = {
   prerollFrames: 15, // 约 300ms，用于打断时补回首字
 };
 
+/** 微信小程序原生录音管理器的最小接口（uni 的类型定义里没有 onFrameRecorded） */
+type MiniRecorderManager = {
+  start: (options: Record<string, unknown>) => void;
+  stop: () => void;
+  onStart: (cb: () => void) => void;
+  onStop: (cb: (res: { tempFilePath?: string; duration?: number }) => void) => void;
+  onError: (cb: (err: { errMsg?: string }) => void) => void;
+  onFrameRecorded: (cb: (res: { frameBuffer: ArrayBuffer; isLastFrame: boolean }) => void) => void;
+};
+
 export class VoiceCapture {
   private stream: MediaStream | null = null;
   private context: AudioContext | null = null;
@@ -92,6 +105,11 @@ export class VoiceCapture {
   private preroll: ArrayBuffer[] = [];
   private running = false;
   private extracting = false;
+  /** 小程序侧状态 */
+  private recorder: MiniRecorderManager | null = null;
+  private miniBackend = false;
+  /** 小程序回调给的是 1KB 左右的整块 PCM，需要自己切成 20ms 帧再进 VAD */
+  private leftover = new Uint8Array(0);
 
   constructor(handlers: VoiceCaptureHandlers, config: Partial<CaptureConfig> = {}) {
     this.handlers = handlers;
@@ -113,6 +131,12 @@ export class VoiceCapture {
 
   async start(): Promise<void> {
     if (this.running) return;
+    if (isMiniProgram()) {
+      // 微信要求录音前先取得隐私授权，否则 start() 会静默失败
+      await ensurePrivacyAuthorized();
+      return this.startMiniProgram();
+    }
+    this.miniBackend = false;
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error('当前浏览器不支持麦克风采集，请更换 Chrome 或 Edge。');
     }
@@ -126,8 +150,12 @@ export class VoiceCapture {
     });
 
     // 尽量让浏览器直接以 16k 采样，避免额外重采样带来的音质与对齐问题
-    const AudioContextCtor: typeof AudioContext =
-      (window as unknown as { AudioContext: typeof AudioContext }).AudioContext;
+    const AudioContextCtor =
+      (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextCtor) {
+      throw new Error('当前浏览器不支持音频采集，请使用 Chrome 或 Edge。');
+    }
     this.context = new AudioContextCtor({ sampleRate: 16000 });
     if (this.context.state === 'suspended') {
       await this.context.resume();
@@ -154,6 +182,106 @@ export class VoiceCapture {
     this.running = true;
   }
 
+  /**
+   * 小程序采集：wx.getRecorderManager + format:'PCM'。
+   *
+   * 微信的 PCM 输出正好是 16kHz / 16bit / 单声道，和后端识别引擎要的格式一致，
+   * 所以不用转码，只要把 ~1KB 的整块回调切成 20ms 小帧再喂给同一套 VAD 即可。
+   */
+  private startMiniProgram(): Promise<void> {
+    this.miniBackend = true;
+    this.leftover = new Uint8Array(0);
+    return new Promise<void>((resolve, reject) => {
+      let settled = false;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const settle = (fn: () => void) => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        fn();
+      };
+
+      let manager: MiniRecorderManager;
+      try {
+        manager = (uni as unknown as { getRecorderManager: () => MiniRecorderManager }).getRecorderManager();
+      } catch {
+        reject(new Error('当前环境不支持录音'));
+        return;
+      }
+      this.recorder = manager;
+
+      manager.onFrameRecorded((res) => {
+        if (!this.running || !res?.frameBuffer) return;
+        this.consumeMiniBuffer(res.frameBuffer);
+      });
+
+      manager.onError((err) => {
+        const message = err?.errMsg || '';
+        this.running = false;
+        this.recorder = null;
+        const denied = /auth|permission|deny|denied/i.test(message);
+        const error = new Error(
+          denied
+            ? '需要麦克风权限：请点右上角「···」→ 设置 → 允许录音，然后重试'
+            : message || '录音启动失败，请重试',
+        );
+        this.handlers.onError?.(error.message);
+        settle(() => reject(error));
+      });
+
+      manager.onStart(() => {
+        this.running = true;
+        settle(() => resolve());
+      });
+
+      try {
+        manager.start({
+          duration: 600000,
+          sampleRate: 16000,
+          numberOfChannels: 1,
+          encodeBitRate: 48000,
+          format: 'PCM',
+          // 单位 KB；8KB ≈ 256ms，既保证 VAD 精度又不至于回调过密
+          frameSize: 8,
+        });
+      } catch (error) {
+        settle(() => reject(new Error((error as Error)?.message || '录音启动失败')));
+        return;
+      }
+
+      timer = setTimeout(() => {
+        if (this.running) return;
+        const error = new Error('录音启动超时，请检查麦克风权限后重试');
+        this.handlers.onError?.(error.message);
+        settle(() => reject(error));
+      }, 5000);
+    });
+  }
+
+  /** 把小程序整块 PCM 按 20ms 切成小帧，逐帧过 VAD */
+  private consumeMiniBuffer(buffer: ArrayBuffer): void {
+    const bytesPerFrame = Math.round((16000 * 2 * this.config.frameMs) / 1000); // 640 字节
+    const incoming = new Uint8Array(buffer);
+    let merged: Uint8Array;
+    if (this.leftover.length) {
+      merged = new Uint8Array(this.leftover.length + incoming.length);
+      merged.set(this.leftover, 0);
+      merged.set(incoming, this.leftover.length);
+    } else {
+      merged = incoming;
+    }
+
+    let offset = 0;
+    while (merged.length - offset >= bytesPerFrame) {
+      const slice = merged.subarray(offset, offset + bytesPerFrame);
+      offset += bytesPerFrame;
+      // 必须复制：subarray 与原 buffer 共享内存，异步发送时会串数据
+      const framePcm = slice.slice().buffer;
+      this.handleFrame({ pcm: framePcm, rms: rmsOfPcm(framePcm) });
+    }
+    this.leftover = offset >= merged.length ? new Uint8Array(0) : merged.slice(offset);
+  }
+
   /** 取出打断瞬间之前的若干帧，保证用户抢话的第一个字不被吞掉 */
   takePreroll(): ArrayBuffer[] {
     const frames = this.preroll.slice();
@@ -163,6 +291,19 @@ export class VoiceCapture {
 
   stop(): void {
     this.running = false;
+    if (this.miniBackend) {
+      const manager = this.recorder;
+      this.recorder = null;
+      this.leftover = new Uint8Array(0);
+      try {
+        manager?.stop();
+      } catch {
+        /* 已经停了 */
+      }
+      this.speaking = false;
+      this.preroll = [];
+      return;
+    }
     if (this.node) {
       this.node.port.onmessage = null;
       try {
@@ -207,8 +348,14 @@ export class VoiceCapture {
     const level = Math.min(1, rms / Math.max(threshold * 2.2, 0.02));
     this.handlers.onLevel?.(level);
 
+    // 浏览器可能忽略 AudioContext 的 16k 请求，发送前统一重采样。
+    const sampleRate = this.context?.sampleRate ?? 16000;
+    const normalized = sampleRate === 16000
+      ? frame
+      : { ...frame, pcm: resampleTo16k(frame.pcm, sampleRate) };
+
     // 每帧都交给上层：由页面决定此刻是否要上传（AI 说话期间会丢弃，避免自听）
-    this.handlers.onFrame(frame);
+    this.handlers.onFrame(normalized);
 
     if (!this.speaking) {
       // 维护预录音环形缓冲
@@ -234,6 +381,22 @@ export class VoiceCapture {
       this.handlers.onSpeechEnd?.();
     }
   }
+}
+
+/** 从一帧 16bit PCM 计算 RMS（0-1），口径与 AudioWorklet 侧一致 */
+export function rmsOfPcm(pcm: ArrayBuffer): number {
+  const samples = new Int16Array(pcm);
+  if (!samples.length) return 0;
+  // 采样步进：20ms 帧只有 320 个点，全量算也很快；大块时才抽样
+  const step = samples.length > 4000 ? 4 : 1;
+  let sum = 0;
+  let count = 0;
+  for (let i = 0; i < samples.length; i += step) {
+    const value = samples[i] / 32768;
+    sum += value * value;
+    count += 1;
+  }
+  return Math.sqrt(sum / Math.max(1, count));
 }
 
 /** 把任意采样率的 PCM 帧线性重采样到 16k（仅在浏览器未按 16k 输出时使用） */

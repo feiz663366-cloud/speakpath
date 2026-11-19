@@ -7,6 +7,7 @@ const routes: Record<string, string> = {
 const goPractice = (type: string) => uni.navigateTo({ url: routes[type] || routes.scene })
 const goEnglish = () => uni.navigateTo({ url: '/pages/english/english' })
 const goHistory = () => uni.navigateTo({ url: '/pages/practice-history/practice-history?tab=growth' })
+const goProfile = () => uni.navigateTo({ url: '/pages/profile/profile' })
 </script>
 <template>
   <view class="page">
@@ -27,12 +28,19 @@ const goHistory = () => uni.navigateTo({ url: '/pages/practice-history/practice-
       <text class="growth-text">查看我的成长记录</text>
       <text class="growth-arrow">›</text>
     </view>
+    <view class="growth-link mine-link" @click="goProfile">
+      <text class="growth-text">我的 · 会员激活</text>
+      <text class="growth-arrow">›</text>
+    </view>
     <view class="bottom-note">先练习，再进步。每一次表达都有价值。</view>
   </view>
 </template>
 <style scoped>
 .page{padding:42rpx 34rpx 60rpx}.topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:42rpx}.brand{font-size:36rpx;font-weight:800;letter-spacing:2rpx}.tag,.muted{font-size:22rpx;color:#8b93a3}.hero{background:#172b4d;border-radius:30rpx;padding:42rpx 34rpx;color:#fff;box-shadow:0 18rpx 42rpx rgba(23,43,77,.12)}.eyebrow{font-size:18rpx;letter-spacing:3rpx;color:#a9bddb}.headline{display:block;font-size:48rpx;line-height:1.42;font-weight:800;margin:22rpx 0}.sub{display:block;color:#d4deeb;font-size:24rpx;line-height:1.7}.primary{margin:34rpx 0 0;background:#fff;color:#172b4d;border:0;border-radius:16rpx;font-size:27rpx;font-weight:700}.section-head{display:flex;justify-content:space-between;align-items:center;margin:44rpx 2rpx 22rpx}.section-title{font-size:30rpx;font-weight:750}.cards{display:flex;flex-direction:column;gap:18rpx}.training-card{position:relative;background:#fff;border-radius:22rpx;padding:26rpx;box-shadow:0 8rpx 24rpx rgba(30,45,70,.04)}.symbol{width:66rpx;height:66rpx;border-radius:18rpx;display:flex;align-items:center;justify-content:center;font-size:30rpx;font-weight:800;margin-bottom:16rpx}.blue{background:#eaf1ff;color:#4778cf}.green{background:#e8f6ef;color:#36956b}.orange{background:#fff2e5;color:#d88a3d}.card-title{font-size:29rpx;font-weight:750}.card-desc{font-size:22rpx;color:#8992a2;margin-top:8rpx}.arrow{position:absolute;right:28rpx;top:42rpx;font-size:42rpx;color:#aab2c0}.english-card{display:flex;align-items:center;gap:20rpx;background:#edf3ff;border:1rpx solid #dce7fb;border-radius:22rpx;padding:24rpx;margin-top:20rpx}.english-icon{width:68rpx;height:68rpx;border-radius:18rpx;background:#dce8ff;color:#315da8;display:flex;align-items:center;justify-content:center;font-size:25rpx;font-weight:900}.english-copy{flex:1}.english-title{font-size:29rpx;font-weight:800;color:#1d355b}.new-tag{font-size:18rpx;color:#5278bd;background:#dce8ff;padding:5rpx 10rpx;border-radius:8rpx;margin-left:8rpx}.english-desc{font-size:21rpx;color:#71809a;margin-top:8rpx}.english-arrow{font-size:42rpx;color:#8da2c4}.growth-link{display:flex;align-items:center;justify-content:space-between;background:#fbf4ea;border:1rpx solid #f0e2d2;border-radius:20rpx;padding:24rpx 26rpx;margin-top:20rpx}
 .growth-text{font-size:25rpx;font-weight:700;color:#8a5a34}
+.mine-link{background:#f4f7fb;border-color:#e2e9f2}
+.mine-link .growth-text{color:#4a6382}
+.mine-link .growth-arrow{color:#9fb0c7}
 .growth-arrow{font-size:34rpx;color:#c9ab8c}
 .bottom-note{text-align:center;color:#a0a7b3;font-size:21rpx;margin-top:42rpx}
 </style>

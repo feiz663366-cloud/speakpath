@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { practiceApi } from '../../services/practice-api'
+import { handleActivationError } from '../../services/http'
 import { RecordingCapture, arrayBufferToBase64 } from '../../services/recording-capture'
 
 type Phase = 'idle' | 'recording' | 'reviewing' | 'analyzing'
@@ -86,6 +87,7 @@ const startRecording = async () => {
     const session = await practiceApi.createSession()
     sessionId.value = session.session_id
   } catch (error) {
+    if (handleActivationError(error)) return
     errorText.value = `识别服务未就绪：${(error as Error).message}`
     uni.showModal({ title: '无法开始', content: errorText.value, showCancel: false })
     return
@@ -100,10 +102,12 @@ const startRecording = async () => {
   } catch (error) {
     capture = null
     micDenied.value = true
-    errorText.value = (error as Error).message || '麦克风启动失败'
+    // 错误文案由采集层按平台给好（浏览器 → 地址栏授权；小程序 → 右上角设置）
+    const message = (error as Error).message || '麦克风启动失败'
+    errorText.value = message
     uni.showModal({
       title: '需要麦克风权限',
-      content: '请允许浏览器使用麦克风。若已拒绝，请点击地址栏左侧的图标，把麦克风改为“允许”后重试。',
+      content: message,
       showCancel: false,
     })
     return
@@ -153,6 +157,8 @@ const stopRecording = async () => {
       })
   } catch (error) {
     phase.value = 'reviewing'
+    // 未激活：跳激活页，用户激活后返回仍停在当前界面，可再次提交
+    if (handleActivationError(error)) return
     errorText.value = (error as Error).message
   }
 }
@@ -180,6 +186,7 @@ const submit = async () => {
     uni.redirectTo({ url: '/pages/practice-report/practice-report' })
   } catch (error) {
     phase.value = 'reviewing'
+    if (handleActivationError(error)) return
     uni.showModal({ title: '评分失败', content: (error as Error).message, showCancel: false })
   }
 }
