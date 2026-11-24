@@ -6,9 +6,10 @@ from app.core.config import settings
 from app.api.routes import router
 from app.api.live_routes import router as live_router
 from app.api.practice_routes import router as practice_router
+from app.api.reading_routes import router as reading_router
 from app.api.auth_routes import router as auth_router
 from app.api.admin_routes import router as admin_router
-from app.services import activation_service, asr_cn_service
+from app.services import activation_service, asr_cn_service, asr_en_service
 from app.services.http_client import close_client
 
 
@@ -28,6 +29,22 @@ async def lifespan(app: FastAPI):
         print("[startup] 中文识别模型已就绪", flush=True)
     except Exception as exc:  # noqa: BLE001
         print(f"[startup] 中文模型预热失败（朗读/自由表达将不可用）：{exc}", flush=True)
+    # 英文朗读模型同理。只有模型目录存在才预热，避免没下载模型时每次启动都报错。
+    try:
+        if asr_en_service.resolve_model_dir().exists():
+            await asr_en_service.run_vosk(asr_en_service.get_model)
+            print("[startup] 英文朗读模型已就绪", flush=True)
+        else:
+            print("[startup] 未找到英文朗读模型，英文朗读评分不可用", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[startup] 英文模型预热失败（英文朗读将不可用）：{exc}", flush=True)
+    try:
+        from app.services import reading_store
+
+        reading_store.init_db()
+        print("[startup] 朗读记录表已就绪", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[startup] 朗读记录表初始化失败：{exc}", flush=True)
     yield
     await close_client()
 
@@ -44,6 +61,7 @@ app.add_middleware(
 app.include_router(router, prefix=settings.api_prefix)
 app.include_router(live_router, prefix=settings.api_prefix)
 app.include_router(practice_router, prefix=settings.api_prefix)
+app.include_router(reading_router, prefix=settings.api_prefix)
 app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(admin_router, prefix=settings.api_prefix)
 
