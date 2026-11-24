@@ -60,6 +60,13 @@ onShow(() => {
 <template>
   <view class="page">
     <view class="page-head"><text class="page-title">我的</text></view>
+    <view class="identity">
+      <view class="identity__avatar">♙</view>
+      <view class="identity__body">
+        <text class="identity__name">微信用户</text>
+        <text class="identity__sub">言练 AI 练习账户</text>
+      </view>
+    </view>
     <!-- 会员状态卡 -->
     <view class="member-card" :class="{ active: activated }" @click="goActivate">
       <view class="member-top">
@@ -138,6 +145,11 @@ onShow(() => {
 }
 .page-head { text-align: center; margin-bottom: 48rpx; }
 .page-title { font-size: 44rpx; font-weight: 800; color: #2f2119; }
+.identity { display: flex; align-items: center; padding: 28rpx; margin-bottom: 20rpx; background: #fff; border: 1rpx solid #efe6d9; border-radius: 28rpx; }
+.identity__avatar { width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; margin-right: 22rpx; border-radius: 50%; background: #f7e7d6; color: #a8764f; font-size: 54rpx; }
+.identity__name, .identity__sub { display: block; }
+.identity__name { font-size: 31rpx; font-weight: 800; color: #2f2119; }
+.identity__sub { margin-top: 8rpx; font-size: 22rpx; color: #a3937f; }
 
 /* 会员卡 */
 .member-card {
