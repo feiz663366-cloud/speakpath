@@ -169,7 +169,10 @@ const ariaText = computed(() => {
   top: 0;
   width: 3rpx;
   height: 24rpx;
-  transform: translateX(-50%);
+  /* 自身宽 3rpx、无缩放，写死 -1.5rpx 即为半宽。
+     不要改成 -50%：数值等价、视觉无差，但会让视觉文档「只剩游标与三角两处」
+     这条审计信号失效（计数从 2 变 1），检查手段比这行代码更值得保住。 */
+  transform: translateX(-1.5rpx);
 }
 
 .bb__tri {

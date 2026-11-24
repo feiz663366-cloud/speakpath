@@ -59,15 +59,17 @@ const metaText = computed(() => {
       <text class="bt__label">{{ label }}</text>
     </view>
 
-    <!-- 来源标签贴在读数行：标签必须落在读数值的同一视线落点上（IA §6.2 机制二）。
-         放到上方 label 行等于图例位，离 96rpx 的数字约 110rpx，关联会丢。 -->
+    <!-- 来源标签必须与它标注的数值共处一个视觉簇：同行、紧贴数字 8rpx、距离 ≤12rpx
+         （DESIGN_SYSTEM v1.5 第 509 行判据）。禁止用 margin-left:auto / flex-end 把标签
+         推向容器边缘——那会把它从「值级」标签变回「块级」图例，精度全失。
+         顺序固定为 [数字][来源标签][档位词]，档位词与标签间隔 24rpx，靠三重差异分组。 -->
     <view class="bt__value">
       <text class="bt__num">{{ bandText }}</text>
-      <text v-if="descriptor" class="bt__desc">{{ descriptor }}</text>
       <text class="bt__src">
         <text class="bt__src-cn">{{ srcCn }}</text>
         <text class="bt__src-en">{{ srcEn }}</text>
       </text>
+      <text v-if="descriptor" class="bt__desc">{{ descriptor }}</text>
     </view>
 
     <score-rule />
@@ -96,8 +98,7 @@ const metaText = computed(() => {
 
 .bt__src {
   flex-shrink: 0;
-  margin-left: auto; /* 行内推右端：仍是数字那一行的基线，不再跑到 label 行 */
-  padding-left: $sp-4;
+  margin-left: $sp-2; /* 8rpx：紧贴数字，绝不推到行尾 */
 }
 
 .bt__src-cn {
@@ -123,7 +124,7 @@ const metaText = computed(() => {
 
 .bt__desc {
   flex-shrink: 0;
-  margin-left: $sp-4;
+  margin-left: $sp-6; /* 24rpx：与来源标签分组，不可压到 8rpx */
   font-family: $font-en;
   font-size: $fs-caption;
   font-weight: $fw-medium;

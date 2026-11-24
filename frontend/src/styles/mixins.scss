@@ -44,12 +44,16 @@
   transform-origin: 50% 50%;
 }
 
-/* 发丝竖线（刻度尺刻度 / 目标标记 / 时长尺静默标记） */
-@mixin hairline-v($color: $border-marker, $h: 6rpx) {
+/* 发丝竖线（刻度尺刻度 / 目标标记 / 时长尺静默标记）
+   ⚠ 盒宽恒 1px，缩放只作用于绘制、不改变布局盒。因此任何「居中 / 贴边」补偿
+     必须用百分比或 $shift，**禁止写死 rpx**——盒宽从 1rpx 变 1px 后，写死的 rpx
+     补偿会静默偏移 0.25–0.5px，不报错、只是不对齐。
+   ⚠ 位移必须写在 scaleX 左侧：反过来位移会被缩放一起吃掉，净偏 0.25px。 */
+@mixin hairline-v($color: $border-marker, $h: 6rpx, $shift: 0) {
   width: 1px;
   height: $h;
   background-color: $color;
-  transform: scaleX(0.5);
+  transform: translateX($shift) scaleX(0.5);
   transform-origin: 50% 50%;
 }
 

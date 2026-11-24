@@ -109,23 +109,16 @@ const srText = computed(() => {
   position: absolute;
   right: 0;
   top: -6rpx;
-  width: 1px;
-  height: 16rpx;
-  background-color: $ink-600;
-  transform: scaleX(0.5);
-  transform-origin: 50% 50%;
+  /* 50%：把缩放后的视觉线推出右缘半个盒宽，让线心正落在 2:00 边界上。
+     不补偿的话盒右缘贴边、而视觉线心在盒中间，会偏内 0.5 CSS px。 */
+  @include hairline-v($ink-600, 16rpx, 50%);
 }
 
 .ts__silence {
   position: absolute;
   top: 8rpx; /* 在 0–4rpx 填充条下方，不重叠 */
-  width: 1px;
-  height: 8rpx;
-  background-color: $paper-400;
-  /* 先按 1px 盒宽缩放，再左移半个盒宽（-50% 解析的是元素自身宽度），
-     视觉中心正好落在 left: N% 上。顺序不能反。 */
-  transform: translateX(-50%) scaleX(0.5);
-  transform-origin: 50% 50%;
+  /* -50% 解析的是元素自身宽度，视觉中心正好落在 left: N% 上 */
+  @include hairline-v($paper-400, 8rpx, -50%);
 }
 
 .ts__axis {
