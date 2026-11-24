@@ -1,46 +1,395 @@
 <script setup lang="ts">
-const routes: Record<string, string> = {
-  reading: '/pages/practice-read/practice-read',
-  free: '/pages/practice-free/practice-free',
-  scene: '/pages/practice/practice',
+/**
+ * 首页 · Cover 骨架（IA §7.1）
+ *
+ * 一屏只有一个实心墨色块：底部固定主按钮。目录列表是文字行，不是按钮。
+ * 全屏只有一处双规则线（分数对照块），且**零朱砂**——首页不是批改场景。
+ *
+ * 数据现状：后端还没有 band 分数（B1/B2 未排期），所以「当前分」拿不到就不显示数字，
+ * 走「尚未测过」空状态（IA §7.3）。带 `?preview=1` 时载入显式示例数据，仅用于视觉自检。
+ */
+import { computed, ref } from 'vue'
+import { onLoad, onShow } from '@dcloudio/uni-app'
+import { activationApi } from '../../services/activation-api'
+import { practiceApi } from '../../services/practice-api'
+import {
+  daysToExam,
+  fmtClock,
+  loadPrefs,
+  quotaFromUsed,
+  savePrefs,
+  seedPracticeTask,
+  type DrillMode,
+} from '../../services/ielts-api'
+
+const sbHeight = ref(0)
+try {
+  sbHeight.value = (uni.getSystemInfoSync() as { statusBarHeight?: number }).statusBarHeight || 0
+} catch {
+  sbHeight.value = 0
 }
-const goPractice = (type: string) => uni.navigateTo({ url: routes[type] || routes.scene })
-const goEnglish = () => uni.navigateTo({ url: '/pages/english/english' })
-const goHistory = () => uni.navigateTo({ url: '/pages/practice-history/practice-history?tab=growth' })
-const goProfile = () => uni.navigateTo({ url: '/pages/profile/profile' })
+const sbStyle = computed(() => ({ height: `${sbHeight.value}px` }))
+
+const preview = ref(false)
+const examDate = ref('')
+const targetBand = ref<number | null>(null)
+const currentBand = ref<number | null>(null)
+const usedCount = ref(0)
+const needActivation = ref(false)
+const recordsCount = ref<number | null>(null)
+const lastAt = ref('')
+const lastDur = ref('')
+
+const examDays = computed(() => daysToExam(examDate.value))
+const quota = computed(() => quotaFromUsed(usedCount.value))
+/** picker 需要一个合法默认值，空字符串在部分安卓机型上会取不到日期 */
+const pickerValue = computed(() => {
+  if (examDate.value) return examDate.value
+  const d = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+})
+
+const headMeta = computed(() => {
+  if (examDays.value == null) return ''
+  if (examDays.value >= 0) return `距考试 ${examDays.value} 天`
+  return `考试日期已过`
+})
+
+const noteText = computed(() => {
+  if (currentBand.value == null) return ''
+  const gap = targetBand.value != null ? `差 ${(targetBand.value - currentBand.value).toFixed(1)}` : ''
+  return gap
+})
+
+// TODO(backend): B5/B6 今日建议要由「最近最弱维度 + 未练过话题」生成；
+// 现在只能给出默认脚本 + 本机最近一次练习时间作为依据。
+const todayTitle = computed(() => '今天练 Part 2')
+const todayReason = computed(() => {
+  if (lastAt.value) return `上次练习 ${lastAt.value}${lastDur.value ? ` · ${lastDur.value}` : ''}`
+  return '先做一次快练，约 4 分钟'
+})
+
+const showQuota = computed(() => needActivation.value || preview.value)
+const quotaCaption = computed(() =>
+  quota.value.left <= 1 ? '这是最后一次体验练习。' : `本次为体验练习 · 还剩 ${quota.value.left} 次`,
+)
+
+const load = async () => {
+  const prefs = loadPrefs()
+  examDate.value = prefs.exam_date || ''
+  targetBand.value = prefs.target_band ?? 7.0 // TODO(settings-page): 目标分由设置页写入，先给 7.0 作展示默认值
+
+  try {
+    const status = await activationApi.me()
+    needActivation.value = !!status.activation_required
+  } catch {
+    // 静默：未登录/网络失败时首页仍可用，不弹错误（首页不该被鉴权噪音打断）
+    needActivation.value = false
+  }
+
+  try {
+    const res = await practiceApi.records('all')
+    const items = res.items || []
+    recordsCount.value = items.length
+    usedCount.value = items.length
+    if (items[0]) {
+      lastAt.value = (items[0].created_at || '').slice(5, 10)
+      lastDur.value = fmtClock(items[0].duration_sec)
+    }
+  } catch {
+    // 未激活时 records 会 403 —— 这是预期行为，不当错误处理
+    recordsCount.value = null
+  }
+
+  if (preview.value) {
+    // 仅视觉自检：示例数据，页面上有明确标记
+    currentBand.value = 6.5
+    targetBand.value = 7.0
+    usedCount.value = 1
+    needActivation.value = true
+    recordsCount.value = 17
+    lastAt.value = '03-14'
+    lastDur.value = '3:52'
+  }
+}
+
+const onPickDate = (e: any) => {
+  const value = (e?.detail?.value as string) || ''
+  if (!value) return
+  examDate.value = value
+  savePrefs({ exam_date: value })
+}
+
+const startPractice = (mode: DrillMode) => {
+  // TODO(next-batch): 练习页就绪后改为 uni.navigateTo({ url: `/pages/exam/exam?mode=${mode}` })
+  seedPracticeTask(mode)
+  uni.navigateTo({ url: '/pages/practice-train/practice-train' })
+}
+
+const goRecords = () => uni.navigateTo({ url: '/pages/practice-history/practice-history' })
+const goTopics = () =>
+  uni.showToast({ title: '题库将在下一批开放', icon: 'none' }) // TODO(next-batch): /pages/topics/topics
+
+onLoad((options: any) => {
+  preview.value = String(options?.preview || '') === '1'
+})
+onShow(() => load())
 </script>
+
 <template>
-  <view class="page">
-    <view class="topline"><text class="brand">言练 AI</text><text class="tag">每日练习 · 持续进步</text></view>
-    <view class="hero"><text class="eyebrow">YOUR DAILY SPEAKING COACH</text><text class="headline">让每一次开口，\n都比上一次更好。</text><text class="sub">用真实练习，提升表达的逻辑、清晰度与临场反应。</text><button class="primary" @click="goPractice('free')">开始今日训练</button></view>
-    <view class="section-head"><text class="section-title">选择训练方式</text><text class="muted">从一次开口开始</text></view>
-    <view class="cards">
-      <view class="training-card" @click="goPractice('reading')"><view class="symbol blue">读</view><view class="card-title">朗读训练</view><view class="card-desc">练习语感、停顿与表达流畅度</view><text class="arrow">›</text></view>
-      <view class="training-card" @click="goPractice('free')"><view class="symbol green">说</view><view class="card-title">自由表达</view><view class="card-desc">围绕话题组织观点，训练逻辑</view><text class="arrow">›</text></view>
-      <view class="training-card" @click="goPractice('scene')"><view class="symbol orange">练</view><view class="card-title">情景模拟</view><view class="card-desc">模拟职场沟通与真实对话</view><text class="arrow">›</text></view>
+  <view class="cover">
+    <view :style="sbStyle" />
+
+    <view class="cover__inner">
+      <text v-if="preview" class="cover__preview">PREVIEW · 示例数据，非真实成绩</text>
+
+      <!-- 1. label 行：距考试天数 / 设定考试日期 -->
+      <view class="top">
+        <text class="top__label">IELTS SPEAKING</text>
+        <text v-if="headMeta" class="top__meta">{{ headMeta }}</text>
+        <picker v-else mode="date" :value="pickerValue" @change="onPickDate">
+          <text class="top__link">设定考试日期</text>
+        </picker>
+      </view>
+
+      <!-- 2 / 3. 我在哪 · 这产品干什么 -->
+      <text class="h1">雅思口语</text>
+      <text class="lede">四项评分，逐句批改。</text>
+
+      <!-- 4. 分数对照块：全屏唯一双规则线，零朱砂 -->
+      <band-total-compact
+        :band="currentBand"
+        :target="targetBand"
+        :head-meta="headMeta"
+        :note="noteText"
+      />
+
+      <!-- 5. 今日建议 -->
+      <view class="today">
+        <text class="today__label">TODAY</text>
+        <text class="today__title">{{ todayTitle }}</text>
+        <text class="today__reason">{{ todayReason }}</text>
+      </view>
+
+      <!-- 6. 带线目录：列表是目录页语言，不是卡片网格 -->
+      <view class="rows__rule" />
+      <view class="rows">
+        <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="startPractice('drill_p2')">
+          <text class="row__title">单 Part 快练</text>
+          <text class="row__value">PART 2</text>
+          <view class="row__chevron" />
+          <view class="row__rule" />
+        </view>
+        <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="startPractice('mock')">
+          <text class="row__title">完整模考</text>
+          <text class="row__value">12 MIN</text>
+          <view class="row__chevron" />
+          <view class="row__rule" />
+        </view>
+        <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="goTopics">
+          <text class="row__title">题库</text>
+          <!-- TODO(backend): B6 题库计数，后端未就绪时显示占位符而不是编造数字 -->
+          <text class="row__value">— 题</text>
+          <view class="row__chevron" />
+          <view class="row__rule" />
+        </view>
+        <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="goRecords">
+          <text class="row__title">成绩单</text>
+          <text class="row__value">{{ recordsCount == null ? '— 份' : recordsCount + ' 份' }}</text>
+          <view class="row__chevron" />
+        </view>
+      </view>
+
+      <!-- 8. 页脚 -->
+      <text class="foot">成绩仅用于练习参考，非官方考试成绩</text>
     </view>
-    <view class="english-card" @click="goEnglish">
-      <view class="english-icon">EN</view>
-      <view class="english-copy"><view class="english-title">英语口语训练 <text class="new-tag">新增专区</text></view><view class="english-desc">日常交流 · 旅行英语 · 职场沟通 · AI 情景对话</view></view>
-      <text class="english-arrow">›</text>
+
+    <!-- 7. 底部固定主按钮：一屏只有一个实心墨色块 -->
+    <view class="bar">
+      <yl-button kind="primary" label="开始练习" @press="startPractice('drill_p2')" />
+      <text v-if="showQuota" class="bar__cap">{{ quotaCaption }}</text>
     </view>
-    <view class="growth-link" @click="goHistory">
-      <text class="growth-text">查看我的成长记录</text>
-      <text class="growth-arrow">›</text>
-    </view>
-    <view class="growth-link mine-link" @click="goProfile">
-      <text class="growth-text">我的 · 会员激活</text>
-      <text class="growth-arrow">›</text>
-    </view>
-    <view class="bottom-note">先练习，再进步。每一次表达都有价值。</view>
   </view>
 </template>
-<style scoped>
-.page{padding:42rpx 34rpx 60rpx}.topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:42rpx}.brand{font-size:36rpx;font-weight:800;letter-spacing:2rpx}.tag,.muted{font-size:22rpx;color:#8b93a3}.hero{background:#172b4d;border-radius:30rpx;padding:42rpx 34rpx;color:#fff;box-shadow:0 18rpx 42rpx rgba(23,43,77,.12)}.eyebrow{font-size:18rpx;letter-spacing:3rpx;color:#a9bddb}.headline{display:block;font-size:48rpx;line-height:1.42;font-weight:800;margin:22rpx 0}.sub{display:block;color:#d4deeb;font-size:24rpx;line-height:1.7}.primary{margin:34rpx 0 0;background:#fff;color:#172b4d;border:0;border-radius:16rpx;font-size:27rpx;font-weight:700}.section-head{display:flex;justify-content:space-between;align-items:center;margin:44rpx 2rpx 22rpx}.section-title{font-size:30rpx;font-weight:750}.cards{display:flex;flex-direction:column;gap:18rpx}.training-card{position:relative;background:#fff;border-radius:22rpx;padding:26rpx;box-shadow:0 8rpx 24rpx rgba(30,45,70,.04)}.symbol{width:66rpx;height:66rpx;border-radius:18rpx;display:flex;align-items:center;justify-content:center;font-size:30rpx;font-weight:800;margin-bottom:16rpx}.blue{background:#eaf1ff;color:#4778cf}.green{background:#e8f6ef;color:#36956b}.orange{background:#fff2e5;color:#d88a3d}.card-title{font-size:29rpx;font-weight:750}.card-desc{font-size:22rpx;color:#8992a2;margin-top:8rpx}.arrow{position:absolute;right:28rpx;top:42rpx;font-size:42rpx;color:#aab2c0}.english-card{display:flex;align-items:center;gap:20rpx;background:#edf3ff;border:1rpx solid #dce7fb;border-radius:22rpx;padding:24rpx;margin-top:20rpx}.english-icon{width:68rpx;height:68rpx;border-radius:18rpx;background:#dce8ff;color:#315da8;display:flex;align-items:center;justify-content:center;font-size:25rpx;font-weight:900}.english-copy{flex:1}.english-title{font-size:29rpx;font-weight:800;color:#1d355b}.new-tag{font-size:18rpx;color:#5278bd;background:#dce8ff;padding:5rpx 10rpx;border-radius:8rpx;margin-left:8rpx}.english-desc{font-size:21rpx;color:#71809a;margin-top:8rpx}.english-arrow{font-size:42rpx;color:#8da2c4}.growth-link{display:flex;align-items:center;justify-content:space-between;background:#fbf4ea;border:1rpx solid #f0e2d2;border-radius:20rpx;padding:24rpx 26rpx;margin-top:20rpx}
-.growth-text{font-size:25rpx;font-weight:700;color:#8a5a34}
-.mine-link{background:#f4f7fb;border-color:#e2e9f2}
-.mine-link .growth-text{color:#4a6382}
-.mine-link .growth-arrow{color:#9fb0c7}
-.growth-arrow{font-size:34rpx;color:#c9ab8c}
-.bottom-note{text-align:center;color:#a0a7b3;font-size:21rpx;margin-top:42rpx}
+
+<style lang="scss" scoped>
+.cover {
+  @include page-shell;
+  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+}
+
+.cover__inner {
+  padding: $page-top $page-x 0;
+}
+
+.cover__preview {
+  display: block;
+  margin-bottom: $sp-4;
+  @include meta;
+  color: $ink-600;
+}
+
+/* ---- label 行 ---- */
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  min-height: 40rpx;
+}
+
+.top__label {
+  @include label;
+}
+
+.top__meta {
+  @include meta;
+}
+
+.top__link {
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  color: $ink-900;
+  text-decoration: underline;
+  text-underline-offset: 6rpx;
+  text-decoration-thickness: 1rpx;
+}
+
+/* ---- 标题 ---- */
+.h1 {
+  display: block;
+  margin-top: $sp-6;
+  font-family: $font-cn;
+  font-size: $fs-h1;
+  font-weight: $fw-semibold;
+  line-height: $lh-h1;
+  letter-spacing: $ls-wide;
+  color: $ink-900;
+}
+
+.lede {
+  display: block;
+  margin-top: $sp-3;
+  font-family: $font-cn;
+  font-size: $fs-body;
+  line-height: $lh-body;
+  color: $ink-600;
+}
+
+/* ---- 今日建议 ---- */
+.today {
+  margin-top: $sp-2;
+  padding-bottom: $sp-8;
+}
+
+.today__label {
+  display: block;
+  @include label;
+  margin-bottom: $sp-3;
+}
+
+.today__title {
+  display: block;
+  font-family: $font-cn;
+  font-size: $fs-h3;
+  font-weight: $fw-semibold;
+  line-height: $lh-h3;
+  color: $ink-900;
+}
+
+.today__reason {
+  display: block;
+  margin-top: $sp-2;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-600;
+}
+
+/* ---- 目录列表 ---- */
+.rows__rule {
+  @include hairline($border-hairline);
+}
+
+.rows {
+  display: block;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: $row-min-h;
+  padding: $sp-5 0;
+}
+
+.row--pressed {
+  background-color: $paper-200;
+}
+
+.row__title {
+  flex: 1;
+  font-family: $font-cn;
+  font-size: $fs-body;
+  font-weight: $fw-regular;
+  color: $ink-900;
+  @include ellipsis;
+}
+
+.row__value {
+  @include meta;
+  flex-shrink: 0;
+  margin-left: $sp-4;
+  font-variant-numeric: tabular-nums;
+}
+
+.row__chevron {
+  flex-shrink: 0;
+  width: 16rpx;
+  height: 16rpx;
+  margin-left: $sp-3;
+  border-right: 1rpx solid $ink-500;
+  border-bottom: 1rpx solid $ink-500;
+  transform: rotate(-45deg); /* 只有右+下描边、-45° 才是 V 形 */
+}
+
+.row__rule {
+  @include hairline($border-subtle);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+/* ---- 页脚 ---- */
+.foot {
+  display: block;
+  margin-top: $sp-8;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-tight;
+  color: $ink-500;
+}
+
+/* ---- 底部固定条 ---- */
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: $z-bar;
+  background-color: $bg-page;
+  padding: $sp-5 $page-x;
+  @include safe-bottom($sp-5);
+}
+
+.bar__cap {
+  display: block;
+  margin-top: $sp-3;
+  text-align: center;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-tight;
+  color: $ink-600;
+}
 </style>

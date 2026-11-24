@@ -1,0 +1,180 @@
+/* ============================================================
+   言练 AI · Design Tokens
+   来源：docs/DESIGN_SYSTEM.md §7（v1.2）
+   基准：uni-app (Vue3 + TS) / 750rpx / H5 + 微信小程序
+
+   ⚠️ 本文件只允许出现「变量」。禁止在这里写任何具体选择器的样式规则。
+   原因：uni.scss 会被 uni-app 编译期注入到**每一个**组件的 <style lang="scss"> 顶部，
+   如果这里带有 CSS 规则（例如 page { --c-bg: … }），每条规则都会在每个组件的样式里
+   重复输出一份，小程序包体会成倍膨胀。全局 CSS 规则统一放在 App.vue 的 <style> 里。
+
+   ⚠️ 间距 / 字号 / 圆角 / 时长只走 SCSS 变量，不走 CSS 自定义属性：
+   `--var: 16rpx` 里的 rpx 在部分 uni-app 版本的 postcss 转译链里不会被换算。
+   CSS 自定义属性只承载颜色（颜色无单位，绝对安全），见 App.vue。
+   ============================================================ */
+
+/* ---------- 0. 覆盖 uni-app 内置变量 ---------- */
+$uni-color-primary: #1A1815;
+$uni-text-color: #1A1815;
+$uni-text-color-grey: #6E695F;
+$uni-text-color-placeholder: #9C978B;
+$uni-text-color-disable: #9C978B;
+$uni-bg-color: #F5F3EE;
+$uni-bg-color-grey: #EBE8E1;
+$uni-border-color: #DCD8CE;
+$uni-color-error: #9E2B25;
+$uni-color-warning: #9E2B25;
+$uni-color-success: #1A1815; /* 语义：好 = 更黑，不用绿 */
+
+/* ---------- 1. 中性色 · 暖灰（hue 40°, sat 8%） ---------- */
+$paper-000: #FFFFFF;
+$paper-050: #FBFAF7;
+$paper-100: #F5F3EE;
+$paper-200: #EBE8E1;
+$paper-300: #DCD8CE;
+$paper-400: #C4BFB3;
+
+$ink-500: #9C978B;
+$ink-600: #6E695F;
+$ink-700: #4A463F;
+$ink-800: #2E2B26;
+$ink-900: #1A1815;
+$ink-000: #000000;
+
+/* ---------- 2. 强调色 · 朱砂（唯一） ---------- */
+$accent-100: #F6E5E1;
+$accent-300: #C97A70;
+$accent-500: #9E2B25;
+$accent-600: #7E201C;
+$accent-700: #611713;
+
+/* ---------- 3. 语义别名（组件里只用这一层） ---------- */
+$bg-page: $paper-100;
+$bg-surface: $paper-050;
+$bg-raised: $paper-000;
+$bg-sunken: $paper-200;
+
+$text-primary: $ink-900;
+$text-secondary: $ink-600;
+$text-tertiary: $ink-500;
+$text-inverse: $paper-050;
+$text-on-accent: #FFFFFF;
+
+$border-hairline: $paper-300;
+$border-subtle: $paper-200;
+$border-strong: $ink-900;
+$border-marker: $paper-400;
+
+$accent: $accent-500;
+$accent-pressed: $accent-600;
+$accent-soft: $accent-100;
+
+$status-live: $accent-500;
+$status-done: $ink-900;
+$status-idle: $paper-400;
+
+$mask: rgba(26, 24, 21, 0.32);
+
+/* ---------- 4. 字体（三栈，零字体文件） ---------- */
+$font-cn: -apple-system, BlinkMacSystemFont, "PingFang SC",
+  "Hiragino Sans GB", "Microsoft YaHei",
+  "Source Han Sans CN", "Noto Sans CJK SC", sans-serif;
+
+$font-en: "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif;
+
+$font-meta: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+
+/* 字重：中文只用 400 / 600；500 仅英文与等宽 */
+$fw-light: 300;
+$fw-regular: 400;
+$fw-medium: 500;
+$fw-semibold: 600;
+
+/* ---------- 5. 字号阶梯（只有 8 档，不许新增） ---------- */
+$fs-display: 96rpx;
+$fs-h1: 44rpx;
+$fs-h2: 34rpx;
+$fs-h3: 30rpx;
+$fs-body: 30rpx;
+$fs-body-sm: 26rpx;
+$fs-caption: 22rpx;
+$fs-label: 20rpx;
+$fs-meta: 20rpx;
+
+/* ---------- 6. 行高 ---------- */
+$lh-display: 1;
+$lh-h1: 1.30;
+$lh-h2: 1.40;
+$lh-h3: 1.50;
+$lh-tight: 1.55;
+$lh-body: 1.75;
+$lh-loose: 1.90; /* 引文块 */
+
+/* ---------- 7. 字距 ---------- */
+$ls-tight: -1rpx;
+$ls-normal: 0;
+$ls-wide: 0.5rpx;
+$ls-label: 1.6rpx;
+$ls-meta: 0.5rpx;
+
+/* ---------- 8. 间距（8rpx 基准，只有 11 档） ---------- */
+$sp-1: 4rpx;
+$sp-2: 8rpx;
+$sp-3: 12rpx;
+$sp-4: 16rpx;
+$sp-5: 24rpx;
+$sp-6: 32rpx;
+$sp-7: 40rpx;
+$sp-8: 56rpx;
+$sp-9: 72rpx;
+$sp-10: 96rpx;
+$sp-11: 128rpx;
+
+/* ---------- 9. 布局常量 ---------- */
+$page-x: 40rpx;
+$page-x-tight: 32rpx;
+$page-top: 24rpx;
+$section-gap: 56rpx;
+$card-pad: 32rpx;
+$row-min-h: 112rpx;
+$control-h: 88rpx;
+$btn-h: 96rpx;
+$btn-h-sm: 72rpx;
+$record-size: 160rpx;
+$nav-h: 88rpx;
+$prose-max: 620rpx; /* 栏宽 ≈ 30 汉字/行 */
+
+/* ---------- 10. 圆角（禁 22–30rpx 大圆角） ---------- */
+$r-0: 0;
+$r-1: 4rpx;
+$r-2: 8rpx;
+$r-3: 16rpx;
+$r-full: 999rpx;
+
+/* ---------- 11. 描边宽度 ----------
+   $hairline 是「设计值」；实际绘制走 mixins.scss 的 hairline mixin
+   （纯 1rpx，不加 transform），原因见 mixins.scss 顶部说明。 */
+$hairline: 1rpx;
+$rule-thick: 2rpx;
+$border-default: $hairline solid $border-hairline;
+
+/* ---------- 12. 阴影（默认禁用，仅抽屉/对话框两处例外） ---------- */
+$shadow-none: none;
+$shadow-sheet: 0 -1rpx 0 rgba(26, 24, 21, 0.10),
+  0 -24rpx 64rpx -32rpx rgba(26, 24, 21, 0.18);
+$shadow-dialog: 0 24rpx 80rpx -24rpx rgba(26, 24, 21, 0.20);
+
+/* ---------- 13. 动效 ---------- */
+$dur-fast: 120ms;
+$dur-base: 200ms;
+$dur-slow: 320ms;
+$ease-out: cubic-bezier(0.2, 0, 0, 1);
+$ease-in: cubic-bezier(0.4, 0, 1, 1);
+$ease-linear: linear;
+
+/* ---------- 14. 层级 ---------- */
+$z-sticky: 20;
+$z-bar: 40;
+$z-mask: 80;
+$z-sheet: 90;
+$z-toast: 100;

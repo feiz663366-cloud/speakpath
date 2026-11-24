@@ -1,5 +1,11 @@
-/* 言练 AI 全局 SCSS 变量入口。uni-app CLI 项目会在编译时自动注入本文件。 */
-$uni-color-primary: #172b4d;
-$uni-text-color: #1d293b;
-$uni-bg-color: #f6f7f9;
-$uni-border-color: #e8edf3;
+/* ============================================================
+   言练 AI 全局样式入口。
+   uni-app CLI 会在编译时把本文件注入到每个组件的 <style lang="scss"> 顶部，
+   因此这里**只能** @import 变量与 mixin，不允许出现任何会输出 CSS 的规则。
+   全局 CSS 规则（page 底色、颜色 CSS 变量、button 复位）在 App.vue 的 <style> 里。
+
+   ⚠️ 这里用 `@/` 别名而不是 `./`：本文件的内容会被**内联**到每个组件的 style 块里，
+   sass 解析相对路径时以「宿主组件文件」为基准，`./styles/...` 会从组件目录找不到文件。
+   ============================================================ */
+@import '@/styles/tokens.scss';
+@import '@/styles/mixins.scss';

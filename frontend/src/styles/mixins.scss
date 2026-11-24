@@ -1,0 +1,159 @@
+/* ============================================================
+   言练 AI · Mixins
+   来源：docs/DESIGN_SYSTEM.md v1.3 §7.15 / 附录 C
+   只放 @mixin，不产生任何 CSS 输出（原因同 tokens.scss 顶部说明）。
+
+   ────────────────────────────────────────────────────────────
+   发丝线：统一 1rpx，不加 transform
+   ────────────────────────────────────────────────────────────
+   设计系统 v1.2 已否决 `transform: scaleY(0.5)` 兜底（会造成亚像素模糊 +
+   0.5px 布局偏移，且更难排查），口径是：
+
+     · 全站横线统一 `1rpx`（1rpx 才是真正的「最细线」）；
+     · 仍然封装成 mixin，只为一件事：将来若 QA 在目标安卓机上确认「线消失」，
+       在**这一处**全局改成 1px，而不是逐页去改（局部改会让同一页出现两种线粗，
+       比线消失更难看）。
+     · 因此：本文件里出现 `1rpx` 是刻意的，不要把它改成 1px 或加 scale。
+
+   全站禁止用 `::before` / `::after` 画线与箭头（附录 C.0 ③ 小程序自定义组件内不稳），
+   一律用真实节点 + 本文件的 mixin。
+   ============================================================ */
+
+/* 发丝横线（分隔线 / 基线 / 双规则线内部用不到，走 ScoreRule 组件） */
+@mixin hairline($color: $border-hairline) {
+  height: 1rpx;
+  background-color: $color;
+}
+
+/* 发丝虚线（CriterionAbsent 的「空字段」线） */
+@mixin hairline-dashed($color: $border-marker) {
+  box-sizing: border-box;
+  height: 0;
+  border-top: 1rpx dashed $color;
+}
+
+/* 发丝竖线（刻度尺的 1rpx 刻度 / 目标标记 / 时长尺静默标记） */
+@mixin hairline-v($color: $border-marker, $h: 6rpx) {
+  width: 1rpx;
+  height: $h;
+  background-color: $color;
+}
+
+/* ---------- 安全区（三行必须都写，顺序不可调） ---------- */
+@mixin safe-bottom($extra: 0rpx) {
+  padding-bottom: $extra;
+  padding-bottom: calc(#{$extra} + constant(safe-area-inset-bottom));
+  padding-bottom: calc(#{$extra} + env(safe-area-inset-bottom));
+}
+
+@mixin safe-top($extra: 0rpx) {
+  padding-top: $extra;
+  padding-top: calc(#{$extra} + constant(safe-area-inset-top));
+  padding-top: calc(#{$extra} + env(safe-area-inset-top));
+}
+
+/* ---------- 英文栏目标签：20rpx / 500 / 1.6rpx / uppercase ---------- */
+@mixin label {
+  font-family: $font-en;
+  font-size: $fs-label;
+  font-weight: $fw-medium;
+  line-height: 1.4;
+  letter-spacing: $ls-label;
+  text-transform: uppercase;
+  color: $text-secondary;
+}
+
+/* ---------- 等宽 metadata（只承载读数：AI 分值 / 实测值 / 换算值） ---------- */
+@mixin meta {
+  font-family: $font-meta;
+  font-size: $fs-meta;
+  font-weight: $fw-regular;
+  line-height: 1.4;
+  letter-spacing: $ls-meta;
+  color: $text-tertiary;
+}
+
+/* ---------- 等宽大数字：$font-en + tabular-nums ---------- */
+@mixin num($size: $fs-h2, $weight: $fw-medium) {
+  font-family: $font-en;
+  font-size: $size;
+  font-weight: $weight;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: $ls-tight;
+  color: $text-primary;
+}
+
+/* ---------- 中文正文（带栏宽） ---------- */
+@mixin prose($size: $fs-body) {
+  font-family: $font-cn;
+  font-size: $size;
+  line-height: $lh-body;
+  letter-spacing: 0;
+  color: $text-primary;
+  max-width: $prose-max;
+}
+
+/* ---------- 引文块：AI 评语的唯一形态（3rpx 墨色竖线 + 24rpx 缩进 + 1.9 行高） ---------- */
+@mixin quote-block {
+  border-left: 3rpx solid $border-strong;
+  padding-left: $sp-5;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-loose;
+  color: $ink-700;
+  max-width: $prose-max;
+}
+
+/* ---------- 来源标签（排版即来源 §3.6）：全站最多两枚 ---------- */
+@mixin src-tag {
+  font-family: $font-meta;
+  font-size: $fs-label;
+  font-weight: $fw-regular;
+  line-height: 1.4;
+  letter-spacing: $ls-meta;
+  color: $ink-500;
+}
+
+/* ---------- 标题里的来源词（如 RHYTHM · 实测）：全报告最多 1 处，只用中文 ---------- */
+@mixin src-in-title {
+  font-family: $font-cn;
+  font-size: $fs-label;
+  font-weight: $fw-regular;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: $ink-500;
+}
+
+/* ---------- 无读数格里的「空字段」横线（不是刻度尺） ---------- */
+@mixin blank-field {
+  @include hairline-dashed($border-marker);
+  width: 100%;
+}
+
+/* ---------- 单行截断 ---------- */
+@mixin ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 读屏专用：图形组件的等价文字（v1.3 硬规则 6） ----------
+   小程序里 `aria-label` 挂在容器上不稳定（有时整段不播报），
+   所以图形节点标 aria-hidden，信息用隐藏文本节点承载。 */
+@mixin sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+/* ---------- 页面外壳 ---------- */
+@mixin page-shell {
+  min-height: 100vh;
+  background: $bg-page;
+  box-sizing: border-box;
+  font-family: $font-cn;
+  color: $text-primary;
+}

@@ -1,2 +1,878 @@
-<template><view class="empty"><text class="title">训练报告</text><text class="desc">完成一次练习后，你的分析报告会显示在这里。</text></view></template>
-<style scoped>.empty{padding:100rpx 40rpx;text-align:center}.title{display:block;font-size:36rpx;font-weight:800}.desc{display:block;margin-top:20rpx;color:#8791a1;font-size:25rpx}</style>
+<script setup lang="ts">
+/**
+ * 报告页 · Report 骨架（IA §6.1）
+ *
+ * 视觉全部重写；数据获取、参数解析、错误处理、录音回放、跳转逻辑全部沿用
+ * practice-report.vue 的既有实现（不改服务层）。
+ *
+ * 排序 = 结论 → 依据 → 证据 → 行动：
+ *   总分块 → 口径 → 三维 + 引文块 → 第四格发音（无读数） → 逐句批改
+ *   → Part 2 时长 → 节奏实测 → 下次练习 → 元信息与声明 → 底部固定条
+ *
+ * 全屏只有一处双规则线（总分块），来源标签只有两枚（DERIVED / MEASURED 语义位置）。
+ * 缺字段的区块整块不渲染，不写「暂无数据」占位（IA §6.5）。
+ */
+import { computed, ref } from 'vue'
+import { onLoad, onUnload } from '@dcloudio/uni-app'
+import { handleActivationError } from '../../services/http'
+import { resolvePlayableAudio } from '../../services/audio-play'
+import {
+  bandDescriptor,
+  fetchIeltsReport,
+  fmtClock,
+  previewReport,
+  reportAudioUrl,
+  seedPracticeTask,
+  type CorrectionType,
+  type IeltsReport,
+} from '../../services/ielts-api'
+
+/* ---------------------------------------------------------------- 状态 */
+const report = ref<IeltsReport | null>(null)
+const loading = ref(true)
+const preview = ref(false)
+const showHow = ref(false)
+
+const sbHeight = ref(0)
+try {
+  sbHeight.value = (uni.getSystemInfoSync() as { statusBarHeight?: number }).statusBarHeight || 0
+} catch {
+  sbHeight.value = 0
+}
+const sbStyle = computed(() => ({ height: `${sbHeight.value}px` }))
+
+/* ---------------------------------------------------------------- 视图模型 */
+const overall = computed(() => report.value?.overall)
+const hasBand = computed(() => report.value?.overall?.band != null)
+const band = computed(() => report.value?.overall?.band ?? null)
+const descriptor = computed(() => report.value?.overall?.descriptor || bandDescriptor(band.value))
+const target = computed(() => report.value?.overall?.target_band ?? null)
+const gap = computed(() => report.value?.overall?.gap ?? null)
+const mean = computed(() => report.value?.overall?.mean ?? null)
+
+/**
+ * 单人 Part 模式不得冒充总分（IA §15 风险表）：
+ * drill_* 的 label 必须是「PART 2 · ESTIMATE」，只有模考/未知才用 ESTIMATED BAND。
+ */
+const totalLabel = computed(() => {
+  const mode = report.value?.mode
+  if (mode && mode !== 'mock') return 'PART 2 · ESTIMATE'
+  return 'ESTIMATED BAND'
+})
+
+const dimensions = computed(() =>
+  (report.value?.dimensions || []).filter((d) => d.band != null && !!d.comment),
+)
+
+const corrections = computed(() => report.value?.corrections || [])
+
+const TYPE_LABELS: Record<CorrectionType, string> = {
+  grammar: '语法',
+  vocab: '词汇',
+  coherence: '连贯',
+}
+const typeLabel = (t?: CorrectionType) => (t ? TYPE_LABELS[t] : '')
+
+/** 第四格只放客观测量值，且逐条可读；拿不到的项不占位 */
+const pronounceMetrics = computed(() => {
+  const m = report.value?.pronunciation?.metrics || {}
+  const rows: { k: string; v: string }[] = []
+  if (m.wpm != null) rows.push({ k: '语速', v: `${m.wpm} wpm` })
+  if (m.long_pause_count != null) rows.push({ k: '长停顿', v: `${m.long_pause_count} 次` })
+  if (m.speech_ratio != null) rows.push({ k: '有效发言', v: `${Math.round(m.speech_ratio * 100)}%` })
+  return rows
+})
+
+const measured = computed(() => report.value?.measured)
+const rhythmRows = computed(() => {
+  const m = measured.value
+  if (!m) return [] as { k: string; v: string }[]
+  const rows: { k: string; v: string }[] = []
+  if (m.wpm_avg != null) rows.push({ k: '平均语速', v: `${m.wpm_avg} wpm` })
+  if (m.wpm_min_15s != null) rows.push({ k: '最慢 15 秒', v: `${m.wpm_min_15s} wpm` })
+  if (m.wpm_max_15s != null) rows.push({ k: '最快 15 秒', v: `${m.wpm_max_15s} wpm` })
+  if (m.pause_long_count != null) rows.push({ k: '长停顿（>2 秒）', v: `${m.pause_long_count} 次` })
+  if (m.pause_max_ms != null) rows.push({ k: '最长停顿', v: `${(m.pause_max_ms / 1000).toFixed(1)} 秒` })
+  if (m.words != null) rows.push({ k: '词数', v: `${m.words}` })
+  return rows
+})
+
+const part2 = computed(() => report.value?.part2)
+const silences = computed(() => (part2.value?.gap_markers || []).map((g) => g.at_sec))
+const part2DiffText = computed(() => {
+  const p = part2.value
+  if (!p?.speak_sec || !p?.target_sec) return '—'
+  const diff = p.target_sec - p.speak_sec
+  return diff >= 0 ? `-${diff} 秒` : `+${-diff} 秒`
+})
+const part2Quote = computed(() => {
+  const p = part2.value
+  if (!p?.speak_sec || !p?.target_sec) return ''
+  const gapSec = p.target_sec - p.speak_sec
+  if (gapSec <= 0) return `你说了 ${fmtClock(p.speak_sec)}，说满了 2 分钟。`
+  return `你说了 ${fmtClock(p.speak_sec)}，比 ${fmtClock(p.target_sec)} 少 ${gapSec} 秒。`
+})
+
+const nextTask = computed(() => report.value?.next_task)
+const metaLine = computed(() => {
+  const m = report.value?.meta || {}
+  const parts: string[] = []
+  if (report.value?.id) parts.push(report.value.id)
+  if (m.asr) parts.push(`ASR ${m.asr}`)
+  if (m.assessor) parts.push(`评估 ${m.assessor}`)
+  if (m.rubric_version) parts.push(m.rubric_version)
+  return parts.join(' · ')
+})
+const caliber = computed(() => report.value?.meta?.text_mode
+  ? '文本作答 · 无语音测量数据'
+  : '3 项平均 · 不含发音')
+
+/** 口径展开里的算式第 1 行（把拼装放到 computed，避免模板里做字符串运算） */
+const howLine1 = computed(() => {
+  const nums = dimensions.value.map((d) => Number(d.band).toFixed(1))
+  if (!nums.length) return '1. 三项平均：本次没有三维评分数据。'
+  const sum = nums.join(' + ')
+  return mean.value != null
+    ? `1. 三项平均：${sum} ÷ 3 = ${mean.value.toFixed(2)}`
+    : `1. 三项平均：${sum} ÷ 3`
+})
+const howLine2 = computed(
+  () => `2. 按雅思 .25 / .75 规则取到最近的 0.5 分档 = ${band.value == null ? '—' : Number(band.value).toFixed(1)}`,
+)
+
+/* ---------------------------------------------------------------- 录音回放 */
+const playing = ref(false)
+const position = ref(0)
+const audioDuration = ref(0)
+let audio: UniApp.InnerAudioContext | null = null
+
+const audioSrc = computed(() => reportAudioUrl(report.value?.audio_url))
+const positionText = computed(() => fmtClock(position.value) || '0:00')
+const durationText = computed(() => fmtClock(audioDuration.value || report.value?.duration_sec || 0) || '0:00')
+const progressWidth = computed(() => {
+  const total = audioDuration.value || report.value?.duration_sec || 0
+  if (!total) return 0
+  return Math.min(100, (position.value / total) * 100)
+})
+
+const setupAudio = async () => {
+  if (!audioSrc.value) return
+  // 小程序端先下到本地临时文件再播，避免媒体通道的域名校验差异
+  const playable = await resolvePlayableAudio(audioSrc.value)
+  audio = uni.createInnerAudioContext()
+  audio.src = playable
+  audio.onCanplay(() => {
+    audioDuration.value = audio?.duration || 0
+  })
+  audio.onTimeUpdate(() => {
+    position.value = audio?.currentTime || 0
+  })
+  audio.onEnded(() => {
+    playing.value = false
+    position.value = 0
+  })
+  audio.onError(() => {
+    playing.value = false
+    uni.showToast({ title: '录音播放失败', icon: 'none' })
+  })
+}
+
+const togglePlay = () => {
+  if (!audio) return
+  if (playing.value) {
+    audio.pause()
+    playing.value = false
+    return
+  }
+  audio.play()
+  playing.value = true
+}
+
+/* ---------------------------------------------------------------- 数据加载 */
+const load = async (recordId?: string) => {
+  loading.value = true
+  try {
+    if (preview.value) {
+      report.value = previewReport()
+      return
+    }
+    const res = await fetchIeltsReport(recordId)
+    report.value = res.report
+    if (report.value) setupAudio()
+  } catch (error) {
+    if (handleActivationError(error)) return
+    uni.showToast({ title: (error as Error).message || '报告加载失败', icon: 'none' })
+  } finally {
+    loading.value = false
+  }
+}
+
+/* ---------------------------------------------------------------- 导航 */
+const goBack = () => {
+  const pages = getCurrentPages()
+  if (pages.length > 1) uni.navigateBack()
+  else uni.reLaunch({ url: '/pages/index/index' })
+}
+
+// 再次练习：同一题重录（沿用 practice-report 的 redirectTo，避免退回录音态）
+const retry = () => {
+  const mode = report.value?.mode === 'mock' ? 'mock' : 'drill_p2'
+  seedPracticeTask(mode)
+  uni.redirectTo({ url: '/pages/practice-train/practice-train' })
+}
+
+// 换一题：题目来源是题库（下一批），当前回到中枢由首页重新给题
+// TODO(next-batch): 题目就绪后改为 uni.navigateTo({ url: '/pages/topics/topics?pick=1' })
+const nextOne = () => uni.reLaunch({ url: '/pages/index/index' })
+
+const practiceThis = () => {
+  seedPracticeTask('drill_p2')
+  uni.redirectTo({ url: '/pages/practice-train/practice-train' })
+}
+
+onLoad((options: any) => {
+  preview.value = String(options?.preview || '') === '1'
+  load(options?.record_id)
+})
+onUnload(() => {
+  audio?.destroy()
+  audio = null
+})
+</script>
+
+<template>
+  <view class="report">
+    <view :style="sbStyle" />
+
+    <!-- 自定义导航：左 ‹ + 页名，右侧留 180rpx 给微信胶囊 -->
+    <view class="nav">
+      <view class="nav__back" hover-class="nav__back--pressed" :hover-stay-time="80" @click="goBack">
+        <view class="nav__chevron" />
+      </view>
+      <view class="nav__title">
+        <text class="nav__label">REPORT</text>
+        <text class="nav__cn">训练报告</text>
+      </view>
+      <view class="nav__space" />
+    </view>
+
+    <view class="report__inner">
+      <text v-if="preview" class="report__preview">PREVIEW · 示例数据，非真实成绩</text>
+
+      <!-- 加载态：3 枚墨点呼吸，不用 spinner -->
+      <view v-if="loading" class="loading">
+        <view class="loading__dots">
+          <view class="loading__dot" />
+          <view class="loading__dot" />
+          <view class="loading__dot" />
+        </view>
+        <text class="loading__txt">正在读取报告</text>
+      </view>
+
+      <template v-else-if="report">
+        <!-- 1. 总分块：全屏唯一双规则线 -->
+        <band-total
+          v-if="hasBand"
+          :label="totalLabel"
+          :band="band"
+          :descriptor="descriptor"
+          :target="target"
+          :gap="gap"
+          :date-text="report.created_at"
+          :duration-text="fmtClock(report.duration_sec)"
+          :caliber="caliber"
+        />
+
+        <!-- 没有 band：不画双规则线（没有结果就不许用这个符号） -->
+        <view v-else class="noband">
+          <view class="noband__rule" />
+          <text class="noband__title">这份记录还没有 band 分数</text>
+          <text class="noband__hint">评分维度已升级为雅思三项制，重新完成一次练习即可拿到。</text>
+        </view>
+
+        <!-- 2. 口径说明：默认一行，点开才展开 -->
+        <view v-if="hasBand" class="how">
+          <view class="how__head">
+            <text class="how__caliber">3 项平均 · 不含发音</text>
+            <text class="how__link" @click="showHow = !showHow">
+              {{ showHow ? '收起' : '怎么算的？' }}
+            </text>
+          </view>
+          <view v-if="showHow" class="how__body">
+            <text class="how__line">{{ howLine1 }}</text>
+            <text class="how__line">{{ howLine2 }}</text>
+            <text class="how__line">3. 发音项需要音素级评测，当前未接入；接入后总分改为四项平均。</text>
+          </view>
+        </view>
+
+        <!-- 3. 三维评分：每个刻度尺下面必须有引文块点评 -->
+        <yl-section v-if="dimensions.length" label="CRITERIA" :meta="`${dimensions.length} 项`">
+          <band-bar
+            v-for="d in dimensions"
+            :key="d.key"
+            :label-en="d.label_en"
+            :label-cn="d.label_cn"
+            :band="d.band"
+            :target="target"
+            :comment="d.comment"
+          />
+        </yl-section>
+
+        <!-- 4. 第四格：有位置、无读数 -->
+        <criterion-absent
+          v-if="report.pronunciation"
+          :measures="pronounceMetrics"
+          :note="report.pronunciation.metrics
+            ? '这些是录音的客观测量，不代表发音水平。'
+            : '本次录音没有可展示的客观测量数据。'"
+        />
+
+        <!-- 5. 逐句批改：原文（朱砂下划 + 左侧短竖）/ 改写 / 原因 -->
+        <yl-section
+          v-if="corrections.length"
+          label="TRANSCRIPT"
+          :meta="`共 ${corrections.length} 处`"
+        >
+          <view v-for="(it, i) in corrections" :key="i" class="corr">
+            <view class="corr__origin">
+              <view class="corr__bar" />
+              <text class="corr__origin-txt">{{ it.original }}</text>
+            </view>
+            <view class="corr__fix">
+              <text class="corr__fix-txt">{{ it.revised }}</text>
+            </view>
+            <view v-if="it.reason" class="corr__reason">
+              <yl-quote :text="it.reason" />
+            </view>
+            <text v-if="it.type" class="corr__type">{{ typeLabel(it.type) }}</text>
+          </view>
+        </yl-section>
+
+        <!-- 6. Part 2 时长：只放实测（TimeScale + 等宽数值行），整节同源 -->
+        <yl-section v-if="part2 && part2.speak_sec != null" label="PART 2 · 时长" source="实测">
+          <time-scale
+            :duration-sec="part2.speak_sec"
+            :target-sec="part2.target_sec || 120"
+            :silences="silences"
+            left-label="0:00"
+            :right-label="fmtClock(part2.target_sec || 120)"
+          />
+          <view class="kv-list">
+            <view class="kv">
+              <text class="kv__k">实际独白</text>
+              <text class="kv__v">{{ fmtClock(part2.speak_sec) }}</text>
+            </view>
+            <view class="kv">
+              <text class="kv__k">目标</text>
+              <text class="kv__v">{{ fmtClock(part2.target_sec || 120) }}</text>
+            </view>
+            <view class="kv">
+              <text class="kv__k">差值</text>
+              <text class="kv__v">{{ part2DiffText }}</text>
+            </view>
+          </view>
+        </yl-section>
+
+        <!-- 结论是 AI 解释、与上面的实测不同源，必须另起一块，不能塞进带「实测」来源词的节 -->
+        <view v-if="part2Quote" class="part2__conclusion">
+          <yl-quote :text="part2Quote" />
+        </view>
+
+        <!-- 7. 节奏：来源写在章节标题里（RHYTHM · 实测），不占「全屏 ≤2 枚来源标签」的名额；
+             本节内只有实测值，不许混 AI 评语 -->
+        <yl-section v-if="rhythmRows.length" label="RHYTHM" source="实测">
+          <view v-for="row in rhythmRows" :key="row.k" class="kv">
+            <text class="kv__k">{{ row.k }}</text>
+            <text class="kv__v">{{ row.v }}</text>
+          </view>
+        </yl-section>
+
+        <!-- 8. 下次练习：一条具体任务，不给三条泛泛建议 -->
+        <yl-section v-if="nextTask" label="NEXT" meta="下次练习">
+          <yl-quote :text="nextTask.text" />
+          <view class="next__action">
+            <!-- 一屏只有一个主按钮（在底部固定条），这里用文字按钮 -->
+            <yl-button kind="text" label="就练这个 →" @press="practiceThis" />
+          </view>
+        </yl-section>
+
+        <!-- 9. 录音回放 -->
+        <yl-section v-if="audioSrc" label="RECORDING" meta="录音回放">
+          <view class="player">
+            <view class="player__btn" hover-class="player__btn--pressed" :hover-stay-time="80" @click="togglePlay">
+              <view v-if="!playing" class="player__play" />
+              <view v-else class="player__pause">
+                <view class="player__pause-bar" />
+                <view class="player__pause-bar" />
+              </view>
+            </view>
+            <view class="player__body">
+              <view class="player__track">
+                <view class="player__fill" :style="{ width: progressWidth + '%' }" />
+              </view>
+              <text class="player__time">{{ positionText }} / {{ durationText }}</text>
+            </view>
+          </view>
+        </yl-section>
+
+        <!-- 10. 元信息与声明：放最后，用 caption，不放在顶部道歉 -->
+        <yl-section label="METADATA" meta="报告信息">
+          <view v-if="metaLine" class="meta-line">
+            <yl-meta :text="metaLine" />
+          </view>
+          <text class="foot">
+            等宽字段为读数，引文块为 AI 评语。三维分数由 AI 依据你的口语文本评估，总分按雅思取整规则换算，不含发音项。
+          </text>
+          <text class="foot">本报告用于练习参考，不是官方成绩，也不构成对真实考试结果的预测。</text>
+        </yl-section>
+      </template>
+
+      <!-- 空状态：一段最多两句，第一句陈述事实，第二句说明会发生什么 -->
+      <view v-else class="empty">
+        <view class="empty__rule" />
+        <text class="empty__t1">还没有可以显示的报告。</text>
+        <text class="empty__t2">完成一次快练后，这里会生成成绩单。</text>
+        <view class="empty__act">
+          <yl-button kind="text" label="回首页开始练习 →" @press="goBack" />
+        </view>
+      </view>
+    </view>
+
+    <!-- 11. 底部固定条：一屏一个主按钮 -->
+    <view v-if="report && !loading" class="bar">
+      <view class="bar__rule" />
+      <view class="bar__second">
+        <yl-button kind="secondary" label="再次练习" @press="retry" />
+      </view>
+      <view class="bar__main">
+        <yl-button kind="primary" label="换一题" @press="nextOne" />
+      </view>
+    </view>
+  </view>
+</template>
+
+<style lang="scss" scoped>
+.report {
+  @include page-shell;
+  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+}
+
+.report__inner {
+  padding: $page-top $page-x 0;
+}
+
+.report__preview {
+  display: block;
+  margin-bottom: $sp-4;
+  @include meta;
+  color: $ink-600;
+}
+
+/* ---------------- 导航 ---------------- */
+.nav {
+  display: flex;
+  align-items: center;
+  height: $nav-h;
+  padding: 0 $page-x;
+}
+
+.nav__back {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 88rpx;
+  height: 88rpx;
+}
+
+.nav__back--pressed {
+  background-color: $paper-200;
+}
+
+.nav__chevron {
+  width: 18rpx;
+  height: 18rpx;
+  border-left: 1rpx solid $ink-900;
+  border-bottom: 1rpx solid $ink-900;
+  transform: rotate(45deg);
+}
+
+.nav__title {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.nav__label {
+  @include label;
+}
+
+.nav__cn {
+  font-family: $font-cn;
+  font-size: $fs-body;
+  font-weight: $fw-semibold;
+  color: $ink-900;
+  line-height: $lh-h3;
+}
+
+.nav__space {
+  width: 180rpx; /* 微信右上角胶囊占位 */
+}
+
+/* ---------------- 加载态 ---------------- */
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: $sp-11 0;
+}
+
+.loading__dots {
+  display: flex;
+}
+
+.loading__dot {
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: 50%;
+  background-color: $ink-900;
+  margin-right: $sp-2;
+  animation: yl-breathe 1.2s $ease-out infinite;
+}
+
+.loading__dot:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.loading__dot:nth-child(3) {
+  animation-delay: 300ms;
+  margin-right: 0;
+}
+
+@keyframes yl-breathe {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.loading__txt {
+  margin-top: $sp-5;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  color: $ink-600;
+}
+
+/* ---------------- 无 band 占位 ---------------- */
+.noband {
+  padding: $sp-7 0 $sp-6;
+}
+
+.noband__rule {
+  @include hairline($border-hairline);
+  margin-bottom: $sp-6;
+}
+
+.noband__title {
+  display: block;
+  font-family: $font-cn;
+  font-size: $fs-h3;
+  font-weight: $fw-semibold;
+  color: $ink-900;
+}
+
+.noband__hint {
+  display: block;
+  margin-top: $sp-2;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-600;
+}
+
+/* ---------------- 口径说明 ---------------- */
+.how {
+  padding-bottom: $sp-2;
+}
+
+.how__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.how__caliber {
+  @include meta;
+  font-variant-numeric: tabular-nums;
+}
+
+.how__link {
+  @include meta;
+  color: $ink-900;
+  text-decoration: underline;
+  text-underline-offset: 6rpx;
+  text-decoration-thickness: 1rpx;
+}
+
+.how__body {
+  margin-top: $sp-3;
+}
+
+.how__line {
+  display: block;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-600;
+}
+
+/* ---------------- 逐句批改 ---------------- */
+.corr {
+  padding-bottom: $sp-6;
+  margin-bottom: $sp-6;
+}
+
+.corr__origin {
+  display: flex;
+  align-items: stretch;
+}
+
+.corr__bar {
+  width: 3rpx;
+  background-color: $accent-500;
+  margin-right: $sp-3;
+  flex-shrink: 0;
+}
+
+.corr__origin-txt {
+  flex: 1;
+  font-family: $font-en;
+  font-size: 28rpx; /* 中英混排：英文降一档，避免视觉上「跳出来」 */
+  line-height: $lh-body;
+  color: $ink-700;
+  text-decoration: underline;
+  text-decoration-color: $accent-500;
+  text-decoration-thickness: 1rpx;
+  text-underline-offset: 6rpx;
+}
+
+.corr__fix {
+  margin-top: $sp-2;
+  padding-left: $sp-6;
+}
+
+.corr__fix-txt {
+  font-family: $font-en;
+  font-size: 28rpx;
+  line-height: $lh-body;
+  color: $ink-900;
+}
+
+.corr__reason {
+  display: block;
+  margin-top: $sp-3;
+  padding-left: $sp-6;
+}
+
+.corr__type {
+  display: block;
+  margin-top: $sp-2;
+  padding-left: $sp-6;
+  @include meta;
+  color: $ink-600;
+}
+
+/* ---------------- Part 2 时长 ---------------- */
+.kv-list {
+  margin-top: $sp-5;
+}
+
+.part2__conclusion {
+  margin-top: $sp-5;
+}
+
+/* ---------------- 实测 key-value ---------------- */
+.kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  height: 44rpx;
+}
+
+.kv__k {
+  font-family: $font-cn;
+  font-size: 24rpx;
+  color: $ink-600;
+}
+
+.kv__v {
+  font-family: $font-meta;
+  font-size: 24rpx;
+  letter-spacing: $ls-meta;
+  font-variant-numeric: tabular-nums;
+  color: $ink-900;
+}
+
+/* ---------------- 下次练习 ---------------- */
+.next__action {
+  margin-top: $sp-4;
+}
+
+/* ---------------- 录音回放 ---------------- */
+.player {
+  display: flex;
+  align-items: center;
+}
+
+.player__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88rpx;
+  height: 88rpx;
+  flex-shrink: 0;
+  border: 1rpx solid $ink-900;
+  border-radius: $r-full;
+}
+
+.player__btn--pressed {
+  background-color: $paper-200;
+}
+
+/* 播放/暂停用纯 CSS 图形，不用图标字体、不用 SVG */
+.player__play {
+  width: 0;
+  height: 0;
+  margin-left: 6rpx;
+  border-top: 12rpx solid transparent;
+  border-bottom: 12rpx solid transparent;
+  border-left: 18rpx solid $ink-900;
+}
+
+.player__pause {
+  display: flex;
+}
+
+.player__pause-bar {
+  width: 6rpx;
+  height: 22rpx;
+  background-color: $ink-900;
+  margin-right: 6rpx;
+}
+
+.player__pause-bar:last-child {
+  margin-right: 0;
+}
+
+.player__body {
+  flex: 1;
+  margin-left: $sp-5;
+}
+
+.player__track {
+  height: 4rpx;
+  background-color: $paper-200;
+}
+
+.player__fill {
+  height: 4rpx;
+  background-color: $ink-900;
+  transition: width $dur-base $ease-linear;
+}
+
+.player__time {
+  display: block;
+  margin-top: $sp-3;
+  text-align: right;
+  @include meta;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 元信息与声明 ---------------- */
+.meta-line {
+  display: block;
+  @include meta;
+  margin-bottom: $sp-3;
+}
+
+.foot {
+  display: block;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-600;
+}
+
+.foot + .foot {
+  margin-top: $sp-3;
+}
+
+/* ---------------- 空状态 ---------------- */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: $sp-11 0;
+}
+
+.empty__rule {
+  width: 240rpx;
+  @include hairline($paper-300);
+  margin-bottom: $sp-7;
+}
+
+.empty__t1 {
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-600;
+}
+
+.empty__t2 {
+  margin-top: $sp-2;
+  text-align: center;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-500;
+}
+
+.empty__act {
+  margin-top: $sp-5;
+}
+
+/* ---------------- 底部固定条 ---------------- */
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: $z-bar;
+  display: flex;
+  align-items: center;
+  background-color: $bg-page;
+  padding: $sp-5 $page-x;
+  @include safe-bottom($sp-5);
+}
+
+.bar__rule {
+  @include hairline($border-hairline);
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+}
+
+.bar__second {
+  width: 232rpx;
+  flex-shrink: 0;
+}
+
+.bar__main {
+  flex: 1;
+  margin-left: $sp-4;
+}
+</style>

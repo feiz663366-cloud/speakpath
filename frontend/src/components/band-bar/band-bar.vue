@@ -1,0 +1,202 @@
+<script setup lang="ts">
+/**
+ * band-bar · 单项分数刻度尺（附录 C.12）
+ *
+ * 语义是「位置」：我站在 1–9 的哪一格，不是「完成了百分之几」。
+ * 所以它不是圆环、不是进度条：1rpx 基线 + 3rpx 朱砂游标 + 3 段短竖线目标标记。
+ *
+ * 坐标映射（v1.2 修正，唯一正确写法）：pos(b) = (b - 1) / 8 * 100
+ * band 1 → 0%，band 5 → 50%，band 9 → 100%。写成 b/9 会让 9 分停在 89%。
+ *
+ * 强制配套：本组件自带 yl-quote 评语位。「任何 BandBar 下方不允许为空」是硬规则，
+ * 所以 comment 为空时页面不应渲染本组件。
+ */
+import { computed } from 'vue'
+
+const props = withDefaults(
+  defineProps<{
+    labelEn?: string
+    labelCn?: string
+    band?: number | null
+    target?: number | null
+    /** AI 评语，走引文块 */
+    comment?: string
+  }>(),
+  { labelEn: '', labelCn: '', band: null, target: null, comment: '' },
+)
+
+const clamp = (b: number) => Math.min(9, Math.max(1, b))
+const pos = (b: number) => ((clamp(b) - 1) / 8) * 100
+
+const scoreText = computed(() => (props.band == null ? '—' : Number(props.band).toFixed(1)))
+const fillPos = computed(() => (props.band == null ? 0 : pos(props.band)))
+const goalPos = computed(() => (props.target == null ? -1 : pos(props.target)))
+const ariaText = computed(() => {
+  const cn = props.labelCn || props.labelEn
+  if (props.band == null) return `${cn} 暂无评分`
+  const gap = props.target != null && props.target > props.band ? '，未达标' : ''
+  return `${cn} ${Number(props.band).toFixed(1)} 分${props.target != null ? `，目标 ${Number(props.target).toFixed(1)} 分` : ''}${gap}`
+})
+</script>
+
+<template>
+  <view class="bb">
+    <!-- label + 读数：共用一条基线，四格才能读成一条栏 -->
+    <view class="bb__head">
+      <text class="bb__label">{{ labelEn }}</text>
+      <text class="bb__score">{{ scoreText }}</text>
+    </view>
+    <text class="bb__cn">{{ labelCn }}</text>
+
+    <!-- 刻度尺本身是纯图形，读屏交给下面的隐藏等价文本 -->
+    <view class="bb__scale" aria-hidden="true">
+      <view class="bb__baseline" />
+      <view class="bb__fill" :style="{ width: fillPos + '%' }" />
+      <view class="bb__ticks">
+        <view v-for="i in 9" :key="i" class="bb__tick" />
+      </view>
+      <view v-if="goalPos >= 0" class="bb__goal" :style="{ left: goalPos + '%' }">
+        <view v-for="i in 3" :key="i" class="bb__dash" />
+      </view>
+      <view v-if="band != null" class="bb__mark" :style="{ left: fillPos + '%' }">
+        <view class="bb__tri" />
+        <view class="bb__cursor" />
+      </view>
+    </view>
+
+    <!-- 图形承载信息 → 等价文字必须在 DOM 里（v1.3 硬规则 6）。容器上的 aria-label 小程序不可靠 -->
+    <text class="sr-only">{{ ariaText }}</text>
+
+    <view v-if="comment" class="bb__comment">
+      <yl-quote :text="comment" />
+    </view>
+  </view>
+</template>
+
+<style lang="scss" scoped>
+.bb {
+  margin-bottom: $sp-8;
+}
+
+.bb:last-child {
+  margin-bottom: 0;
+}
+
+.bb__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.bb__label {
+  @include label;
+  flex: 1;
+  @include ellipsis;
+}
+
+.bb__score {
+  @include num($fs-h3, $fw-medium);
+  flex-shrink: 0;
+  margin-left: $sp-4;
+  font-size: 32rpx;
+}
+
+.bb__cn {
+  display: block;
+  margin-top: $sp-1;
+  font-family: $font-cn;
+  font-size: $fs-label;
+  color: $ink-600;
+}
+
+.bb__scale {
+  position: relative;
+  height: 40rpx;
+  margin-top: $sp-3;
+}
+
+.bb__baseline {
+  @include hairline($paper-300);
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 18rpx;
+}
+
+.bb__ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 12rpx;
+  height: 6rpx;
+  display: flex;
+  justify-content: space-between;
+}
+
+.bb__tick {
+  @include hairline-v($paper-400, 6rpx);
+}
+
+.bb__fill {
+  position: absolute;
+  left: 0;
+  top: 8rpx;
+  height: 4rpx;
+  min-width: 4rpx; /* band 1 时宽度为 0，兜底避免填充完全消失 */
+  background-color: $ink-900;
+}
+
+.bb__goal {
+  position: absolute;
+  top: 6rpx;
+  height: 6rpx;
+  display: flex;
+  transform: translateX(-4.5rpx); /* 3 段 1rpx + 2 段 3rpx = 9rpx，居中 */
+}
+
+.bb__dash {
+  @include hairline-v($ink-600, 6rpx);
+  margin-right: 3rpx;
+}
+
+.bb__dash:last-child {
+  margin-right: 0;
+}
+
+.bb__mark {
+  position: absolute;
+  top: 0;
+  width: 3rpx;
+  height: 24rpx;
+  transform: translateX(-1.5rpx);
+}
+
+.bb__tri {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin-left: -5rpx;
+  width: 0;
+  height: 0;
+  border-left: 5rpx solid transparent;
+  border-right: 5rpx solid transparent;
+  border-top: 6rpx solid $accent-500;
+}
+
+.bb__cursor {
+  position: absolute;
+  top: 6rpx;
+  left: 0;
+  width: 3rpx;
+  height: 18rpx;
+  background-color: $accent-500;
+}
+
+.bb__comment {
+  margin-top: $sp-4;
+}
+
+.sr-only {
+  @include sr-only;
+}
+</style>
