@@ -411,3 +411,18 @@ onShow(() => load())
   color: $ink-600;
 }
 </style>
+
+<style lang="scss" scoped>
+/* 深海蓝墨 + 薄荷绿 + 珊瑚橙：训练页视觉方向 */
+.cover { background: #111827; color: #F3F7F2; padding-bottom: calc(300rpx + env(safe-area-inset-bottom)); }
+.cover__inner { padding-top: 72rpx; }
+.top__label, .today__label { color: #D7F36B; }
+.top__meta, .top__link, .lede, .today__reason, .foot { color: #91A0B4; }
+.h1, .today__title, .row__title { color: #F3F7F2; }
+.rows__rule, .row__rule { background: #2B3850; }
+.row__value { color: #91A0B4; }
+.row--pressed { background: #1B2638; }
+.row__chevron { border-color: #91A0B4; }
+.bar { bottom: calc(112rpx + env(safe-area-inset-bottom)); padding: 22rpx 40rpx; background: #111827; }
+.bar__cap { color: #91A0B4; }
+</style>

@@ -309,3 +309,23 @@ onShow(() => {
   margin-top: 30rpx;
 }
 </style>
+
+<style lang="scss" scoped>
+.page { background: #111827; color: #F3F7F2; }
+.page-title, .identity__name, .stat-value, .menu-label { color: #F3F7F2; }
+.identity, .stats-row, .menu { background: #1B2638; border-color: #2B3850; }
+.identity__avatar { background: #F58AA8; color: #111827; }
+.identity__sub, .stat-label, .about-text, .version { color: #91A0B4; }
+.member-card { background: #D7F36B; border-color: #D7F36B; }
+.member-card.active { background: #B8D9D1; border-color: #B8D9D1; }
+.member-badge { color: #111827; background: rgba(255,255,255,.6); }
+.member-badge.on { color: #17212B; }
+.member-sub { color: #263B3A; }
+.member-arrow, .menu-arrow { color: #91A0B4; }
+.meter-track { background: rgba(255,255,255,.6); }
+.meter-fill { background: #17212B; }
+.meter-text { color: #49665E; }
+.stat-divider, .menu-item { border-color: #2B3850; }
+.menu-item.highlight .menu-label { color: #F58AA8; }
+.about-title { color: #D7F36B; }
+</style>

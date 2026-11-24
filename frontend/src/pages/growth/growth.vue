@@ -130,3 +130,19 @@ onShow(load)
 .empty__inline { display: block; padding: 46rpx 0 24rpx; text-align: center; font-family: $font-cn; font-size: 24rpx; color: $ink-500; }
 .loading { display: block; text-align: center; color: $ink-500; font-size: 22rpx; }
 </style>
+
+<style lang="scss" scoped>
+.page { background: #111827; color: #F3F7F2; }
+.head__title, .card__title, .record__title { color: #F3F7F2; }
+.tabs { background: #1B2638; }
+.tab { color: #91A0B4; }
+.tab.active { background: #D7F36B; color: #111827; box-shadow: none; }
+.stats .stat, .card { background: #1B2638; border-color: #2B3850; }
+.stat__num, .record__score { color: #F3F7F2; }
+.stat__label, .record__meta, .card__link, .empty__inline, .loading, .chart__value, .chart__date { color: #91A0B4; }
+.card__badge { color: #111827; background: #D7F36B; }
+.chart { border-top-color: #2B3850; }
+.chart__track { background: #2B3850; }
+.chart__bar { background: #6D9CC3; }
+.record { border-top-color: #2B3850; }
+</style>
