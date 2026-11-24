@@ -402,124 +402,32 @@ export function seedPracticeTask(mode: DrillMode): PracticeTaskSeed {
 }
 
 /* ------------------------------------------------------------------ *
- * 7. 预览数据（仅 ?preview=1，用于视觉/交互自检）
+ * 7. 预览数据（仅预发布构建 + 显式 ?preview=1，用于视觉自检）
  *
  * 下面每一个数字都是**前端编的示例**，不是任何真实用户的数据；
  * 页面在 preview 模式下会显示「示例数据」标记，避免被误读成成绩。
- * 正式环境（不带 preview 参数）永远拿不到这份数据。
+ *
+ * 为什么必须是构建开关而不是 URL 参数：
+ * 只靠 `?preview=1` 控制的正式包里，用户手动加参数就能生成一份「7.5 分成绩单」，
+ * 而「示例数据」标记随手可以裁掉再截图转发 —— 分数可信是品牌级资产，不能这么开洞。
+ * 所以默认构建里 `__ENABLE_PREVIEW__` 是字面量 false，整段数据和调用点一起被摇掉，
+ * 产物里连这段文案都不存在（验收方式：dist 里 grep 示例文案必须 0 处）。
  * ------------------------------------------------------------------ */
 
-export const PREVIEW_REPORT: IeltsReport = {
-  id: 'r_preview_0001',
-  mode: 'mock',
-  created_at: '2025-03-14 21:08',
-  duration_sec: 761,
-  topic: 'A decision that changed your life',
-  transcript: '',
-  audio_url: null,
-  overall: {
-    band: 6.5,
-    mean: 6.42,
-    rule: '3dims_round_half',
-    descriptor: 'Competent User',
-    target_band: 7.0,
-    gap: 0.5,
-  },
-  dimensions: [
-    {
-      key: 'fc',
-      label_en: 'FLUENCY & COHERENCE',
-      label_cn: '流利度与连贯性',
-      band: 6.5,
-      source: 'assessed+measured',
-      comment:
-        '你几乎没有非必要停顿，但连接词集中在 however 和 so 两个。第二段有两次自我纠正打断了原本完整的因果链，把「因为」说完再补充细节会更顺。',
-    },
-    {
-      key: 'lr',
-      label_en: 'LEXICAL RESOURCE',
-      label_cn: '词汇多样性',
-      band: 6.0,
-      source: 'assessed',
-      comment:
-        '描述感受时反复用 good 和 very nice。换成 rewarding、make me feel settled 这一类具体词，能把 6 分推到 6.5。',
-    },
-    {
-      key: 'gra',
-      label_en: 'GRAMMATICAL RANGE & ACCURACY',
-      label_cn: '语法多样性与准确性',
-      band: 6.5,
-      source: 'assessed',
-      comment:
-        '时态基本稳定，条件句只用了一次。多加两处 if I had… I would have… 的虚拟语气，句式宽度会明显变好。',
-    },
-  ],
-  pronunciation: {
-    status: 'unavailable',
-    reason_code: 'no_phoneme_engine',
-    metrics: { wpm: 128, long_pause_count: 4, speech_ratio: 0.82 },
-  },
-  measured: {
-    wpm_avg: 128,
-    wpm_min_15s: 96,
-    wpm_max_15s: 168,
-    pause_long_count: 4,
-    pause_max_ms: 3200,
-    speech_ratio: 0.82,
-    words: 214,
-    duration_sec: 761,
-  },
-  part2: {
-    speak_sec: 72,
-    target_sec: 120,
-    gap_markers: [{ at_sec: 40, ms: 2600 }],
-    notes_used: false,
-    prep_sec_used: 60,
-  },
-  corrections: [
-    {
-      part: 'p2',
-      original: 'I want to talk about a decision what changed my life.',
-      revised: 'I want to talk about a decision that changed my life.',
-      reason: '先行词是物时关系代词用 that，不用 what。',
-      type: 'grammar',
-      at_sec: 8,
-    },
-    {
-      part: 'p2',
-      original: 'It was very good for me.',
-      revised: 'It was genuinely rewarding for me.',
-      reason: 'good 属于泛化评价词，换成具体的感受描述能提高词汇项。',
-      type: 'vocab',
-      at_sec: 33,
-    },
-    {
-      part: 'p2',
-      original: 'So, er, and then I decided to move.',
-      revised: 'So I decided to move.',
-      reason: '连接词叠加（so + and then）会让听者等待句子重心。',
-      type: 'coherence',
-      at_sec: 51,
-    },
-  ],
-  meta: {
-    asr: 'vosk-en-0.15',
-    assessor: 'deepseek-v3',
-    rubric_version: 'ielts_speaking_v1',
-    user_edited_transcript: true,
-    edited_spans: 3,
-    text_mode: false,
-    synced: true,
-    preview: true,
-  },
-  next_task: {
-    text: '重录 Part 2 同一题，先说满 1 分 50 秒，中间允许一次停顿，不要自我纠正。',
-    script_id: 's_preview_1024',
-    mode: 'drill_p2',
-  },
-}
+/**
+ * 预览通道是否可用。默认 false；只有 `VITE_ENABLE_PREVIEW=1` 构建时为 true。
+ * 这是一个**构建期常量**，不是运行时开关。
+ */
+export const PREVIEW_ENABLED = __ENABLE_PREVIEW__ === true
 
-/** 预览报告（深拷贝一份，避免页面改动污染常量） */
-export function previewReport(): IeltsReport {
-  return JSON.parse(JSON.stringify(PREVIEW_REPORT)) as IeltsReport
+/**
+ * 唯一的 preview 判定入口：构建开关 **且** 显式 `?preview=1`，缺一不可。
+ * 页面不要自己解析参数后绕过这里，否则等于绕过构建开关。
+ */
+export function isPreviewRequest(query?: Record<string, unknown>): boolean {
+  return PREVIEW_ENABLED && String(query?.preview || '') === '1'
 }
+/* 预览数据拆到 @preview/data（构建开关决定指向真实数据还是空壳）：
+   小程序构建 preserveModules，导出常量不会因分支死掉而被删，
+   所以必须让含示例数据的模块在默认构建里根本不进依赖图。 */
+export { PREVIEW_REPORT, previewReport } from '@preview/data'

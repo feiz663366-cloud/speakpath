@@ -189,7 +189,8 @@ const goalPos = computed(() => (props.target == null ? -1 : pos(props.target)))
   top: 0;
   height: 12rpx;
   display: flex;
-  transform: translateX(-4.5rpx);
+  /* 按自身布局宽度居中：盒宽随 hairline-v 的 1px 变化，写死 rpx 会偏 */
+  transform: translateX(-50%);
 }
 
 .btc__dash {

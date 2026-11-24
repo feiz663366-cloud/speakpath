@@ -15,6 +15,7 @@ import { practiceApi } from '../../services/practice-api'
 import {
   daysToExam,
   fmtClock,
+  isPreviewRequest,
   loadPrefs,
   quotaFromUsed,
   savePrefs,
@@ -102,8 +103,9 @@ const load = async () => {
     recordsCount.value = null
   }
 
-  if (preview.value) {
-    // 仅视觉自检：示例数据，页面上有明确标记
+  if (__ENABLE_PREVIEW__ && preview.value) {
+    // 仅视觉自检：示例数据，页面上有明确标记。
+    // __ENABLE_PREVIEW__ 是构建期字面量，默认构建下整块被摇掉
     currentBand.value = 6.5
     targetBand.value = 7.0
     usedCount.value = 1
@@ -132,7 +134,8 @@ const goTopics = () =>
   uni.showToast({ title: '题库将在下一批开放', icon: 'none' }) // TODO(next-batch): /pages/topics/topics
 
 onLoad((options: any) => {
-  preview.value = String(options?.preview || '') === '1'
+  // 构建开关 + 显式参数双条件，缺一不可（见 ielts-api.ts 的 PREVIEW_ENABLED 说明）
+  preview.value = isPreviewRequest(options)
 })
 onShow(() => load())
 </script>
@@ -223,8 +226,12 @@ onShow(() => load())
   padding: $page-top $page-x 0;
 }
 
+/* 附录 C.20：浅底条而不是一行小字 —— 截图转发后也必须被看见。
+   禁朱砂（不是错误/录音中/未达标）、禁 ink-900 反白条（调试标记不配最重的强调）。 */
 .cover__preview {
   display: block;
+  padding: $sp-2 $sp-4;
+  background: $paper-200;
   margin-bottom: $sp-4;
   @include meta;
   color: $ink-600;
@@ -252,7 +259,7 @@ onShow(() => load())
   color: $ink-900;
   text-decoration: underline;
   text-underline-offset: 6rpx;
-  text-decoration-thickness: 1rpx;
+  text-decoration-thickness: 1px;
 }
 
 /* ---- 标题 ---- */
@@ -348,8 +355,8 @@ onShow(() => load())
   width: 16rpx;
   height: 16rpx;
   margin-left: $sp-3;
-  border-right: 1rpx solid $ink-500;
-  border-bottom: 1rpx solid $ink-500;
+  border-right: 1px solid $ink-500;
+  border-bottom: 1px solid $ink-500;
   transform: rotate(-45deg); /* 只有右+下描边、-45° 才是 V 形 */
 }
 

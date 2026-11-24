@@ -3,7 +3,7 @@
  * band-bar · 单项分数刻度尺（附录 C.12）
  *
  * 语义是「位置」：我站在 1–9 的哪一格，不是「完成了百分之几」。
- * 所以它不是圆环、不是进度条：1rpx 基线 + 3rpx 朱砂游标 + 3 段短竖线目标标记。
+ * 所以它不是圆环、不是进度条：发丝基线（hairline）+ 3rpx 朱砂游标 + 3 段短竖线目标标记。
  *
  * 坐标映射（v1.2 修正，唯一正确写法）：pos(b) = (b - 1) / 8 * 100
  * band 1 → 0%，band 5 → 50%，band 9 → 100%。写成 b/9 会让 9 分停在 89%。
@@ -151,7 +151,8 @@ const ariaText = computed(() => {
   top: 6rpx;
   height: 6rpx;
   display: flex;
-  transform: translateX(-4.5rpx); /* 3 段 1rpx + 2 段 3rpx = 9rpx，居中 */
+  /* 按自身布局宽度居中：三段的盒宽随 hairline-v 的 1px 变化，写死 rpx 会偏 */
+  transform: translateX(-50%);
 }
 
 .bb__dash {
@@ -168,7 +169,7 @@ const ariaText = computed(() => {
   top: 0;
   width: 3rpx;
   height: 24rpx;
-  transform: translateX(-1.5rpx);
+  transform: translateX(-50%);
 }
 
 .bb__tri {

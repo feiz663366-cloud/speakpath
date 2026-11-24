@@ -174,7 +174,7 @@ const open = ref(false)
   color: $ink-900;
   text-decoration: underline;
   text-underline-offset: 6rpx;
-  text-decoration-thickness: 1rpx;
+  text-decoration-thickness: 1px;
 }
 
 .ca__explain {

@@ -1,42 +1,56 @@
 /* ============================================================
    言练 AI · Mixins
-   来源：docs/DESIGN_SYSTEM.md v1.3 §7.15 / 附录 C
+   来源：docs/DESIGN_SYSTEM.md v1.4 §7.15 / 附录 C
    只放 @mixin，不产生任何 CSS 输出（原因同 tokens.scss 顶部说明）。
 
    ────────────────────────────────────────────────────────────
-   发丝线：统一 1rpx，不加 transform
+   发丝线：布局盒 1px + 绘制 scaleY(.5)（v1.4 定案，不再改）
    ────────────────────────────────────────────────────────────
-   设计系统 v1.2 已否决 `transform: scaleY(0.5)` 兜底（会造成亚像素模糊 +
-   0.5px 布局偏移，且更难排查），口径是：
+   为什么不是 1rpx：1rpx 在安卓 3x / 非整数 dpr 下会被舍入成 0，
+   **整条线消失**。而分隔线、BandBar 基线、CriterionAbsent 虚线、
+   目标虚线全依赖它——线一消失，整套「公文」骨架就垮了。
 
-     · 全站横线统一 `1rpx`（1rpx 才是真正的「最细线」）；
-     · 仍然封装成 mixin，只为一件事：将来若 QA 在目标安卓机上确认「线消失」，
-       在**这一处**全局改成 1px，而不是逐页去改（局部改会让同一页出现两种线粗，
-       比线消失更难看）。
-     · 因此：本文件里出现 `1rpx` 是刻意的，不要把它改成 1px 或加 scale。
+     · 1px + scaleY(.5)：布局盒恒为完整 1px，**失败模式是「变粗」而不是「整条消失」**；
+       2x 屏绘制期抗锯齿后正好 1 物理像素。
+     · 三件套（hairline / hairline-dashed / hairline-v）单点封装，
+       QA 若在真机确认线消失，只改这一处，不要局部改（否则同页两种线粗）。
+     · 竖线的竖轴缩放用 scaleX(.5)，不要写成 scaleY。
+
+   两条边界，别越界：
+     ① 双规则线（ScoreRule）的**容器绝不整体 scaleY** —— 会同时压掉 12rpx 净距
+        和 2:1 比例，符号就毁了。只对线条节点做，见 score-rule.vue。
+     ② 控件描边（按钮 / chip / 弹层 / chevron / 下划线 / 底部固定条）用
+        `1px solid` **不缩放** —— 控件轮廓要保证可见与对比度，
+        且不参与「这条线是不是最细」的排版语义。
 
    全站禁止用 `::before` / `::after` 画线与箭头（附录 C.0 ③ 小程序自定义组件内不稳），
    一律用真实节点 + 本文件的 mixin。
    ============================================================ */
 
-/* 发丝横线（分隔线 / 基线 / 双规则线内部用不到，走 ScoreRule 组件） */
+/* 发丝横线（分隔线 / 基线 / 双规则线的细线节点） */
 @mixin hairline($color: $border-hairline) {
-  height: 1rpx;
+  height: 1px;
   background-color: $color;
+  transform: scaleY(0.5);
+  transform-origin: 50% 50%;
 }
 
 /* 发丝虚线（CriterionAbsent 的「空字段」线） */
 @mixin hairline-dashed($color: $border-marker) {
   box-sizing: border-box;
-  height: 0;
-  border-top: 1rpx dashed $color;
+  height: 1px;
+  border-top: 1px dashed $color;
+  transform: scaleY(0.5);
+  transform-origin: 50% 50%;
 }
 
-/* 发丝竖线（刻度尺的 1rpx 刻度 / 目标标记 / 时长尺静默标记） */
+/* 发丝竖线（刻度尺刻度 / 目标标记 / 时长尺静默标记） */
 @mixin hairline-v($color: $border-marker, $h: 6rpx) {
-  width: 1rpx;
+  width: 1px;
   height: $h;
   background-color: $color;
+  transform: scaleX(0.5);
+  transform-origin: 50% 50%;
 }
 
 /* ---------- 安全区（三行必须都写，顺序不可调） ---------- */

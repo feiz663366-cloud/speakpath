@@ -3,7 +3,7 @@
  * time-scale · 时长尺 0–2:00（附录 C.9）
  *
  * 与 BandBar 是两台不同的仪器，代码层不复用游标样式：
- *   BandBar  = 分数尺，语义是「位置」，主体 1rpx 基线 + 3rpx 朱砂游标
+ *   BandBar  = 分数尺，语义是「位置」，主体发丝基线 + 3rpx 朱砂游标
  *   TimeScale= 时长尺，语义是「长度」，主体 4rpx 从 0 生长的填充条，**无朱砂**
  *
  * 目标 2:00 线用 ink-600，永不用朱砂：时长不足属「内容未完成」，不是「评分未达标」。
@@ -109,19 +109,23 @@ const srText = computed(() => {
   position: absolute;
   right: 0;
   top: -6rpx;
-  width: 1rpx;
+  width: 1px;
   height: 16rpx;
   background-color: $ink-600;
-  transform: translateX(-1rpx);
+  transform: scaleX(0.5);
+  transform-origin: 50% 50%;
 }
 
 .ts__silence {
   position: absolute;
   top: 8rpx; /* 在 0–4rpx 填充条下方，不重叠 */
-  width: 1rpx;
+  width: 1px;
   height: 8rpx;
   background-color: $paper-400;
-  transform: translateX(-0.5rpx);
+  /* 先按 1px 盒宽缩放，再左移半个盒宽（-50% 解析的是元素自身宽度），
+     视觉中心正好落在 left: N% 上。顺序不能反。 */
+  transform: translateX(-50%) scaleX(0.5);
+  transform-origin: 50% 50%;
 }
 
 .ts__axis {

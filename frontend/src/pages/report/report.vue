@@ -20,6 +20,7 @@ import {
   bandDescriptor,
   fetchIeltsReport,
   fmtClock,
+  isPreviewRequest,
   previewReport,
   reportAudioUrl,
   seedPracticeTask,
@@ -192,7 +193,9 @@ const togglePlay = () => {
 const load = async (recordId?: string) => {
   loading.value = true
   try {
-    if (preview.value) {
+    // __ENABLE_PREVIEW__ 是构建期字面量：默认构建下这是死分支，
+    // 连同 previewReport / PREVIEW_REPORT 一起被 rollup 摇掉
+    if (__ENABLE_PREVIEW__ && preview.value) {
       report.value = previewReport()
       return
     }
@@ -231,7 +234,8 @@ const practiceThis = () => {
 }
 
 onLoad((options: any) => {
-  preview.value = String(options?.preview || '') === '1'
+  // 构建开关 + 显式参数双条件，缺一不可（见 ielts-api.ts 的 PREVIEW_ENABLED 说明）
+  preview.value = isPreviewRequest(options)
   load(options?.record_id)
 })
 onUnload(() => {
@@ -461,8 +465,12 @@ onUnload(() => {
   padding: $page-top $page-x 0;
 }
 
+/* 附录 C.20：浅底条而不是一行小字 —— 截图转发后也必须被看见。
+   禁朱砂（不是错误/录音中/未达标）、禁 ink-900 反白条（调试标记不配最重的强调）。 */
 .report__preview {
   display: block;
+  padding: $sp-2 $sp-4;
+  background: $paper-200;
   margin-bottom: $sp-4;
   @include meta;
   color: $ink-600;
@@ -491,8 +499,8 @@ onUnload(() => {
 .nav__chevron {
   width: 18rpx;
   height: 18rpx;
-  border-left: 1rpx solid $ink-900;
-  border-bottom: 1rpx solid $ink-900;
+  border-left: 1px solid $ink-900;
+  border-bottom: 1px solid $ink-900;
   transform: rotate(45deg);
 }
 
@@ -614,7 +622,7 @@ onUnload(() => {
   color: $ink-900;
   text-decoration: underline;
   text-underline-offset: 6rpx;
-  text-decoration-thickness: 1rpx;
+  text-decoration-thickness: 1px;
 }
 
 .how__body {
@@ -655,7 +663,7 @@ onUnload(() => {
   color: $ink-700;
   text-decoration: underline;
   text-decoration-color: $accent-500;
-  text-decoration-thickness: 1rpx;
+  text-decoration-thickness: 1px;
   text-underline-offset: 6rpx;
 }
 
@@ -734,7 +742,7 @@ onUnload(() => {
   width: 88rpx;
   height: 88rpx;
   flex-shrink: 0;
-  border: 1rpx solid $ink-900;
+  border: 1px solid $ink-900;
   border-radius: $r-full;
 }
 

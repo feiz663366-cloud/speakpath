@@ -152,9 +152,13 @@ $r-3: 16rpx;
 $r-full: 999rpx;
 
 /* ---------- 11. 描边宽度 ----------
-   $hairline 是「设计值」；实际绘制走 mixins.scss 的 hairline mixin
-   （纯 1rpx，不加 transform），原因见 mixins.scss 顶部说明。 */
-$hairline: 1rpx;
+   两套语义，别混：
+     · 「最细的线」（分隔线 / 基线 / 虚线）→ mixins.scss 的 hairline 三件套，
+       布局 1px / 绘制 scaleY(.5)，v1.4 定案。
+     · 「控件描边」（按钮 / chip / 弹层 / chevron / 下划线）→ 直接写 `1px solid`，
+       不缩放，保证可见与对比度。
+   $hairline 是控件描边用的设计值，所以这里等于 1px。 */
+$hairline: 1px;
 $rule-thick: 2rpx;
 $border-default: $hairline solid $border-hairline;
 

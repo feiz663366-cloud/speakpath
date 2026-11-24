@@ -4,9 +4,9 @@
  *
  * 四种形态（DESIGN_SYSTEM §5.2 / 附录 C.5）：
  *   primary   墨色实心，纸白文字（一屏最多一个）
- *   secondary 透明底 + 1rpx 墨色描边
- *   text      无底无边，墨色文字 + 1rpx 下划线
- *   danger    1rpx 朱砂描边 + 朱砂文字（不用红底）
+ *   secondary 透明底 + 1px 墨色描边
+ *   text      无底无边，墨色文字 + 1px 下划线
+ *   danger    1px 朱砂描边 + 朱砂文字（不用红底）
  *
  * 硬规则：按下只换背景色（120ms $ease-out），不缩放、不位移、不加阴影。
  * 小程序端 :active 不可靠，统一走 hover-class。
@@ -97,10 +97,10 @@ const onTap = () => {
   background-color: $ink-000;
 }
 
-/* 次按钮：透明底 + 1rpx 墨色描边 */
+/* 次按钮：透明底 + 1px 墨色描边（控件描边不缩放） */
 .yl-btn--secondary {
   background-color: transparent;
-  border: 1rpx solid $ink-900;
+  border: 1px solid $ink-900;
   color: $ink-900;
 }
 
@@ -111,7 +111,7 @@ const onTap = () => {
 /* 危险按钮：朱砂描边 + 朱砂文字，不用红底 */
 .yl-btn--danger {
   background-color: transparent;
-  border: 1rpx solid $accent-500;
+  border: 1px solid $accent-500;
   color: $accent-500;
 }
 
@@ -134,7 +134,7 @@ const onTap = () => {
   color: $ink-900;
   text-decoration: underline;
   text-underline-offset: 6rpx;
-  text-decoration-thickness: 1rpx;
+  text-decoration-thickness: 1px;
 }
 
 .yl-btn-text--disabled {
