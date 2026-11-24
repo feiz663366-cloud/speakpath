@@ -169,9 +169,9 @@ const ariaText = computed(() => {
   top: 0;
   width: 3rpx;
   height: 24rpx;
-  /* 自身宽 3rpx、无缩放，写死 -1.5rpx 即为半宽。
-     不要改成 -50%：数值等价、视觉无差，但会让视觉文档「只剩游标与三角两处」
-     这条审计信号失效（计数从 2 变 1），检查手段比这行代码更值得保住。 */
+  /* 居中补偿。−1.5rpx（游标宽 3rpx 的一半）与 −50% 等价，两种写法都合法；
+     具名豁免清单见 docs/DESIGN_SYSTEM.md v1.7.3 C.0 ⑤ @ 2a63cc8。
+     注意位移必须写在 scaleX 左侧，否则会被缩放吃掉。 */
   transform: translateX(-1.5rpx);
 }
 

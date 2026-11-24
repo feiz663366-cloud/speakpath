@@ -23,7 +23,6 @@ import {
   isPreviewRequest,
   previewReport,
   reportAudioUrl,
-  seedPracticeTask,
   type CorrectionType,
   type IeltsReport,
 } from '../../services/ielts-api'
@@ -220,8 +219,7 @@ const goBack = () => {
 // 再次练习：同一题重录（沿用 practice-report 的 redirectTo，避免退回录音态）
 const retry = () => {
   const mode = report.value?.mode === 'mock' ? 'mock' : 'drill_p2'
-  seedPracticeTask(mode)
-  uni.redirectTo({ url: '/pages/practice-train/practice-train' })
+  uni.redirectTo({ url: '/pages/exam/exam?mode=' + mode })
 }
 
 // 换一题：题目来源是题库（下一批），当前回到中枢由首页重新给题
@@ -229,8 +227,7 @@ const retry = () => {
 const nextOne = () => uni.reLaunch({ url: '/pages/index/index' })
 
 const practiceThis = () => {
-  seedPracticeTask('drill_p2')
-  uni.redirectTo({ url: '/pages/practice-train/practice-train' })
+  uni.redirectTo({ url: '/pages/exam/exam?mode=drill_p2' })
 }
 
 onLoad((options: any) => {

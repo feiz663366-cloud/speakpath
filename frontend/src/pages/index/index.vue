@@ -19,7 +19,6 @@ import {
   loadPrefs,
   quotaFromUsed,
   savePrefs,
-  seedPracticeTask,
   type DrillMode,
 } from '../../services/ielts-api'
 
@@ -123,11 +122,16 @@ const onPickDate = (e: any) => {
   savePrefs({ exam_date: value })
 }
 
+/**
+ * 模考与快练都进同一个页面，由 mode 驱动阶段脚本（IA §5.1「同一状态机」）。
+ * 不再经过 seedPracticeTask：那是中文口才训练的任务落地，与雅思题面无关。
+ */
 const startPractice = (mode: DrillMode) => {
-  // TODO(next-batch): 练习页就绪后改为 uni.navigateTo({ url: `/pages/exam/exam?mode=${mode}` })
-  seedPracticeTask(mode)
-  uni.navigateTo({ url: '/pages/practice-train/practice-train' })
+  uni.navigateTo({ url: `/pages/exam/exam?mode=${mode}` })
 }
+
+/** 朗读打分（0–100 连续量，与雅思 band 是两套量纲，不给来源标签） */
+const startReading = () => uni.navigateTo({ url: '/pages/reading/reading' })
 
 const goRecords = () => uni.navigateTo({ url: '/pages/practice-history/practice-history' })
 const goTopics = () =>
@@ -187,6 +191,12 @@ onShow(() => load())
         <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="startPractice('mock')">
           <text class="row__title">完整模考</text>
           <text class="row__value">12 MIN</text>
+          <view class="row__chevron" />
+          <view class="row__rule" />
+        </view>
+        <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="startReading">
+          <text class="row__title">朗读打分</text>
+          <text class="row__value">0–100</text>
           <view class="row__chevron" />
           <view class="row__rule" />
         </view>

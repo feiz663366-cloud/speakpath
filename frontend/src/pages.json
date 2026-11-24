@@ -8,6 +8,14 @@
       }
     },
     {
+      "path": "pages/reading/reading",
+      "style": {
+        "navigationBarTitleText": "朗读打分",
+        "navigationStyle": "custom",
+        "navigationBarBackgroundColor": "#F5F3EE"
+      }
+    },
+    {
       "path": "pages/exam/exam",
       "style": {
         "navigationBarTitleText": "雅思口语",
