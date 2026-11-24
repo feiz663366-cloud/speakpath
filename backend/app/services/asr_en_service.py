@@ -94,13 +94,20 @@ def get_model() -> Model:
 
 
 def asr_status() -> dict:
+    """字段与 asr_cn_service.asr_status() 完全一致。
+
+    两个语言的状态要能被前端用同一段代码读，否则 /reading/options 返回两份
+    不同形状的 JSON，页面就得为每种语言写一个分支——这是最容易漏测的地方。
+    """
     model_dir = resolve_model_dir()
     return {
         "provider": "vosk",
         "language": "en",
         "model_dir": str(model_dir),
-        "model_ready": model_dir.exists(),
-        "load_error": _model_error,
+        "model_present": model_dir.exists(),
+        "loaded": _model is not None,
+        "error": _model_error,
+        "sample_rate": SAMPLE_RATE,
     }
 
 

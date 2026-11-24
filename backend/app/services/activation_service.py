@@ -347,6 +347,19 @@ def revoke_codes(codes: list[str]) -> int:
 DEV_BYPASS_USER_IDS = {"dev-local"}
 
 
+def is_active_user(user_id: str) -> bool:
+    """统一的"这个用户能不能用训练功能"判断。
+
+    存在的理由：`/practice/audio` 与 `/reading/audio` 这类**自己解析令牌**的接口
+    不经过 `require_active_user`，于是各自抄了一遍 `get_status(...)["activated"]`，
+    两处都漏掉了 `DEV_BYPASS_USER_IDS`——本地联调时录音回放恒 403，
+    而线上又是对的，这种差异最难查。统一走这里，只留一个判断口。
+    """
+    if user_id in DEV_BYPASS_USER_IDS:
+        return True
+    return bool(get_status(user_id)["activated"])
+
+
 def require_active_user(user: dict = Depends(current_user)) -> dict:
     """挂在需要付费权限的接口上。未激活返回 403 NEED_ACTIVATION 供前端识别。"""
     status = get_status(user["id"])

@@ -115,7 +115,9 @@ class GenerateRequest(BaseModel):
 async def generate(request: GenerateRequest, _: dict = Depends(require_active_user)):
     service = _ASR_BY_LANG[request.language]
     status = service.asr_status()
-    if not status["model_ready"]:
+    # 先检查模型再生成：模型缺失时让用户白等 8 秒拿到一篇文章、录音完才发现评不了分，
+    # 是最容易劝退的失败方式。
+    if not status["model_present"]:
         raise HTTPException(
             status_code=503,
             detail=f"{reading_service.LANGUAGES[request.language]['label']}识别模型未就绪，暂时无法评分。{status['model_dir']}",
@@ -235,6 +237,18 @@ class PassageIn(BaseModel):
     topic: str = Field(default="")
 
 
+def _audio_url(session) -> str | None:
+    """录音回放地址必须由**路由层**拼，不能让识别服务决定。
+
+    `asr_cn_service` 里的 `audio_url` 硬编码成 `/practice/audio/`——它是给
+    `/practice` 用的。如果朗读直接沿用，用户点回放会打到另一个路由，
+    那个路由按 `practice_records` 校验归属，必然 404。
+    """
+    if not session.pcm_chunks:
+        return None
+    return f"{settings.api_prefix}/reading/audio/{session.session_id}.wav"
+
+
 class EvaluateRequest(BaseModel):
     language: str = Field(default="zh", pattern="^(zh|en)$")
     passage_id: str | None = None
@@ -267,14 +281,13 @@ async def evaluate(request: EvaluateRequest, user: dict = Depends(require_active
             language = session_lang
         if not session.finished:
             finished = await service.run_vosk(session.finish)
-            audio_url = finished["audio_url"]
             if not transcript:
                 transcript = finished["transcript"]
+            audio_url = _audio_url(session)
         else:
             # 会话已经 finish 过（例如前端先调了 /finish 再提交评分），
             # 不要再 finish 一次，直接从已累积的词还原文本。
-            if session.pcm_chunks:
-                audio_url = f"{settings.api_prefix}/reading/audio/{session.session_id}.wav"
+            audio_url = _audio_url(session)
             if not transcript:
                 transcript = _transcript_from_session(session, language)
         words = session.words
@@ -394,7 +407,7 @@ async def audio_file(
         except ValueError as exc:
             raise HTTPException(status_code=401, detail=str(exc)) from exc
 
-    if not activation_service.get_status(user_id)["activated"]:
+    if not activation_service.is_active_user(user_id):
         raise HTTPException(status_code=403, detail="NEED_ACTIVATION")
 
     if "/" in filename or "\\" in filename or not filename.endswith(".wav"):

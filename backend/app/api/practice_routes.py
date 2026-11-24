@@ -274,7 +274,7 @@ async def audio_file(
         except ValueError as exc:
             raise HTTPException(status_code=401, detail=str(exc)) from exc
 
-    if not activation_service.get_status(user_id)["activated"]:
+    if not activation_service.is_active_user(user_id):
         raise HTTPException(status_code=403, detail="NEED_ACTIVATION")
 
     if "/" in filename or "\\" in filename or not filename.endswith(".wav"):

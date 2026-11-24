@@ -585,7 +585,10 @@ async def review_reading(result: dict, passage: dict) -> dict:
 
     try:
         data = await _deepseek_json(system, user)
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        # 点评失败不能让整次朗读作废（分数已经算出来了），但也**不能静默**——
+        # 静默的后果是所有用户都看不到点评，而日志里什么都没有，无从排查。
+        print(f"[reading] AI 点评失败：{type(exc).__name__}: {exc}", flush=True)
         return {"summary": "", "fixes": [], "focus_word": "", "available": False}
 
     return {
