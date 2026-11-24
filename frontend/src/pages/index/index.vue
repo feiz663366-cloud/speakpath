@@ -160,27 +160,20 @@ onShow(() => load())
         </picker>
       </view>
 
-      <!-- 2 / 3. 我在哪 · 这产品干什么 -->
-      <text class="h1">雅思口语</text>
-      <text class="lede">四项评分，逐句批改。</text>
+      <text class="h1">训练</text>
 
-      <!-- 4. 分数对照块：全屏唯一双规则线，零朱砂 -->
-      <band-total-compact
-        :band="currentBand"
-        :target="targetBand"
-        :head-meta="headMeta"
-        :note="noteText"
-      />
-
-      <!-- 5. 今日建议 -->
-      <view class="today">
-        <text class="today__label">TODAY</text>
-        <text class="today__title">{{ todayTitle }}</text>
-        <text class="today__reason">{{ todayReason }}</text>
+      <view class="focus-card" @click="startPractice('drill_p2')">
+        <text class="focus-card__eyebrow">TODAY · 4 MIN</text>
+        <text class="focus-card__title">今天，只练一件事</text>
+        <text class="focus-card__body">把一个想法讲完整，比追求更多更有效。</text>
+        <text class="focus-card__action">开始 →</text>
       </view>
 
-      <!-- 6. 带线目录：列表是目录页语言，不是卡片网格 -->
-      <view class="rows__rule" />
+      <view class="menu-head">
+        <text class="menu-head__title">练习菜单</text>
+        <text class="menu-head__index">INDEX ↓</text>
+      </view>
+
       <view class="rows">
         <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="startPractice('drill_p2')">
           <text class="row__title">单 Part 快练</text>
@@ -201,28 +194,15 @@ onShow(() => load())
           <view class="row__rule" />
         </view>
         <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="goTopics">
-          <text class="row__title">题库</text>
-          <!-- TODO(backend): B6 题库计数，后端未就绪时显示占位符而不是编造数字 -->
-          <text class="row__value">— 题</text>
-          <view class="row__chevron" />
-          <view class="row__rule" />
-        </view>
-        <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="goRecords">
-          <text class="row__title">成绩单</text>
-          <text class="row__value">{{ recordsCount == null ? '— 份' : recordsCount + ' 份' }}</text>
+          <text class="row__title">自由表达</text>
+          <text class="row__value">AI</text>
           <view class="row__chevron" />
         </view>
       </view>
 
-      <!-- 8. 页脚 -->
       <text class="foot">成绩仅用于练习参考，非官方考试成绩</text>
     </view>
 
-    <!-- 7. 底部固定主按钮：一屏只有一个实心墨色块 -->
-    <view class="bar">
-      <yl-button kind="primary" label="开始练习" @press="startPractice('drill_p2')" />
-      <text v-if="showQuota" class="bar__cap">{{ quotaCaption }}</text>
-    </view>
     <app-bottom-nav active="train" />
   </view>
 </template>
@@ -425,4 +405,18 @@ onShow(() => load())
 .row__chevron { border-color: #6E8293; }
 .bar { bottom: calc(112rpx + env(safe-area-inset-bottom)); padding: 22rpx 40rpx; background: #EAF2F7; }
 .bar__cap { color: #6E8293; }
+.focus-card { position: relative; min-height: 178rpx; margin-top: 44rpx; padding: 42rpx 44rpx 34rpx; border-radius: 8rpx 30rpx 8rpx 30rpx; background: #FFFFFF; box-shadow: 18rpx 18rpx 0 #F4D58D; }
+.focus-card__eyebrow { display: block; font-family: $font-en; font-size: 20rpx; letter-spacing: 2rpx; color: #F28B62; }
+.focus-card__title { display: block; max-width: 430rpx; margin-top: 22rpx; font-family: $font-cn; font-size: 40rpx; line-height: 1.25; font-weight: $fw-semibold; color: #243447; }
+.focus-card__body { display: block; max-width: 430rpx; margin-top: 18rpx; font-family: $font-cn; font-size: 24rpx; line-height: 1.65; color: #6E8293; }
+.focus-card__action { display: block; margin-top: 22rpx; text-align: right; font-family: $font-cn; font-size: 25rpx; font-weight: $fw-semibold; color: #F28B62; }
+.menu-head { display: flex; align-items: center; justify-content: space-between; margin: 50rpx 0 12rpx; }
+.menu-head__title { font-family: $font-cn; font-size: 32rpx; font-weight: $fw-semibold; color: #243447; }
+.menu-head__index { font-family: $font-en; font-size: 21rpx; letter-spacing: 1rpx; color: #6E8293; }
+.rows { background: #FFFFFF; border-left: 4rpx solid #8CC6E8; padding: 0 28rpx; }
+.row { min-height: 100rpx; padding: 24rpx 0; }
+.row__title { font-size: 28rpx; }
+.row__value { font-size: 20rpx; }
+.row__rule { background: #D9E4EA; }
+.foot { margin-top: 48rpx; text-align: center; }
 </style>
