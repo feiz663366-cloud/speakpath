@@ -1,8 +1,47 @@
-# 言练 AI · 视觉设计系统 v1.0
+# 言练 AI · 视觉设计系统 v1.5（冻结版）
 
 > 定位：雅思口语备考工具（H5 + 微信小程序）
 > 技术底座：uni-app / Vue3 + TS / 750rpx 基准
 > 本文档是 Phase 3 前端落地的唯一视觉依据。所有数值可直接取用。
+> **状态：已冻结。** 后续只有真机实测反馈能再改本文档；设计讨论不再改动数值（变更留痕见附录 D）。
+
+---
+
+## 0. 口径优先级与变更协议
+
+> 本节不是设计规范，是**这条规范能否成立的元规则**。它解决的是这一轮里真实发生过三次的事故：用消息里的结论覆盖已落盘的文档。
+> 措辞与 `docs/IA_AND_FLOWS.md` **第 6–7 行**同一套，两份文档互相咬合：IA 管流程，本文管视觉，规则完全相同。
+
+**1. 任何口径变更，必须先落盘文档，再通知实现方。**
+消息可以比文档快，但**文档是唯一施工依据**。先在文档改完，再发消息；不要"先口头定、稍后补文档"。
+**「落盘」= 已写入工作区并提交（commit）**，不是"编辑器的缓冲区里改了"。未提交的改动对别人不存在——它不可被 grep、不可被引用、不可被 review，只存在于我的编辑器里。行号只有在已提交的版本上才是凭据。
+
+**2. 通知里必须带文档行号。**
+格式固定：`DESIGN_SYSTEM.md v1.5 第 1263 行`。行号可查，引用本身可被验证——这是这条协议唯一能落地的原因。
+若文档已提交，行号指向**该 commit 中的行号**；通知里同时给出 commit 短 hash 更佳（`v1.5 @ a1b2c3d 第 503 行`），因为行号会随后续提交漂移。
+
+**3. 没有行号的结论视为讨论，不得作为施工依据。**
+包括但不限于：群消息、口头结论、"我记得之前定过"。实现方拿到无行号结论时，正确的动作是回问，而不是先写代码。
+
+**4. 发现消息与文档不一致时，按文档做，并立即上报。**
+不得自行选择，不得沉默执行。两边都不做也是一种选择，同样禁止——因为那会把不确定性留到最后一刻。
+
+**一条给"读者"的补充（v1.5）**：本协议约束的是"发出方"，但**失效往往发生在接收方读到旧副本**——读到上一次读取的缓存、读到别人转述的片段、读到未提交的本地改动。判别方法只有一个：**用行号去当前已提交版本里核**，核不到就说明你读的不是权威版本，此时应重新拉取，而不是继续实现。
+
+**为什么这四条能成立（而不是又一句"以文档为准"）**
+
+| 失效模式 | 光写"文档优先" | 本协议 |
+|---|---|---|
+| 谁的是最新 | 无法判定 | 行号 + 版本号可查 |
+| 违规成本 | 0 | 会被 grep 到，能被评审指出 |
+| 执行成本 | — | 一行字 |
+| 沉默漂移 | 不可见 | 第 4 条把"沉默执行"直接列为违规 |
+
+**三次事故的共同根因**：消息比文档快，但**快的那份不是权威的那份**。三次方向不同（一次是拿过时表格覆盖已落盘文档、一次是错版结论被转发、一次是实现方读到已废止段落），如果当时有行号，三次都会被一句话拦住——"这个结论在哪一行"。
+
+**配套要求**：文档内保留变更记录（附录 D）与显式作废标记。**已废止的段落必须写明"作废"并指向新口径**，不能只是删掉——删掉后读到旧缓存版本的人无从判断。本协议与 `docs/IA_AND_FLOWS.md` 头部的「口径优先级」互为加强版，两份文档同时适用。
+
+---
 
 ---
 
@@ -331,7 +370,9 @@ $font-meta: "SF Mono", Menlo, Consolas, "Courier New", monospace;
 - **反向约束（防蔓延）**：没有 band 结果的区块，永远不得使用双规则线——包括「今日建议」、「题库入口」、「时长区」、`CriterionAbsent`、任何分节标题。
 - **禁止的结构性滥用**：不得把双规则线用作卡片上边框、分节分隔、Tab 选中指示、列表分组线、页面顶部装饰。它的语义只有一句话——「下面这个数是测量结果」。语义不成立就不许出现。
 - 符号一致性优先于位置白名单：只要它出现，就必须是「2rpx + 12rpx 净距 + 1rpx」的固定比例（实现见附录 C.3 的 `.score-rule`），不得为了凑高度改成 1rpx+1rpx 或加大空隙。**符号只有保持不变才成为符号。**
-- **代码层面建议**：不要做成通用 mixin 后随手调用，而是封装为唯一的 `<ScoreRule />` 组件，全项目只有两个地方引用它。可 grep 的引用数就是这条规则的自动审计。
+- **代码层面**：封装为唯一的 `<score-rule />` 组件（`components/score-rule/score-rule.vue`），全项目只在两个地方引用它。可 grep 的引用数就是这条规则的自动审计。
+  ⚠️ **审计命令必须写 kebab**：`grep -rn "<score-rule" src/` = **2**。easycom 目录结构下模板里只能写小写连字符标签，写成 `<ScoreRule` 或 `<ScoreRule />` 去 grep 会永远返回 0——「0 恒等于通过」是最危险的审计假阴性。
+- **两条线都必须抗 dpr 舍入**：粗线 2rpx（3x 屏 = 3 物理像素，无风险）直接用 `border-top: 2rpx solid`；**细线必须由独立的 `hairline` 子节点绘制**，不能写成容器的 `border-bottom: 1rpx`——否则细线在安卓上被舍入成 0 时，这个符号会退化成一根孤零零的 2rpx 粗线，比例编码整条失效（实现见附录 C.3）。
 
 > 首页与报告页共用同一个符号，是刻意的：两处的语义完全相同（「这是一个测量结果」），构成呼应而不是滥用。原 v1.0 的「全站仅一处」在引入首页分数块后已失效，此处作废。
 
@@ -417,7 +458,7 @@ iOS 微信支持；安卓部分机型不生效，退化为比例数字，视觉�
 3. **一个视觉块内部不混来源。**默认一个块 = 一种来源。若必然混排（如 Part 2 时长区：实测刻度 + AI 结论句），**优先拆块，而不是给每一行贴标签**。
 4. **来源标签只在无法靠排版区分时才出现**，且必须**紧贴它所标注的值**——绝不放在块的右上角（块级右上角是「图例」的位置，与值的距离超过 80rpx 时，关联已经丢失）。
 5. **（v1.3）来源由「所在的块」决定，不由字体决定。**等宽只说明「这是一个读数」，不说明这个读数是谁产生的——band 分是 AI 打的，语速是机器测的，两者都是读数，都必须等宽。**一个块的来源标签描述的是这个块里全部读数**，不是某一行。
-6. **（v1.3）图形组件必须配等价文字。**任何以图形承载信息的组件（`BandBar` 的刻度与游标、`TimeScale` 的填充与静默标记、`CriterionAbsent` 的空字段虚线、波形），其信息必须同时以文字形式存在于 DOM 中，图形节点标 `aria-hidden`。读屏用户拿到的必须是完整语义，不是一堆 `view`。
+6. **（v1.3）图形组件必须配等价文字。**任何以图形承载信息的组件（`BandBar` 的刻度与游标、`TimeScale` 的填充与静默标记、`CriterionAbsent` 的空字段虚线、波形），其信息必须同时以文字形式存在于 DOM 中，图形节点标 `aria-hidden`。读屏用户拿到的必须是完整语义，不是一堆 `view`。**等价文字的两种写法见 C.12，二选一，以真机实测为准。**
 
 #### 区块标题承载来源（v1.3 · 替代第 3 枚标签）
 
@@ -462,7 +503,19 @@ iOS 微信支持；安卓部分机型不生效，退化为比例数字，视觉�
 |---|---|---|---|
 | `.src--measured` | `实测 MEASURED` | **仅第四格**，且位置是「三行 key-value **之后**、与值列右对齐」（v1.3 修订） | 与数值同一条右竖轴 |
 | `.src--assessed` | `AI 评估 ASSESSED` | **默认不需要**。三维评分块里 band 数字与引文块同源，整块不加标签 | — |
-| `.src--derived` | `换算 DERIVED` | 仅 `BandTotal` 的 `label` 行右端 | 与 `label` 同行，右端 |
+| `.src--derived` | `换算 DERIVED` | 仅 `BandTotal` 的**主数值右侧**（v1.5 修订，原为 `label` 行右端） | 与 96rpx 数字同行、基线对齐、间距 8rpx |
+
+**统一判据（v1.5 提炼，替代「按位置记两条规则」）**：
+> **来源标签必须与它所标注的对象共处一个视觉簇——同行或紧邻一行，距离 ≤ 12rpx。它标的是「这个值」，不是「这一块」。**
+
+| 对象形态 | 标签位置 | 距离 |
+|---|---|---|
+| **单个数值**（`BandTotal` 的 96rpx 总分） | 与数值同行、基线对齐、紧随其右 | 8rpx |
+| **一列数值**（第四格三行 key-value） | 与该列右缘对齐、紧随末行下方 | 12rpx |
+
+**反例（就是 v1.4 之前的写法）**：放在 `label` 行右端。数字 96rpx 宽、块宽 670rpx，标签与数字水平相距约 110rpx——它落在区块的右上角，与「ESTIMATED BAND」同一行，读起来是**区块级标签**（"这一块是换算来的"），而不是**值级标签**（"这个数是换算来的"）。语义从「值」漂移到「块」，正好是来源标签最不该丢的那点精度。同理禁止：放到右上角、贴右边缘、单独成行加分隔线。
+
+**为什么两种对象允许两种对齐**：因为它们不是两条规则，而是同一条规则的两次投影——**标签紧贴它所标注对象的右缘，不得被推到区块边角**。对象是单值就贴单值，对象是一列就贴那一列。
 
 **第四格 `MEASURED` 的位置为什么改（v1.3）**：v1.2 我写过「第四格不需要 MEASURED」，那是针对放在 `PRONUNCIATION` 标题行右端而言——标题行与数值列相距太远，标签会变成图例。但「这三行是测出来的、不是评出来的」这个声明必须在场。折中且更好：
 
@@ -768,11 +821,15 @@ $r-full: 999rpx;// 仅：胶囊标签、圆形按钮
 #### 组件 A：`BandTotal`（总分块）
 
 ```
-OVERALL BAND                        SPEAKING
+ESTIMATED BAND                      SPEAKING
                                     ▲ 20rpx 等宽 ink-600
-7.5    Good User
-▲                      ▲
-96rpx/300 数字          22rpx/500 $font-en，ink-600
+
+6.5  换算 DERIVED   Competent User
+ ↑         ↑               ↑
+ │         │               └ 22rpx/500 $font-en ink-600（距标签簇 24rpx）
+ │         └ 值级来源标签：20rpx 等宽 ink-500，基线对齐，距数字 8rpx
+ └ 96rpx / weight 300 / tabular-nums / letter-spacing -1rpx
+
 ════════════════════════════════════════════
 ────────────────────────────────────────────  ← 2rpx + 12rpx + 1rpx 双规则线
 目标 7.0 · 差 0.5 · 2025-03-14 21:08
@@ -783,7 +840,7 @@ OVERALL BAND                        SPEAKING
 - 数字用 `$font-en` + `tabular-nums` + `font-weight: 300` + `letter-spacing: -1rpx`
 - 右侧跟**雅思官方 band descriptor 词汇**：9 = Expert User / 8 = Very Good User / 7 = Good User / 6 = Competent User / 5 = Modest User / 4 = Limited User。**这是整套设计里最强的「专业感来源」**——它证明产品懂雅思，而非懂 AI
 - 双规则线是本组件与首页分数块的专属符号（v1.1 修订，见 3.4 ③）。**同一屏最多一处**
-- `label` 行右端可挂一枚 `换算 DERIVED` 来源标签（见 3.6）——这是全站仅有的两枚来源标签之一
+- `换算 DERIVED` 来源标签挂在**主数值右侧**（与数字同行、基线对齐、间距 8rpx，v1.5 修订，见 3.6 统一判据）——这是全站仅有的两枚来源标签之一。**不要挂到 `label` 行右端**，那会让它从「值级标签」漂成「区块级标签」
 - 日期、目标、差值全部用等宽字体，像成绩单上的登记字段
 - **总分口径标注**：产品当前只有三项评分，`label` 不写 `OVERALL BAND`，写 `ESTIMATED BAND`，`meta` 行末尾加 `3 项平均 · 不含发音`。这是设计系统对产品的硬要求——**分数块上任何一个数字的口径，必须在同一个视觉单元内可读到**，不能只写在折叠说明里
 
@@ -1389,9 +1446,9 @@ $z-toast:  100;
 }
 
 /* 双规则线 —— 「分数结果」专属符号。仅 BandTotal / 首页分数对照块，同屏最多一处
-   结构固定为【两个节点】：
-     容器      @include double-rule      → 粗线 2rpx（不缩放）+ 12rpx 净距
-     子节点    @include hairline($ink-900) → 细线（1px 布局 / 0.5px 绘制）
+   ⚠️ v1.5：它已经是组件 components/score-rule/score-rule.vue，**不要在业务页面里 include 本 mixin**。
+      保留定义只作为「比例的书面记录」（2rpx : 12rpx : 1rpx），组件内部结构见附录 C.3。
+      如果检查发现除 score-rule 外无人引用，直接删掉本 mixin——两个写入口就是走样的开始。
    比例 2rpx : 1rpx = 1 CSS px : 0.5 CSS px = 2:1，符号才成立。
    ★ 严禁给容器整体加 transform: scaleY —— 会同时压掉 12rpx 净距与 2:1 比例。 */
 @mixin double-rule {
@@ -1555,9 +1612,14 @@ ClearSay 卖的是**「你开口时会感觉更好」**，所以它用黑底、�
 - [ ] **v1.3** 所有图形组件（`BandBar` / `TimeScale` / `CriterionAbsent` / 波形）有等价文字，图形节点标 `aria-hidden`
 - [ ] **v1.4** 没有任何裸写的 `1rpx` 横向/纵向描边——全部走 `@include hairline / hairline-dashed / hairline-v`
 - [ ] **v1.4** 控件描边（次按钮 / chip / chevron / 圆按钮）用的是 `1px solid`，没有误用 hairline
-- [ ] **v1.4** 双规则线是**两节点**结构，容器只有 `border-top`，**没有被整体 `scaleY`**；`grep "@include double-rule"` = 2
+- [ ] **v1.4** 双规则线是**两节点**结构，容器只有 `border-top`、细线是独立 `hairline` 子节点，**没有被整体 `scaleY`**
+- [ ] **v1.4** `grep -rn "<score-rule" src/` = **2**（必须写 kebab 标签；写成 `<ScoreRule` 会恒返回 0，不能当作通过）
+- [ ] **v1.4** `grep -rn "border-bottom: 1rpx" src/components/score-rule/` = **0**（细线若舍入成 0，2:1 符号退化成一根粗线）
 - [ ] **v1.4** `BandBar` 游标带向下三角旗标，且 `band == null` 时不渲染游标
 - [ ] **v1.4** 示例数据标记是 `$paper-200` 浅底条，不是纯文字、不用朱砂、不用反白
+- [ ] **v1.5** 示例数据标记由构建开关守卫（`VITE_ENABLE_PREVIEW` 默认 false + 参数双条件，**嵌套两个 `if`**），**生产包 grep 示例数据独特字符串 = 0**；`?preview=1` 在正式包里必须无效
+- [ ] **v1.5** `换算 DERIVED` 挂在 **96rpx 主数值右侧**（同行、基线对齐、8rpx），不在 `label` 行右端；`实测 MEASURED` 与值列右缘对齐、紧随末行下方 12rpx——两者都满足「标签与所标注对象同一视觉簇、距离 ≤ 12rpx」
+- [ ] **v1.5** 任何口径变更通知都带 `DESIGN_SYSTEM.md v1.5 第 N 行`；无行号的结论没有被当作施工依据（见第 0 节）
 
 ## 附录 B：六套废弃色值的替换映射
 
@@ -1666,36 +1728,43 @@ ClearSay 卖的是**「你开口时会感觉更好」**，所以它用黑底、�
 
 ### C.3 双规则线（全项目只允许出现 2 次）
 
-> **v1.4 修订**：不强制做成独立组件。用 **mixin + 固定两节点结构**，审计手段改为 `grep "@include double-rule" src/` = 2。
-> 理由：只有 2 处，组件化省不下什么，反而多一层实例开销；但结构必须写死在这里，否则 mixin 只包样式不包结构，容易在两处走样。
+> **v1.5 修订**：改回**独立组件** `components/score-rule/score-rule.vue`（以已落地代码为准），审计手段为 `grep -rn "<score-rule" src/` = 2。
+> 说明：v1.4 我一度改为「mixin + 固定两节点」以迁就当时的实现，但代码最终落成了组件，且组件形态的审计强于 mixin——mixin 只约束样式，管不住「有人把结构复制粘贴到第三处」；组件约束的是**调用点**，grep 数即滥用数。两处不冲突，回归组件。
 
 **结构固定为两个节点（缺一不可）：**
 
 ```html
-<view class="bt__rule">
-  <view class="bt__rule-thin" />
+<view class="score-rule" aria-hidden="true">
+  <view class="score-rule__thin" />
 </view>
 ```
 
 ```scss
-.bt__rule {
-  @include double-rule;         // 粗线 2rpx（不缩放） + padding-bottom 12rpx 净距
-  margin-top: $sp-3;
-  margin-bottom: $sp-3;
+.score-rule {
+  position: relative;
+  height: 15rpx;                /* 2 + 12 + 1，符号的总高度写死 */
+  border-top: 2rpx solid $ink-900;   /* 粗线：3x 屏 = 3 物理像素，无舍入风险 */
+  margin: $sp-3 0;
 }
-.bt__rule-thin {
-  @include hairline($ink-900);  // 细线：布局 1px / 绘制 0.5px
+.score-rule__thin {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  @include hairline($ink-900);  /* 细线：走全局 mixin，布局 1px / 绘制 0.5px，绝不消失 */
 }
 ```
 
 | 节点 | 职责 | 关键约束 |
 |---|---|---|
-| 容器 `.bt__rule` | 画**粗线**（`border-top: 2rpx`）+ 留 12rpx 净距 | **绝不加 `transform: scaleY`** —— 会同时压掉净距和比例 |
-| 子节点 `.bt__rule-thin` | 画**细线**（真正的发丝线） | 必须是 `hairline` mixin，不能写 `border-bottom: 1rpx` |
+| 容器 `.score-rule` | 画**粗线** + 撑出 15rpx 总高、12rpx 净距 | **绝不加 `transform: scaleY`** —— 会同时压掉净距和比例 |
+| 子节点 `.score-rule__thin` | 画**细线**（真正的发丝线） | 必须是 `hairline` mixin，**不能写 `border-bottom: 1rpx`** |
+
+**为什么细线不能用容器 `border-bottom: 1rpx`（这是本组件唯一的高危点）：**
+容器 `height: 15rpx` 里，`border-bottom` 与粗线、净距共用同一个盒子。一旦安卓把 1rpx 舍入成 0，盒子变 14rpx，细线整条消失——剩下的是**一根孤零零的 2rpx 粗线**。用户不会觉得「线细了点」，而是这个符号的语义没了（"2:1 + 净距"读起来像"一条粗分隔线"）。改为绝对定位的 hairline 子节点后，细线用 `height:1px + scaleY(.5)`，**布局盒恒为 1px，不会被舍入吃掉**，且不参与 15rpx 的高度计算，比例永远成立。
 
 **比例验证（这就是符号成立的条件）**：粗线 2rpx → 375pt 屏上 = 1 CSS px；细线 = 0.5 CSS px。**1 : 0.5 = 2 : 1 ✓**
 
-**审计**：`grep -rn "@include double-rule" src/` 必须返回 **2**（`band-total`、`band-total-compact`）。超过 2 说明符号被滥用。
+**审计**：`grep -rn "<score-rule" src/` 必须返回 **2**（`band-total`、`band-total-compact`）。超过 2 说明符号被滥用。
+附带审计：`grep -rn "border-bottom: 1rpx" src/components/score-rule/` 必须返回 **0**（防止有人把细线改回容器 border 写法）。
 
 ---
 
@@ -1870,10 +1939,11 @@ ClearSay 卖的是**「你开口时会感觉更好」**，所以它用黑底、�
 <view class="bt">
   <view class="bt__head">
     <text class="bt__label">ESTIMATED BAND</text>
-    <text class="bt__src"><text class="bt__src-cn">换算</text> DERIVED</text>
   </view>
   <view class="bt__value">
     <text class="bt__num">6.5</text>
+    <!-- v1.5：来源标签紧贴主数值右侧，基线对齐（见 3.6 统一判据） -->
+    <text class="bt__src"><text class="bt__src-cn">换算</text> DERIVED</text>
     <text class="bt__desc">Competent User</text>
   </view>
   <view class="score-rule"></view>
@@ -1883,22 +1953,28 @@ ClearSay 卖的是**「你开口时会感觉更好」**，所以它用黑底、�
 
 ```scss
 .bt { padding: $sp-7 0 $sp-6; }
-.bt__head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: $sp-3; }
+.bt__head { margin-bottom: $sp-3; }
 .bt__label { @include label; }
-.bt__src { @include src-tag; }
-.bt__src-cn { font-family: $font-cn; font-size: 20rpx; }
 
 .bt__value { display: flex; align-items: baseline; }
 .bt__num {
   font-family: $font-en; font-size: 96rpx; line-height: 1; font-weight: 300;
   letter-spacing: -1rpx; font-variant-numeric: tabular-nums; color: $ink-900;
 }
-.bt__desc { font-family: $font-en; font-size: 22rpx; font-weight: 500; letter-spacing: 0.5rpx; color: $ink-600; margin-left: $sp-4; }
+/* 值级标签：8rpx 紧贴数字，等宽 $ink-500，明显轻于数值 */
+.bt__src { @include src-tag; margin-left: $sp-2; }
+.bt__src-cn { font-family: $font-cn; font-size: 20rpx; }
+/* 描述词与「数值+标签」簇之间用 24rpx 断开，形成 [6.5 换算DERIVED] [Competent User] 两组 */
+.bt__desc { font-family: $font-en; font-size: 22rpx; font-weight: 500; letter-spacing: 0.5rpx; color: $ink-600; margin-left: $sp-5; }
 
 .bt__meta { display: block; @include meta; }
 ```
 
-**注意**：`.bt__desc` 用 `margin-left` 而非 `gap`（见 C.0 ②）。`align-items: baseline` 对 96rpx 与 22rpx 混排是有效的，**不要用 `flex-end`**（会按底边对齐，视觉上小字会掉下去）。
+**注意**
+- `.bt__desc` 用 `margin-left` 而非 `gap`（见 C.0 ②）。`align-items: baseline` 对 96rpx / 20rpx / 22rpx 三段混排有效，**不要用 `flex-end`**（按底边对齐会让小字掉下去）。
+- **标签与描述词必须能分开**：靠三重差异——等宽 vs 比例、20rpx vs 22rpx、8rpx vs 24rpx 间距。若三者被改成一样，`6.5 换算DERIVEDCompetent User` 会读成一串。**这也是为什么标签不能放到描述词之后**：放到后面它又会被推离数字，回到「区块级标签」。
+- **宽度校验**：`6.5`（≈150rpx）+ 8rpx + `换算 DERIVED`（≈130rpx）+ 24rpx + `Competent User`（≈154rpx）≈ 466rpx < 670rpx 可用宽度，最长档位描述词（`Very Good User`）也不溢出。若未来加长描述词，**先减描述词，不要挪标签**。
+- 无障碍：标签与数字在同一个 flex 行内且有文本，读屏顺序为「6.5 换算 DERIVED Competent User」，语义正确，无需额外隐藏节点。
 
 ---
 
@@ -2030,14 +2106,25 @@ const pos = (b) => ((b - 1) / 8) * 100
 
 > **为什么游标要有三角（v1.4）**：只靠朱砂色，在灰度截图、色觉障碍、强光屏下都不可辨，而游标是全报告最关键的指示。加向下三角后，去掉颜色也能看出「这里有一支指针」——**形状是主编码，颜色是辅助**。三角 `v-if="band != null"`，无分数时不得出现。
 
-**无障碍（v1.3 强制）**：整条尺是「图形承载信息」，必须配等价文字：
+**无障碍（v1.4 修订）**：整条尺是「图形承载信息」，必须配等价文字。
+
+**两种写法都成立，二选一，不要同时用**（同时用会重复朗读）：
 
 ```html
+<!-- 写法 A（推荐）：容器挂 aria-label，图形节点标 aria-hidden —— 整体语义替代最干净 -->
+<view class="bb" :aria-label="ariaText">
+  <view class="bb__scale" aria-hidden="true">…</view>
+</view>
+
+<!-- 写法 B（兜底）：容器不挂 aria-label，另起一个隐藏文本节点 -->
 <view class="bb__scale" aria-hidden="true">…</view>
 <text class="sr-only">流利度与连贯性 Band 7.0，目标 7.0</text>
 ```
 
-`.sr-only` 用 `position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0);`。**`aria-label` 挂在容器上在小程序里不稳定，统一用隐藏文本节点。**
+- **写法 A 是首选**：`aria-label` 直接替代整个子树语义，不需要额外的空节点
+- 写法 B 用于「写法 A 在目标机型上读不出来」时的兜底：`.sr-only` = `position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0);`
+- **硬要求只有一条**：图形节点必须 `aria-hidden="true"`，且等价文字必须存在于 DOM。至于用 A 还是 B，**以真机 TalkBack / VoiceOver 实测为准**，不要凭文档断言
+- （v1.3 曾写「统一用 sr-only、不要用 aria-label」，属于过度断言，已修正为二选一）
 
 ---
 
@@ -2094,6 +2181,7 @@ const pos = (b) => ((b - 1) / 8) * 100
 ```
 
 - **虚线兜底**：`border-top: 1rpx dashed` 若在 QA 中某机型渲染成实线或间隙过密，改用 `<view class="ca__blank">` 内放 16 个 `<view>` 短横（`16rpx × 1rpx`，`$paper-400`），`display:flex; justify-content:space-between`。**这是唯一允许为「虚线」单独加节点的位置**
+- **`.ca__rule` 独立节点保留**（v1.5 确认）：不要改成容器的 `border-top`。两个原因：① `hairline` 输出 `height:1px`，挂在容器上会把容器压成 1px；② 这个分隔线属于「表单分区」语义，与 `.ca` 的内边距是两件事，合在一起后任何一次 padding 调整都会把线带着跑。多一个空节点换来的是一条永不走样的线。
 - **四格不等高**：不要给 `.ca` 加 `min-height` 去对齐 `.bb`。只保证左边缘、`.ca__head` 基线、`.ca__cn` 基线与之对齐
 - **标签三不**：不加冒号、不加括号、不加底色边框。它必须读起来像一条印刷脚注，不像一个游戏徽章
 - **无障碍**：`.ca__blank` 标 `aria-hidden="true"`；`暂不评分` 与 `注` 已是文字，无需额外隐藏文本
@@ -2273,21 +2361,22 @@ const pos = (b) => ((b - 1) / 8) * 100
 | `BandTotalCompact` | `components/band-total-compact/` | 1 |
 | `BandBar` | `components/band-bar/band-bar.vue` | 3（三维） |
 | `CriterionAbsent` | `components/criterion-absent/` | 1 |
+| `ScoreRule`（双规则线） | `components/score-rule/score-rule.vue` | **2**（`band-total`、`band-total-compact`） |
 | `TimeScale` | `components/time-scale/` | 1 |
 | `Timer` | `components/timer/` | 1（沉浸页） |
 | `yl-quote` / `yl-section` / `yl-meta` / `yl-button` | `components/yl-*` | 不限 |
 
-**双规则线不单独做组件**（v1.4 修订）：用 `@include double-rule` + 固定两节点结构，审计命令为
-`grep -rn "@include double-rule" src/`，必须返回 **2**（`band-total`、`band-total-compact`）。超过 2 说明符号被滥用。
+**双规则线是组件**（v1.5 按已落地代码回归）：审计命令 `grep -rn "<score-rule" src/`，必须返回 **2**。超过 2 说明符号被滥用。
+⚠️ **必须 grep kebab 标签**：easycom 目录结构下模板里只能写 `<score-rule>`，用 `<ScoreRule` 去 grep 会永远返回 0——**「0 恒等于通过」这类审计假阴性比没有审计更危险**，会在 CI 上伪装成绿灯。
 
 **发丝线不单独做组件**：统一走 `@include hairline / hairline-dashed / hairline-v`。审计命令：
-`grep -rn "border.*1rpx solid\|height: 1rpx" src/` 应**无结果**（排除注释），有结果说明有人在裸写 1rpx 描边，会在安卓上消失。
+`grep -rn "border.*1rpx solid\|height: 1rpx" src/` 应**无结果**（排除注释与 `score-rule` 的 2rpx 粗线），有结果说明有人在裸写 1rpx 描边，会在安卓上消失。
 
 ---
 
 ### C.20 `PreviewBanner` 示例数据标记
 
-> v1.4 新增。用于 `?preview=1` 的视觉自检通道。
+> v1.4 新增，v1.5 修正通道。示例数据标记（原 `?preview=1` 视觉自检通道）。
 
 **问题**：这条标记的全部意义是「别把示例数据当成真实成绩」。如果它只是一行 20rpx 的浅灰文字，截图转发出去以后没人会注意到——标记就失效了。
 
@@ -2312,7 +2401,28 @@ const pos = (b) => ((b - 1) / 8) * 100
 }
 ```
 
+**通道：构建开关，不是 URL 参数（v1.5 定案）**
+
+原方案是 `?preview=1` 开关。它有两个漏洞叠加起来等于**对外提供了一个伪造成绩单的入口**：① 参数可以被任何人手动拼到正式包链接上；② 20rpx 的浅灰文字标记在截图转发、裁掉首屏之后等于没标。两个漏洞单独看都可以容忍，叠在一起就是产品风险。
+
+```ts
+/* 只允许这一种写法：外层单一静态条件 + 内层 query 便捷入口（双条件） */
+if (import.meta.env.VITE_ENABLE_PREVIEW === 'true') {        // 构建期常量，默认 false
+  if (new URLSearchParams(location.search).get('preview') === '1') {
+    /* 只有在这里才 import 示例数据常量、才渲染 PreviewBanner */
+  }
+}
+```
+
+- **外层必须是单一静态条件**，不要写成 `const A = env === 'true' && x; if (A)`——常量折叠依赖 bundler 把整个布尔表达式内联，多绕一层就有摇不掉的风险。**嵌套两个 `if` 是唯一稳妥写法。**
+- **`VITE_ENABLE_PREVIEW` 默认 `false`**，只允许在本地/预览环境的 env 文件里置 `true`；生产环境不定义该变量 → 外层分支在构建期直接消失。
+- 内层 query 条件只是「本地开了开关时的便捷入口」，**它不是安全边界**，不要指望它承担任何保护职责。
+- **验收标准是可验证的，不是"我觉得摇掉了"**：`npm run build` 后，在产物里 grep 示例数据独有的字符串（某个示例分数或示例姓名的字面量），**必须 0 处**。返回非 0 说明 tree-shake 失败，此时把示例数据拆到只在开关分支内 `import()` 的独立模块。
+- 生产包内 `?preview=1` 必须**完全无效**——不是显示"示例"字样，而是根本没有这条代码路径。
+- 这条不占用 14 页的维护成本，也不会在任何用户可见路径上出现，因此不影响「规范冻结」。
+
 **规则**：
+
 
 - **用浅底条（`$paper-200`），不用纯文字。**「盖了一个章」比「写了一句小字」更难被忽略，且不需要任何视觉重量升级。
 - **绝不用朱砂。**它不是错误、不是录音中、不是未达标——白名单五条一条都不沾。用红色「警告」反而会让它看起来像产品的一部分。
@@ -2321,9 +2431,28 @@ const pos = (b) => ((b - 1) / 8) * 100
 - 位置：页面内容最顶部，滚动前后都可见处（不要放在折叠区）。
 - **等宽字体的合法用途之一**：它是「系统给的标记」而非「人写给用户看的话」，符合 3.1 的判断准则。
 
-**生命周期**：是否长期保留由产品裁决。若保留，它必须绑定在构建开关上（生产包不出现），而不是靠 URL 参数——`?preview=1` 在正式包里仍可被用户手动触发，等于给了一个伪造成绩的入口。
+**生命周期**：由构建开关管控（见上）。若某天没人再用，直接删掉分支与组件即可，不会留下任何生产痕迹。
 
 ## 附录 D：变更记录
+
+### v1.5（与已落地代码收口 · **规范冻结版**）
+
+> 本版只做「文档与代码对齐」和「修掉我自己的错误」，**不新增任何视觉规则**。从此版本起，只有真机实测反馈能再改本文档，讨论不再改。
+
+| # | 变更 | 来源 | 影响 |
+|---|---|---|---|
+| 1 | **审计命令全部改为 kebab 标签**：`grep -rn "<score-rule" src/` = 2。C.3 / C.19 / §5 / 附录 A 四处同步 | fe-engineer 上报：easycom 下模板只能写 `<score-rule>`，用 `<ScoreRule` 去 grep 恒返回 0 | **"恒返回 0"的审计比没有审计更危险**，会在 CI 上伪装成绿灯。这类假阴性必须写进文档正文，不能只留在口头 |
+| 2 | **C.3 双规则线回归组件形态**（撤回 v1.4 的「mixin + 两节点」），并补回两节点 DOM 契约 | 代码最终落成 `components/score-rule/score-rule.vue` | 与 §5「封装为唯一组件」重新一致；组件约束的是**调用点**，mixin 管不住「有人把结构复制到第三处」 |
+| 3 | **C.3 指出一个高危点**：细线不能写成容器 `border-bottom: 1rpx` | 核对已落地代码发现（当前实现即此写法） | 安卓把 1rpx 舍入成 0 时，2:1 符号会退化成**一根孤零零的粗线**——不是"线细了点"，是符号语义消失。改为绝对定位的 `hairline` 子节点后布局盒恒为 1px，比例永在 |
+| 4 | **C.13 明确 `.ca__rule` 独立节点保留**，不改容器 `border-top` | fe-engineer 询问是否保留该节点 | ① hairline 写 `height:1px`，挂容器会压扁；② 分隔线与内边距是两件事，合并后调 padding 会把线带着跑 |
+| 5 | **C.20 通道由 `?preview=1` 改为构建开关**（`import.meta.env.DEV` 静态守卫 + tree-shake），并给出可验证的验收标准 | team-lead 改判（采纳我的反馈：参数可手动触发 + 标记可被截图裁掉 = 伪造成绩入口） | 生产包含例数据残留 = 0，可 grep 验证；`?preview=1` 在正式包里必须完全无效 |
+| 6 | 附录 A 新增 v1.5 检查项（构建开关 + 产物 grep） | 配套 | 评审清单 |
+| 7 | **记一条定论，防止再翻案**：发丝线统一 `1px + scaleY(.5)`（竖线 `scaleX`），**线的可靠性是一票否决项，粗细偏差是次要项** | team-lead 最终裁定 | 这条经过 3 次反复。结论稳定的关键不是"哪个更精细"，而是**把两个方案的失效代价放在同一尺度上比**：3x 屏 1.5 物理像素抗锯齿偏灰（可接受）vs 舍入成 0 整条线消失（不可接受） |
+| 8 | **新增第 0 节「口径优先级与变更协议」**（4 条：先落盘再通知 / 通知带行号 / 无行号视为讨论 / 不一致按文档做并上报） | team-lead 提出；本轮三次「用消息覆盖文档」事故（旧表格覆盖新文档、错版结论转发、实现方读已废止段落） | **把"文档优先"从口号变成可判定机制**：行号可查、成本一行字、沉默执行被直接列为违规。与 `IA_AND_FLOWS.md` 第 6–7 行同一套措辞 |
+| 8b | 第 0 节补两处硬化：① **「落盘」定义为「已提交」**——未提交的改动对别人不存在，不可 grep、不可引用，行号只对已提交版本有效；② 新增「给读者的补充」：**失效常发生在接收方读到旧副本**，判别方法是用行号去当前已提交版本核，核不到就重新拉取，而不是继续实现 | 本节落盘后立刻复现了一次：正文已写入磁盘（2512 行），对方 grep 到的仍是 2445 行的旧副本 | 协议若不覆盖"读到旧副本"这一半，就只约束了发出方——而这一轮三次事故里，后两次都是接收方读错版本 |
+| 9 | **`换算 DERIVED` 从 `label` 行右端移到主数值右侧**，并提炼统一判据「标签必须与所标注对象同一视觉簇、≤ 12rpx」 | ux-architect 指出实现放在 label 行右端、距数字约 110rpx；team-lead 确认 | 原位置落在区块右上角，读起来是**区块级标签**（"这一块是换算来的"）而非**值级标签**（"这个数是换算来的"）。改后 C.10 的 DOM / CSS / ASCII 示意同步 |
+| 10 | **C.20 通道细化为 `VITE_ENABLE_PREVIEW`（默认 false）+ query 双条件，且必须嵌套两个 `if`** | team-lead 改判方案落定 | 写成 `const A = env && query; if (A)` 依赖常量内联，多绕一层就有摇不掉的风险；嵌套保证外层分支在构建期直接消失 |
+| 11 | 修正 §5.6 组件 A 的 ASCII 示意：`OVERALL BAND` → `ESTIMATED BAND`，`7.5 Good User` → `6.5 Competent User`（band 与 descriptor 对不上） | 自查（改 DERIVED 位置时顺带发现） | 示意与 C.10 及 836 行硬要求一致；descriptor 是「专业感来源」，写错会直接传达错误信息 |
 
 ### v1.4（与实现对齐 · 撤回一条我自己的错误建议）
 
@@ -2339,6 +2468,9 @@ const pos = (b) => ((b - 1) / 8) * 100
 | 8 | §3.1 等宽白名单补充「系统状态标记」允许项 | 配套 | `PREVIEW · 示例数据` 用等宽是合法的（系统产生的字符串） |
 | 9 | 附录 C.19 组件清单与仓库实际路径对齐，并新增发丝线审计命令 | fe-engineer 实际结构 | 文档与代码一致 |
 | 10 | 附录 A 新增 5 条 v1.4 检查项 | 配套 | 代码评审清单 |
+| 11 | **明确 hairline mixin 必须挂在独立子节点**（它写 `height:1px`，挂容器上会压扁容器）；C.2 / C.13 示例按实现改为 `.sec__rule` / `.ca__rule` | 核对 fe-engineer 代码后自查 | **我原文档的 `border-top: 1rpx` 写法本身就是错的** |
+| 12 | **无障碍写法修正**：撤回 v1.3「统一用 sr-only、不要用 aria-label」的过度断言，改为 `aria-label` 挂容器 / `sr-only` 隐藏文本**二选一**，以真机实测为准 | 核对 fe-engineer 实现（他用 aria-label，且是合理的） | 避免为一条无实证的断言让前端返工 |
+| 13 | 新增「文档写法约定」映射表：文中写作 `1rpx` 表示视觉粗细，按「排版线 / 容器边框」两类分别映射到 hairline mixin 或 `1px solid` | 一次性解决全文 20+ 处 `1rpx` 表述的两义性 | 不必逐条改，也不会再出现「文档说要 1rpx、实现却不能写 1rpx」 |
 
 ### v1.3（口径统一 · 与 team-lead 裁定及 IA 对齐）
 
