@@ -59,6 +59,7 @@ onShow(() => {
 
 <template>
   <view class="page">
+    <view class="page-head"><text class="page-title">我的</text></view>
     <!-- 会员状态卡 -->
     <view class="member-card" :class="{ active: activated }" @click="goActivate">
       <view class="member-top">
@@ -124,6 +125,7 @@ onShow(() => {
     </view>
 
     <text v-if="loading && !status" class="loading">正在加载…</text>
+    <app-bottom-nav active="mine" />
   </view>
 </template>
 
@@ -131,9 +133,11 @@ onShow(() => {
 .page {
   min-height: 100vh;
   background: #fdf8f2;
-  padding: 32rpx 30rpx 60rpx;
+  padding: 72rpx 30rpx 160rpx;
   box-sizing: border-box;
 }
+.page-head { text-align: center; margin-bottom: 48rpx; }
+.page-title { font-size: 44rpx; font-weight: 800; color: #2f2119; }
 
 /* 会员卡 */
 .member-card {

@@ -223,6 +223,7 @@ onShow(() => load())
       <yl-button kind="primary" label="开始练习" @press="startPractice('drill_p2')" />
       <text v-if="showQuota" class="bar__cap">{{ quotaCaption }}</text>
     </view>
+    <app-bottom-nav active="train" />
   </view>
 </template>
 

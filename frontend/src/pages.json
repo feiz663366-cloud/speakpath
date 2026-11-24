@@ -16,6 +16,14 @@
       }
     },
     {
+      "path": "pages/growth/growth",
+      "style": {
+        "navigationBarTitleText": "成长",
+        "navigationStyle": "custom",
+        "navigationBarBackgroundColor": "#F5F3EE"
+      }
+    },
+    {
       "path": "pages/exam/exam",
       "style": {
         "navigationBarTitleText": "雅思口语",
