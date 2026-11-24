@@ -2550,10 +2550,10 @@ if (import.meta.env.VITE_ENABLE_PREVIEW === 'true') {        // 构建期常量�
 <view class="sb">
   <view class="sb__row">
     <text class="sb__name">准确度</text>
-    <text class="sb__val">92</text>
     <view class="sb__track" aria-hidden="true">
       <view v-if="score > 0" class="sb__fill" :style="{ width: score + '%' }"></view>
     </view>
+    <text class="sb__val">92</text>
   </view>
   <text class="sb__note">识别出 183 个字，其中 183 个与原文一致</text>
 </view>
@@ -2566,16 +2566,18 @@ if (import.meta.env.VITE_ENABLE_PREVIEW === 'true') {        // 构建期常量�
 .sb__name { width: 120rpx; flex: none; font-family: $font-cn;
             font-size: 26rpx; color: $ink-900; }
 
-.sb__val  { width: 72rpx; flex: none; text-align: right;
+/* 数值在右端：与 BandBar / BandTotal / meta 的数字列共用同一条右竖轴（全站数值一律靠右） */
+.sb__val  { width: 72rpx; flex: none; text-align: right; margin-left: $sp-4;
             font-family: $font-en; font-size: 32rpx; font-weight: 500;
             letter-spacing: -1rpx; font-variant-numeric: tabular-nums;
-            color: $ink-900; margin-right: $sp-4; }   /* 右对齐 + 等宽 → 三个数字同一条竖轴 */
+            color: $ink-900; }
 
 .sb__track { position: relative; flex: 1; height: 4rpx; background: $paper-300; }
 .sb__fill  { position: absolute; left: 0; top: 0; height: 4rpx; background: $ink-900; }
 
+/* 说明文字与轨道左端对齐（120 + 16 = 136rpx），不缩进到数值列下 */
 .sb__note  { display: block; margin-top: $sp-2;
-             margin-left: calc(120rpx + 72rpx + #{$sp-4});   /* 208rpx：与轨道左端对齐 */
+             margin-left: calc(120rpx + #{$sp-4});
              font-size: 22rpx; line-height: 1.5; color: $ink-600; }
 ```
 
@@ -2586,7 +2588,7 @@ if (import.meta.env.VITE_ENABLE_PREVIEW === 'true') {        // 构建期常量�
 | 轨道高 / 填充高 | **`4rpx`**（两者相等） | 填充不用 `3rpx`：`4rpx` 在最窄屏仍有 3 物理像素，读数稳定 |
 | 圆角 | **`0`** | 全站无圆角。圆头会被读成"进度条/仪表"，方头才是"量到哪就停在哪" |
 | 左右内缩 | **无** | 轨道左端对齐名称列右缘、右端对齐容器右缘；**三条必须共用完全相同的 left/right**，否则长度不可比 |
-| 与数值列的关系 | 数值列宽 `72rpx` + `16rpx` 间距，位于轨道**左侧** | 数值是主读数、条是辅助；这条与 `BandBar`（数值右上）**故意不同**——朗读报告一行内要放下名称/数值/条三件，横排比竖排省一半高度 |
+| 与数值列的关系 | 名称（`120rpx`）→ 轨道（`flex:1`）→ 数值（`72rpx`，间距 `16rpx`）**在同一行** | 数值靠**右端**，与 `BandBar` 右上分、`BandTotal` 大字、`meta` 共用同一条**右竖轴**（全站数值一律靠右）；轨道左端固定、右端被数值列固定 → **三条长度可直接比** |
 
 **为什么条不能用 `hairline`（三条具体理由，不是风格取舍）**
 
