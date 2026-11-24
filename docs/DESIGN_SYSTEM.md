@@ -1,9 +1,10 @@
-# 言练 AI · 视觉设计系统 v1.5（冻结版）
+# 言练 AI · 视觉设计系统 v1.6（冻结版）
 
 > 定位：雅思口语备考工具（H5 + 微信小程序）
 > 技术底座：uni-app / Vue3 + TS / 750rpx 基准
 > 本文档是 Phase 3 前端落地的唯一视觉依据。所有数值可直接取用。
 > **状态：已冻结。** 后续只有真机实测反馈能再改本文档；设计讨论不再改动数值（变更留痕见附录 D）。
+> **v1.6 例外说明**：本版只补**实现约定**（位移补偿写法、计时器到点态），未改任何视觉数值——触发来源是前端实测发现的不对称偏差，符合"只有实测能改文档"。
 
 ---
 
@@ -17,7 +18,7 @@
 **「落盘」= 已写入工作区并提交（commit）**，不是"编辑器的缓冲区里改了"。未提交的改动对别人不存在——它不可被 grep、不可被引用、不可被 review，只存在于我的编辑器里。行号只有在已提交的版本上才是凭据。
 
 **2. 通知里必须带文档行号。**
-格式固定：`DESIGN_SYSTEM.md v1.5 第 1263 行`。行号可查，引用本身可被验证——这是这条协议唯一能落地的原因。
+格式固定：`DESIGN_SYSTEM.md v1.6 第 N 行`（有 commit 时再带上短 hash，如 `v1.6 @ 3f2a1b9 第 N 行`）。行号可查，引用本身可被验证——这是这条协议唯一能落地的原因。
 若文档已提交，行号指向**该 commit 中的行号**；通知里同时给出 commit 短 hash 更佳（`v1.5 @ a1b2c3d 第 503 行`），因为行号会随后续提交漂移。
 
 **3. 没有行号的结论视为讨论，不得作为施工依据。**
@@ -176,10 +177,12 @@
 | > 30s | 只有数字，无 caption |
 | = 30s | 数字不变 + caption 出现「还剩 30 秒」 |
 | = 10s | 数字不变 + caption 换为「还剩 10 秒」 |
+| = 0s | 数字冻结在 `00:00` + caption 换为「时间到」（v1.6 补第四态，形态同前三种） |
 
 - `tabular-nums` **必开**（保证数字等宽，避免秒数跳动时整行位移）
 - caption 一旦出现即**常驻到 0**，不是闪一下就消失
 - **不闪烁、不震动、不变红、不加粗、不缩放、不改位置**
+- 第四态「时间到」只换文字，不换形态；**到点后的 1.2s 转场属于页面状态机，不属于组件**（结构见附录 C.18）
 
 **为什么连「加一次字重」都不允许**（三条，写给前端和后来的人）：
 
@@ -884,8 +887,8 @@ FLUENCY & COHERENCE                     7.0
 | 刻度行 | 9 个发丝竖线 `× 6rpx / $paper-400`，`flex` + `justify-content:space-between`，容器 `left:0; right:0` → 两端正好落在 1 与 9 |
 | 基线 | `@include hairline($paper-300)` 贯穿全长，`top:18rpx` |
 | 已达成填充 | `height:4rpx; background:$ink-900; top:8rpx; min-width:4rpx;` |
-| 当前游标 | **形状编码 + 颜色编码**：宽 `3rpx` 的朱砂竖线（`height:18rpx; top:6rpx`，`translateX(-1.5rpx)`）**+ 顶部一枚向下的三角旗标**（`border-left/right:5rpx transparent; border-top:6rpx solid $accent-500`，位于 `top:0`，宽 10rpx，`margin-left:-5rpx` 居中） |
-| 目标标记 | 3 段发丝竖线 `× 6rpx`，间距 `3rpx`，`$ink-600`，`top:6rpx`，整体约 9rpx 宽 → `translateX(-4.5rpx)` 居中。**不用 `repeating-linear-gradient`**（小程序渲染差异） |
+| 当前游标 | **形状编码 + 颜色编码**：宽 `3rpx` 的朱砂竖线（`height:18rpx; top:6rpx`，`translateX(-1.5rpx)`）**+ 顶部一枚向下的三角旗标**（`border-left/right:5rpx transparent; border-top:6rpx solid $accent-500`，位于 `top:0`，宽 10rpx，`margin-left:-5rpx` 居中）。注：`-1.5rpx` 是这根线的**自身半宽**，与发丝线盒宽无关，不要改成 `-50%` |
+| 目标标记 | 3 段发丝竖线 `× 6rpx`，间距 `3rpx`，`$ink-600`，`top:6rpx`。**盒宽 12rpx（3×`1px` + 2×3rpx）、视觉宽 9rpx（3×0.5px + 2×3rpx）**，二者中心重合 → 用 `translateX(-50%)` 居中。**不写死 `-4.5rpx`**（v1.6 修正：那是按旧 `1rpx` 盒宽推算的，v1.4 改盒宽后会静默偏 1.5rpx）。**不用 `repeating-linear-gradient`**（小程序渲染差异） |
 | 数值 | 右对齐，`32rpx / 500 / tabular-nums / $ink-900`，`letter-spacing:-1rpx` |
 
 > **v1.4 补充：游标为什么必须有三角（形状编码）**
@@ -995,8 +998,8 @@ PRONUNCIATION                      暂不评分
 |---|---|
 | 轨道 | `height:4rpx; background:$paper-200;` 全长 = 0:00 → 2:00 |
 | 实际时长填充 | `height:4rpx; background:$ink-900;` 宽度 = `duration/120*100%` |
-| 目标线（2:00） | `width:1rpx; height:16rpx; background:$ink-600;` 位于右端，`transform:translateX(-1rpx)` |
-| 静默位置标记 | `width:1rpx; height:8rpx; background:$paper-400;` 按时间戳定位，**叠在轨道下方 4rpx，不叠在填充上**（叠在填充上会被读成游标） |
+| 目标线（2:00） | `@include hairline-v($ink-600, 16rpx, 50%)`，位于右端（`right: 0`）。**v1.6 修正**：原 `width:1rpx` + `translateX(-1rpx)` 是按旧盒宽推算的巧合值，改为 `hairline-v` + `$shift: 50%`，让**视觉线中心**落在 2:00 边界上 |
+| 静默位置标记 | `@include hairline-v($paper-400, 8rpx, -50%)` 按时间戳定位，**叠在轨道下方 4rpx，不叠在填充上**（叠在填充上会被读成游标）。**v1.6 修正**：前端口径的 `translateX(-0.5rpx)` 是按视觉宽算的，盒宽变 1px 后须为 `-50%`，否则偏移 0.25px |
 | 两端标签 | `20rpx $font-meta $ink-500`：左 `0:00`，右 `2:00` |
 | 结论行 | 引文块（`@include quote`）：「你说了 1:12，比 2 分钟少 48 秒，停顿集中在第 40–55 秒」 |
 
@@ -1017,11 +1020,14 @@ PRONUNCIATION                      暂不评分
   height: 1px; background-color: $color;
   transform: scaleY(0.5); transform-origin: 50% 50%;
 }
-@mixin hairline-v($color: $border-marker, $h: 6rpx) {
+/* v1.6：$shift 为位移补偿，位移必须写在缩放左侧（见附录 C.0 ⑤） */
+@mixin hairline-v($color: $border-marker, $h: 6rpx, $shift: 0) {
   width: 1px; height: $h; background-color: $color;
-  transform: scaleX(0.5); transform-origin: 50% 50%;
+  transform: translateX(#{$shift}) scaleX(0.5); transform-origin: 50% 50%;
 }
 ```
+
+> **v1.6 补充：盒宽变了，补偿也要跟着改。** 发丝线的布局盒是 `1px`（375pt 屏 = `2rpx`），视觉线只有 `0.5px`。凡是"按视觉宽 / 旧 `1rpx` 盒宽"写死的 rpx 居中补偿都静默偏 0.25–0.5px。**统一用 `-50%`**，禁止写死 rpx。详见附录 C.0 ⑤。
 
 **为什么这样最好（三个候选的取舍）**：
 
@@ -1423,6 +1429,8 @@ $z-toast:  100;
 }
 
 /* ---------- 发丝线三件套（v1.4 定案 · 全站唯一实现，禁止直接写 1rpx 描边） ---------- */
+/* v1.6：新增可选 $shift（位移补偿）。★ 位移必须写在缩放左侧，否则会被缩放一起缩掉。
+   居中一律传 -50%（百分比按未缩放的 border box 解析），禁止传写死的 rpx，见附录 C.0 ⑤。 */
 @mixin hairline($color: $border-hairline) {
   height: 1px;
   background-color: $color;
@@ -1437,11 +1445,11 @@ $z-toast:  100;
   transform: scaleY(0.5);
   transform-origin: 50% 50%;
 }
-@mixin hairline-v($color: $border-marker, $h: 6rpx) {
+@mixin hairline-v($color: $border-marker, $h: 6rpx, $shift: 0) {
   width: 1px;
   height: $h;
   background-color: $color;
-  transform: scaleX(0.5);
+  transform: translateX(#{$shift}) scaleX(0.5);
   transform-origin: 50% 50%;
 }
 
@@ -1619,7 +1627,10 @@ ClearSay 卖的是**「你开口时会感觉更好」**，所以它用黑底、�
 - [ ] **v1.4** 示例数据标记是 `$paper-200` 浅底条，不是纯文字、不用朱砂、不用反白
 - [ ] **v1.5** 示例数据标记由构建开关守卫（`VITE_ENABLE_PREVIEW` 默认 false + 参数双条件，**嵌套两个 `if`**），**生产包 grep 示例数据独特字符串 = 0**；`?preview=1` 在正式包里必须无效
 - [ ] **v1.5** `换算 DERIVED` 挂在 **96rpx 主数值右侧**（同行、基线对齐、8rpx），不在 `label` 行右端；`实测 MEASURED` 与值列右缘对齐、紧随末行下方 12rpx——两者都满足「标签与所标注对象同一视觉簇、距离 ≤ 12rpx」
-- [ ] **v1.5** 任何口径变更通知都带 `DESIGN_SYSTEM.md v1.5 第 N 行`；无行号的结论没有被当作施工依据（见第 0 节）
+- [ ] **v1.5** 任何口径变更通知都带 `DESIGN_SYSTEM.md v<版本> 第 N 行`；无行号的结论没有被当作施工依据（见第 0 节）
+- [ ] **v1.6** 所有发丝线的居中/对齐补偿用 `translateX(-50%)` 或 mixin 的 `$shift`，**没有写死的 rpx 补偿**；`grep -rn "translateX(-[0-9.]*rpx)" src/` 的结果只应剩 `BandBar` 游标线与其三角两处**实体元素**
+- [ ] **v1.6** 位移写在缩放左侧：`translateX(#{$shift}) scaleX(0.5)`，没有写成 `scaleX(0.5) translateX(...)`（后者位移会被缩放一起缩掉）
+- [ ] **v1.6** 计时器有第四态「时间到」：数字冻结 `00:00`、只换 caption 文案、**不换块不换形态**；1.2s 转场在页面状态机里，不在组件里
 
 ## 附录 B：六套废弃色值的替换映射
 
@@ -1640,7 +1651,7 @@ ClearSay 卖的是**「你开口时会感觉更好」**，所以它用黑底、�
 > 全部尺寸单位 rpx；`$` 开头的值取第 7 节 token；结构用 uni-app 的 `view` / `text`。
 > 本附录只给结构与样式，不含业务逻辑。
 
-### C.0 三条通用实现前提（不遵守会导致全站走样）
+### C.0 五条通用实现前提（不遵守会导致全站走样）
 
 **① 按下态用 `hover-class`，不用 `:active`。**
 小程序里 `:active` 伪类对 `view` 不可靠（尤其安卓）。所有可点击元素统一：
@@ -1669,6 +1680,27 @@ ClearSay 卖的是**「你开口时会感觉更好」**，所以它用黑底、�
 **④ 所有发丝线走 mixin，禁止直接写 `1rpx` 描边。**
 `border: 1rpx solid` 在安卓会被舍入成 0 而消失。统一用 `@include hairline / hairline-dashed / hairline-v`（实现是 `1px + scaleY(.5)`）。
 **唯一例外**：控件描边（次按钮、chip、nav chevron、圆形按钮）用 `1px solid`，因为它要保证可点击暗示的对比度，不承担「最细线」的排版语义。详见 §5.6。
+
+**⑤ 发丝线的位移补偿必须与盒宽无关，禁止写死 rpx。**（v1.6 新增）
+
+v1.4 把发丝线从「盒宽 `1rpx`」改成「盒宽 `1px` + `scaleX/scaleY(.5)`」——**缩放只作用于绘制，不改变布局盒**。于是所有"按 1rpx 盒宽推算出来的写死 rpx 补偿"都静默偏了 0.25–0.5 CSS px：不报错、无警告、无视觉提示，只是**不对称**。目标标记恰好是「左右各三根线、人眼比对称」的元素，这类偏差看得出来。
+
+| | 写法 | 说明 |
+|---|---|---|
+| ✅ | `transform: translateX(-50%)` | 百分比按**未缩放的 border box** 解析，盒宽怎么变都成立 |
+| ✅ | `left: calc(${p}% - 0.5px)` | 直接按视觉半宽（= 盒宽的 50%）算 |
+| ✅ | 边缘对齐的标记用 `translateX(50%)` + `right: 0` | 让**视觉线中心**落在边界上，而不是盒边落在边界上 |
+| ❌ | `translateX(-4.5rpx)` / `translateX(-0.5rpx)` | 任何写死的 rpx 补偿——盒宽一变就偏，且永不自曝 |
+
+**顺序硬约束**：同一节点既有缩放又有位移时，**位移必须写在最左**——`translateX(-50%) scaleX(.5)`。
+写成 `scaleX(.5) translateX(-50%)` 时，位移会被随后的缩放一起缩掉，净位移只剩 0.25px（3x 屏 0.75 物理像素）。
+
+**实现要点（否则 mixin 会被绕过）**：`hairline` / `hairline-v` 自身输出 `transform`，往同一节点再写 `transform` 会**覆盖掉缩放**，等于手工重写 `scaleX(.5)`，单点封装就废了。两种正确做法：
+
+1. **补偿加在包装节点上**（推荐，多段线的整体居中都属于这种）——包装节点本身没有 transform，`translateX(-50%)` 不冲突；
+2. **单根线需要偏移时**，用 mixin 的可选 `$shift` 参数：`@include hairline-v($ink-600, 16rpx, -50%)`（mixin 内部拼成 `translateX(#{$shift}) scaleX(0.5)`，位移在最左，符合上面的顺序约束）。
+
+> 例外的例外：`BandBar` 游标那根 `3rpx` **朱砂竖线不是发丝线**（它有真实宽度、不走 hairline），`translateX(-1.5rpx)` 是它自身半宽，本来就正确。同理 `margin-left: -5rpx` 的三角旗标。**不要把这两处"顺手统一"成 `-50%`**——它们与盒宽无关，改了反而引入视觉漂移。
 
 ---
 
@@ -1921,8 +1953,11 @@ ClearSay 卖的是**「你开口时会感觉更好」**，所以它用黑底、�
 .ts__track { position: absolute; left: 0; right: 0; top: 0; height: 4rpx; background: $paper-200; }
 .ts__fill  { position: absolute; left: 0; top: 0; height: 4rpx; background: $ink-900; }
 /* 目标线与静默标记都是排版线 → 走 hairline-v，不写 1rpx */
-.ts__target{ position: absolute; right: 0; top: -6rpx; @include hairline-v($ink-600, 16rpx); }
-.ts__silence { position: absolute; top: 8rpx; @include hairline-v($paper-400, 8rpx); }
+/* v1.6：边缘对齐 + 居中补偿一律走 $shift，不写死 rpx（见附录 C.0 ⑤）
+   目标线：视觉线中心落在 100% 边界上 → right:0 + translateX(50%)
+   静默标记：按时间戳 left:% 定位后居中 → translateX(-50%) */
+.ts__target{ position: absolute; right: 0; top: -6rpx; @include hairline-v($ink-600, 16rpx, 50%); }
+.ts__silence { position: absolute; top: 8rpx; @include hairline-v($paper-400, 8rpx, -50%); }
 .ts__axis { display: flex; justify-content: space-between; margin-top: $sp-2; }
 .ts__ax { @include meta; }
 ```
@@ -2027,9 +2062,10 @@ ClearSay 卖的是**「你开口时会感觉更好」**，所以它用黑底、�
 .btc__ticks { position: absolute; left: 0; right: 0; top: 3rpx; height: 6rpx;
               display: flex; justify-content: space-between; }
 .btc__tick { @include hairline-v($paper-400, 6rpx); }
-.btc__goal { position: absolute; top: 0; height: 12rpx; display: flex; transform: translateX(-4.5rpx); }
+/* v1.6：3 段线盒宽合计 12rpx（3×1px + 2×3rpx），视觉宽 9rpx，两者中心重合 → -50% 正确居中。
+   原 -4.5rpx 是按旧「1rpx 盒宽」推算的（3×1+2×3=9rpx），v1.4 改盒宽后会静默偏 1.5rpx。 */
+.btc__goal { position: absolute; top: 0; height: 12rpx; display: flex; transform: translateX(-50%); }
 .btc__goal-dash { @include hairline-v($ink-600, 12rpx); margin-right: 3rpx; }
-.btc__goal-dash:last-child { margin-right: 0; }
 .btc__goal-dash:last-child { margin-right: 0; }
 
 .btc__note { display: block; @include meta; }
@@ -2085,11 +2121,13 @@ const pos = (b) => ((b - 1) / 8) * 100
              display: flex; justify-content: space-between; }
 .bb__tick { @include hairline-v($paper-400, 6rpx); }
 .bb__fill { position: absolute; left: 0; top: 8rpx; height: 4rpx; min-width: 4rpx; background: $ink-900; }
-.bb__goal { position: absolute; top: 6rpx; height: 6rpx; display: flex; transform: translateX(-4.5rpx); }
+/* v1.6：同 .btc__goal —— 盒宽 12rpx / 视觉宽 9rpx，中心重合，用 -50%；原 -4.5rpx 会静默偏 1.5rpx */
+.bb__goal { position: absolute; top: 6rpx; height: 6rpx; display: flex; transform: translateX(-50%); }
 .bb__dash { @include hairline-v($ink-600, 6rpx); margin-right: 3rpx; }
 .bb__dash:last-child { margin-right: 0; }
 
-/* 游标整体：竖向 0 → 24rpx，三角在下压住竖线顶端 */
+/* 游标整体：竖向 0 → 24rpx，三角在下压住竖线顶端。
+   v1.6 注：这里的 -1.5rpx 是 3rpx 实体线的自身半宽，与发丝线盒宽无关，不要改成 -50% */
 .bb__mark { position: absolute; top: 0; width: 3rpx; height: 24rpx; transform: translateX(-1.5rpx); }
 .bb__tri {                                   /* 向下三角旗标，宽 10rpx / 高 6rpx */
   position: absolute; top: 0; left: 50%; margin-left: -5rpx;
@@ -2301,11 +2339,19 @@ const pos = (b) => ((b - 1) / 8) * 100
 
 ```html
 <view class="tm">
-  <text class="tm__num">01:14</text>
-  <text class="tm__cap" :class="{ 'tm__cap--on': remain <= 30 }">
-    {{ remain <= 10 ? '还剩 10 秒' : '还剩 30 秒' }}
-  </text>
+  <text class="tm__num">{{ mmss }}</text>
+  <text class="tm__cap" :class="{ 'tm__cap--on': remain <= 30 }">{{ cap }}</text>
 </view>
+```
+
+```ts
+/* 四种文案，同一种形态（v1.6 新增第 4 态「时间到」） */
+const cap = computed(() =>
+  remain.value === 0 ? '时间到'
+  : remain.value <= 10 ? '还剩 10 秒'
+  : '还剩 30 秒'
+)
+/* > 30 秒时 cap 取第三段文案，但 tm__cap--on 为 false → 不可见、不朗读、仍占位 */
 ```
 
 ```scss
@@ -2337,6 +2383,20 @@ const pos = (b) => ((b - 1) / 8) * 100
 .tm__cap--on { visibility: visible; }
 ```
 
+**第四态「时间到」（v1.6 补 §4.3 到点状态，封闭一个实现两难）**
+
+到点那一刻显示什么，原文档没写。若由**页面层替换整个 Timer 块**来实现，就违反本节自己的前提（块高恒定、`visibility` 占位）——换块 = 布局跳动，正是我们否决变色的那个理由。所以：
+
+| 项 | 定论 |
+|---|---|
+| 形态 | **「时间到」是第四种文案，不是第四种形态**。容器仍 139rpx、`font-weight` 仍 400、`color` 仍 `$ink-900` |
+| 数字 | 冻结在终值（`00:00`），不闪、不抖、不变色、不加字重 |
+| caption | `remain === 0` → 显示「时间到」，仍走 `visibility`，不换节点 |
+| 转场 | **1.2s 后跳转属于页面状态机（`M7 → M8`），不写进组件**。Timer 只负责"到点后显示什么"，不负责导航 |
+| 文案长度 | 「时间到」比「还剩 10 秒」短，但 caption 居中且块高固定，宽度变化不推动任何元素——所以**允许与前三态不等长**，不必补空格凑宽 |
+
+> 判断依据：**文案变化是允许的强调通道，形态变化不是。**「时间到」改的是文字，不是尺寸/颜色/位置，所以它不破坏本节任何一条红线。这也是为什么它能和"永不变色"共存。
+
 **四条实现红线**（每条都对应一个已被否决的方案）：
 
 | 红线 | 对应的否决 |
@@ -2344,7 +2404,7 @@ const pos = (b) => ((b - 1) / 8) * 100
 | `font-weight` 恒 400，不绑状态 | 否决「30 秒加字重」——字重必改字面宽度，`tabular-nums` 只能缓解 |
 | `color` 恒 `$ink-900`，不绑状态 | 否决「30 秒变红」——朱砂白名单无此用途 |
 | 容器高度恒定 139rpx，caption 用 `visibility` 而非 `display`/`v-if` | 否决「改位置/改布局做强调」——布局跳动成本与变色同质 |
-| caption 文案等长（`还剩 30 秒` ↔ `还剩 10 秒`） | 避免文字宽度变化引起的重排 |
+| caption 文案等长（`还剩 30 秒` ↔ `还剩 10 秒`） | 避免文字宽度变化引起的重排。**仅约束 30↔10 这两态**；第四态「时间到」例外（见上，块高固定 + 居中，宽度变化不推挤任何元素） |
 
 - 用 `visibility: hidden` 而不是 `display: none` / `v-if`：后两者会让元素退出布局，caption 出现瞬间块高变化
 - 也不要给 `.tm` 加 `transition`／`animation`
@@ -2434,6 +2494,20 @@ if (import.meta.env.VITE_ENABLE_PREVIEW === 'true') {        // 构建期常量�
 **生命周期**：由构建开关管控（见上）。若某天没人再用，直接删掉分支与组件即可，不会留下任何生产痕迹。
 
 ## 附录 D：变更记录
+
+### v1.6（补实现约定 · 不涉数值 · 由前端实测触发）
+
+> 本版没有改任何视觉数值。两条都来自前端实测/推演发现的**静默偏差**——不报错、无提示、只是不对称或缺失，属于"实测反馈可改文档"的范畴。
+
+| # | 变更 | 来源 | 影响 |
+|---|---|---|---|
+| 1 | **C.0 新增第 ⑤ 条：发丝线的位移补偿必须与盒宽无关，禁止写死 rpx**。v1.4 把盒宽从 `1rpx` 改成 `1px`（缩放只作用于绘制），导致所有按旧盒宽推算的写死补偿静默偏 0.25–0.5px | ux-architect / fe-engineer 实测：目标标记左右不对称 | **根因是"盒宽变了但补偿没跟着变"，这类错误永不自曝**——不报错、无警告、只是偏。统一用 `-50%` 后与盒宽解耦 |
+| 2 | 同条写入**顺序硬约束**：位移必须写在缩放左侧（`translateX(-50%) scaleX(.5)`）；写成 `scaleX(.5) translateX(-50%)` 时位移被一起缩掉，净位移只剩 0.25px（3x 屏 0.75 物理像素） | 同上 | 目标标记是「左右对称、人眼可比」的元素，0.75 物理像素看得出来 |
+| 3 | 修 5 处示例/实现：`.btc__goal`、`.bb__goal` 的 `-4.5rpx` → `-50%`；`TimeScale` 目标线 `1rpx`+`-1rpx` → `hairline-v($ink-600,16rpx,50%)`；静默标记 `-0.5rpx` → `$shift:-50%`；**并显式标注 `BandBar` 游标的 `-1.5rpx` 与三角的 `-5rpx` 不在此列**（它们是 3rpx / 10rpx 实体元素，与盒宽无关） | 自查 5 处后逐条核算 | 防止"顺手统一"把正确的地方改错——这是本版最容易引入新 bug 的点 |
+| 4 | §7 与 §5.6 的 `hairline-v` 增加可选参数 `$shift`，内部拼 `translateX(#{$shift}) scaleX(0.5)` | 落地需要：直接往带 mixin 的节点写 `transform` 会覆盖掉缩放，等于绕过单点封装 | 补偿有合法出口，开发者不必手写 `scaleX(.5)` |
+| 5 | **C.18 补第四态「时间到」**：`remain === 0` → caption 换文案，容器/字重/颜色全部不变，数字冻结 `00:00`；**1.2s 转场属页面状态机，不写进组件** | ux-architect 指出 IA §4.3 到点状态在组件层无定义，实现时只有两条坏路（换块 → 布局跳动 / 加 `v-if` → 破坏占位前提） | 让"到点"有第三种正确实现，且与"永不变色"共存：**文案变化是允许的强调通道，形态变化不是** |
+| 6 | §2.5 计时器表补 `= 0s` 一行；`caption 文案等长` 红线缩到仅约束 30↔10 两态，第四态例外 | 配套 | 否则第四条红线与新增态自相矛盾（「时间到」3 字 vs 「还剩 10 秒」6 字） |
+| 7 | 附录 A 新增 3 条 v1.6 检查项（含可 grep 的补偿审计） | 配套 | 代码评审清单 |
 
 ### v1.5（与已落地代码收口 · **规范冻结版**）
 
