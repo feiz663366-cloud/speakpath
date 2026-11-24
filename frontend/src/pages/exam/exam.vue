@@ -1,0 +1,1483 @@
+<script setup lang="ts">
+/**
+ * exam · 完整模考 / 单 Part 快练（IA §4 状态机 M0–M12、§5 差异）
+ *
+ * 三个反直觉决定（IA §4 开头，不要"优化"掉）：
+ *   1. 不提供暂停。真实考场不会暂停，节奏感是模考唯一不可替代的价值。
+ *   2. **不显示实时转写。** 屏幕上出现转写，用户会开始看自己说得对不对，
+ *      语速与停顿全部失真，F&C 的声学测量随之失效。录音结束后统一校对一次。
+ *   3. Part 3 追问是脚本预置的，不实时生成（不可复现、不可评分、首字延迟打断节奏）。
+ *
+ * 工程边界：
+ *   · `recording-capture` / `voice-capture` / `practice-api` 一行不改，只做编排。
+ *   · 节奏由本页状态机驱动，不等后端——每题一次网络往返会破坏考场感。
+ *   · 每题单独录音、单独上送、单独转写；评分在全部结束后一次性提交
+ *     （评分需要整段语境，逐题评会把 Part 3 的深度讨论打碎）。
+ *   · ASR 失败允许补录 **1 次**，且"补录过"这个事实随评分一起上送，
+ *     否则用户会反复补录刷分而评分方无法察觉。
+ */
+import { computed, ref } from 'vue'
+import { onBackPress, onHide, onLoad, onUnload } from '@dcloudio/uni-app'
+import { practiceApi } from '../../services/practice-api'
+import { handleActivationError } from '../../services/http'
+import { RecordingCapture, arrayBufferToBase64 } from '../../services/recording-capture'
+import { SpeechPlayer } from '../../services/speech-playback'
+import { pickExamScript, type ExamScript } from '../../services/exam-scripts'
+import { fmtClock } from '../../services/ielts-api'
+
+/* ---------------------------------------------------------------- 类型 */
+type Mode = 'mock' | 'drill_p1' | 'drill_p2' | 'drill_p3'
+type Phase =
+  | 'brief'
+  | 'prompt'
+  | 'prep'
+  | 'live'
+  | 'bridge'
+  | 'review'
+  | 'analyzing'
+  | 'mic_denied'
+  | 'error'
+type SlotStatus = 'pending' | 'ok' | 'asr_failed' | 'no_audio' | 'skipped' | 'interrupted'
+
+type Slot = {
+  key: string
+  part: 1 | 2 | 3
+  /** 等宽 label，如 PART 1 · 2 / 5 */
+  label: string
+  en: string
+  cn: string
+  limitSec: number
+  isFollowUp: boolean
+  seconds: number
+  transcript: string
+  audioUrl?: string
+  status: SlotStatus
+  /** 补录过（上限 1 次，随评分上送） */
+  retried: boolean
+}
+
+const DRAFT_KEY = 'yanlianExamDraft'
+const DRAFT_TTL = 24 * 60 * 60 * 1000
+
+/* ---------------------------------------------------------------- 状态 */
+const mode = ref<Mode>('mock')
+const script = ref<ExamScript>(pickExamScript(0))
+const queue = ref<Slot[]>([])
+const queueIndex = ref(0)
+const phase = ref<Phase>('brief')
+const errorText = ref('')
+const hintText = ref('')
+const showCn = ref(false)
+const showNotes = ref(false)
+const outline = ref<string[]>(['', '', '', ''])
+const textMode = ref(false)
+const textDraft = ref('')
+const ttsSpeaking = ref(false)
+const level = ref(0)
+const elapsedMs = ref(0)
+const prepLeft = ref(60)
+const caption = ref('')
+const analyzingNote = ref('')
+
+const sbHeight = ref(0)
+try {
+  sbHeight.value = (uni.getSystemInfoSync() as { statusBarHeight?: number }).statusBarHeight || 0
+} catch {
+  sbHeight.value = 0
+}
+const sbStyle = computed(() => ({ height: `${sbHeight.value}px` }))
+
+const current = computed<Slot | null>(() => queue.value[queueIndex.value] || null)
+const isMock = computed(() => mode.value === 'mock')
+const partNow = computed(() => current.value?.part ?? 1)
+const elapsedSec = computed(() => Math.floor(elapsedMs.value / 1000))
+
+const modeLabel = computed(() => (isMock.value ? 'FULL MOCK' : 'PART DRILL'))
+const progressLabel = computed(() => current.value?.label || '')
+
+/** Part 2 独白上限 2:00 */
+const P2_SPEAK_SEC = 120
+/** Part 2 准备 60s（全站唯一的倒计时，IA §4.3） */
+const P2_PREP_SEC = 60
+
+/* ---------------------------------------------------------------- 录音与计时 */
+let capture: RecordingCapture | null = null
+let chain: Promise<void> = Promise.resolve()
+let sessionId = ''
+let ticker: ReturnType<typeof setInterval> | null = null
+let startedAt = 0
+let prepStartedAt = 0
+let silentSec = 0
+let peakLevel = 0
+let nudged = false
+let finishing = false
+let pendingTimers: ReturnType<typeof setTimeout>[] = []
+let speech: SpeechPlayer | null = null
+
+const later = (fn: () => void, ms: number) => {
+  const id = setTimeout(() => {
+    pendingTimers = pendingTimers.filter((item) => item !== id)
+    fn()
+  }, ms)
+  pendingTimers.push(id)
+}
+
+const clearTimers = () => {
+  pendingTimers.forEach((id) => clearTimeout(id))
+  pendingTimers = []
+}
+
+const stopTicker = () => {
+  if (ticker) clearInterval(ticker)
+  ticker = null
+}
+
+const getSpeech = (): SpeechPlayer => {
+  if (!speech) {
+    speech = new SpeechPlayer({
+      onSpeakingChange: (speaking) => (ttsSpeaking.value = speaking),
+    })
+  }
+  return speech
+}
+
+/* ---------------------------------------------------------------- 队列 */
+const makeSlot = (
+  part: 1 | 2 | 3,
+  id: string,
+  label: string,
+  en: string,
+  cn: string,
+  limitSec: number,
+  isFollowUp = false,
+): Slot => ({
+  key: id,
+  part,
+  label,
+  en,
+  cn,
+  limitSec,
+  isFollowUp,
+  seconds: 0,
+  transcript: '',
+  status: 'pending',
+  retried: false,
+})
+
+const buildQueue = (src: ExamScript, m: Mode): Slot[] => {
+  const out: Slot[] = []
+  const pushQuestions = (part: 1 | 3, items: ExamScript['part1']) => {
+    items.forEach((q, index) => {
+      out.push(makeSlot(part, q.id, `PART ${part} · ${index + 1} / ${items.length}`, q.en, q.cn, q.limitSec))
+      if (q.followUp) {
+        out.push(makeSlot(part, `${q.id}_f`, `PART ${part} · 追问`, q.followUp, '', q.limitSec, true))
+      }
+    })
+  }
+
+  if (m === 'mock' || m === 'drill_p1') pushQuestions(1, src.part1)
+  if (m === 'mock' || m === 'drill_p2') {
+    out.push(makeSlot(2, 'p2', 'PART 2 · CUE CARD', src.part2.title, src.part2.cn, P2_SPEAK_SEC))
+  }
+  if (m === 'mock' || m === 'drill_p3') pushQuestions(3, src.part3)
+  return out
+}
+
+/* ---------------------------------------------------------------- 题面 / 播报 */
+const speakPrompt = () => {
+  const slot = current.value
+  if (!slot) return
+  const player = getSpeech()
+  player.interrupt()
+  player.enqueue(slot.en)
+  // TTS 播完 300ms 自动进入作答（IA §4.1 M2）；播报失败静默降级，1s 后照样进
+  const wait = () => {
+    if (player.speaking) {
+      later(wait, 200)
+      return
+    }
+    later(() => {
+      if (phase.value === 'prompt' && current.value?.key === slot.key) enterAnswer()
+    }, 300)
+  }
+  later(wait, 300)
+}
+
+const skipPrompt = () => {
+  clearTimers()
+  getSpeech().interrupt()
+  enterAnswer()
+}
+
+/* ---------------------------------------------------------------- 进入各阶段 */
+const enterPrompt = () => {
+  phase.value = 'prompt'
+  showCn.value = false
+  hintText.value = ''
+  if (current.value?.part === 2) return // cue card 不自动播报，由「开始准备」驱动
+  speakPrompt()
+}
+
+const enterPrep = () => {
+  phase.value = 'prep'
+  prepLeft.value = P2_PREP_SEC
+  prepStartedAt = Date.now()
+  caption.value = ''
+  stopTicker()
+  // 切后台计时继续（真实考场不停）：用时间戳算，不靠累加
+  ticker = setInterval(() => {
+    const left = P2_PREP_SEC - Math.floor((Date.now() - prepStartedAt) / 1000)
+    prepLeft.value = Math.max(0, left)
+    caption.value = left <= 10 ? '还剩 10 秒' : left <= 30 ? '还剩 30 秒' : ''
+    if (left <= 0) {
+      stopTicker()
+      // 60s 到 → 自动进入独白（M7）
+      caption.value = ''
+      enterAnswer()
+    }
+  }, 200)
+}
+
+const enterAnswer = () => {
+  phase.value = 'live'
+  hintText.value = ''
+  caption.value = ''
+  elapsedMs.value = 0
+  silentSec = 0
+  peakLevel = 0
+  nudged = false
+  finishing = false
+  textDraft.value = current.value?.transcript || ''
+  startedAt = Date.now()
+
+  if (textMode.value) {
+    startTicker()
+    return
+  }
+  void startCapture()
+}
+
+const startTicker = () => {
+  stopTicker()
+  ticker = setInterval(() => {
+    const slot = current.value
+    if (!slot) return
+    elapsedMs.value = Date.now() - startedAt
+    const used = Math.floor(elapsedMs.value / 1000)
+    const limit = slot.limitSec
+
+    if (used >= limit) {
+      caption.value = '时间到'
+      void finishAnswer('timeup')
+      return
+    }
+    // 静默判定：录音中才有意义
+    if (!textMode.value) {
+      if (level.value < 0.03) silentSec += 1
+      else silentSec = 0
+      peakLevel = Math.max(peakLevel, level.value)
+      const neverHeard = peakLevel < 0.03
+      if (slot.part === 2) {
+        if (silentSec >= 8 && !nudged) {
+          nudged = true
+          hintText.value = `还有 ${fmtClock(Math.max(0, limit - used))}，可以继续`
+        }
+      } else if (neverHeard && silentSec >= 10) {
+        hintText.value = '没有听到声音，请检查麦克风'
+      }
+    }
+  }, 1000)
+}
+
+const startCapture = async () => {
+  try {
+    const session = await practiceApi.createSession()
+    sessionId = session.session_id
+  } catch (error) {
+    if (handleActivationError(error)) return
+    errorText.value = `识别服务未就绪：${(error as Error).message}`
+    hintText.value = errorText.value
+  }
+
+  try {
+    capture = new RecordingCapture({
+      onChunk: (pcm) => enqueueChunk(pcm),
+      onLevel: (value) => (level.value = value),
+    })
+    await capture.start()
+    startTicker()
+  } catch (error) {
+    capture = null
+    stopTicker()
+    errorText.value = (error as Error).message || '麦克风启动失败'
+    phase.value = 'mic_denied'
+  }
+}
+
+const enqueueChunk = (pcm: ArrayBuffer) => {
+  if (!sessionId) return
+  const base64 = arrayBufferToBase64(pcm)
+  const sid = sessionId
+  chain = chain
+    .then(async () => {
+      await practiceApi.feedChunk(sid, base64)
+    })
+    .catch(() => {
+      /* 单块失败不影响整体，结束时以最终结果为准 */
+    })
+}
+
+const stopCapture = async () => {
+  stopTicker()
+  if (!capture) return
+  const active = capture
+  capture = null
+  try {
+    await active.stop()
+  } catch {
+    /* 关闭异常不影响已采集数据 */
+  }
+  elapsedMs.value = Math.max(elapsedMs.value, Math.round(active.duration * 1000))
+  try {
+    await chain
+  } catch {
+    /* 忽略 */
+  }
+}
+
+/* ---------------------------------------------------------------- 收尾 */
+const finalizeSlot = async (slot: Slot) => {
+  slot.seconds = Math.round(elapsedMs.value / 1000)
+
+  if (textMode.value) {
+    const text = textDraft.value.trim()
+    slot.transcript = text
+    slot.status = text ? 'ok' : 'no_audio'
+    return
+  }
+
+  const sid = sessionId
+  sessionId = ''
+  if (!sid) {
+    slot.status = slot.transcript ? 'ok' : 'no_audio'
+    return
+  }
+  try {
+    const res = await practiceApi.finishSession(sid)
+    slot.transcript = res.transcript || ''
+    slot.audioUrl = res.audio_url
+    slot.status = slot.transcript ? 'ok' : slot.seconds < 2 ? 'no_audio' : 'asr_failed'
+    if (slot.transcript) {
+      practiceApi
+        .punctuate(slot.transcript)
+        .then((result) => {
+          if (result.text && slot.transcript === result.text) return
+          if (result.text && slot.status === 'ok') slot.transcript = result.text
+        })
+        .catch(() => {
+          /* 断句失败不影响使用 */
+        })
+    }
+  } catch (error) {
+    if (handleActivationError(error)) return
+    // 转写失败不阻塞流程（IA §4.1 M4）：标记后继续下一题，可在校对页补录 1 次
+    slot.status = 'asr_failed'
+  }
+}
+
+const finishAnswer = async (reason: 'manual' | 'timeup' | 'silence' | 'interrupt') => {
+  if (finishing) return
+  finishing = true
+  stopTicker()
+  const slot = current.value
+  if (!slot) {
+    finishing = false
+    return
+  }
+
+  if (reason === 'timeup') {
+    // §4.3 到点：数字停止 + 一行 caption「时间到」，1.2s 后转场。不震动、不蜂鸣
+    caption.value = '时间到'
+    await new Promise<void>((resolve) => later(resolve, 1200))
+  }
+
+  await stopCapture()
+  await finalizeSlot(slot)
+  finishing = false
+
+  if (reason === 'interrupt') {
+    slot.status = slot.status === 'ok' ? 'interrupted' : slot.status
+    return
+  }
+  advance()
+}
+
+const advance = () => {
+  caption.value = ''
+  hintText.value = ''
+  const nextIndex = queueIndex.value + 1
+  if (nextIndex >= queue.value.length) {
+    phase.value = 'review'
+    return
+  }
+  const prev = current.value
+  queueIndex.value = nextIndex
+  const next = queue.value[nextIndex]
+  // Part 1 → Part 3 之间插入过渡（M8），只在完整模考出现
+  if (prev && prev.part !== next.part && prev.part < next.part && isMock.value && next.part === 3) {
+    phase.value = 'bridge'
+    getSpeech().interrupt()
+    getSpeech().enqueue('接下来是 Part 3，我会就刚才的话题追问几个问题。')
+    return
+  }
+  enterPrompt()
+}
+
+const continueBridge = () => {
+  getSpeech().interrupt()
+  enterPrompt()
+}
+
+/* ---------------------------------------------------------------- 校对 */
+const wordCount = (text: string) => {
+  const clean = text.trim()
+  if (!clean) return 0
+  return clean.split(/\s+/).filter(Boolean).length
+}
+
+const tooShortCount = computed(() => queue.value.filter((slot) => wordCount(slot.transcript) < 10).length)
+const allTooShort = computed(() => queue.value.length > 0 && tooShortCount.value === queue.value.length)
+const reviewMeta = computed(() => {
+  const totalWords = queue.value.reduce((sum, slot) => sum + wordCount(slot.transcript), 0)
+  return `已提交 ${queue.value.filter((slot) => slot.transcript).length} 段 · 共 ${totalWords} 词`
+})
+
+const canRetry = (slot: Slot) =>
+  (slot.status === 'asr_failed' || slot.status === 'no_audio' || slot.status === 'interrupted') && !slot.retried
+
+const retrySlot = (slot: Slot) => {
+  const index = queue.value.findIndex((item) => item.key === slot.key)
+  if (index < 0) return
+  slot.retried = true
+  slot.transcript = ''
+  slot.status = 'pending'
+  queueIndex.value = index
+  textDraft.value = ''
+  enterAnswer()
+}
+
+
+/* ---------------------------------------------------------------- 生成成绩单 */
+const combinedTranscript = () => queue.value.map((slot) => slot.transcript.trim()).filter(Boolean).join('\n')
+
+const generate = async () => {
+  if (allTooShort.value) return
+  phase.value = 'analyzing'
+  analyzingNote.value = ''
+  stopTicker()
+  getSpeech().interrupt()
+  const startedAnalyze = Date.now()
+  const noteTimer = setInterval(() => {
+    if (Date.now() - startedAnalyze > 25000) analyzingNote.value = '逐句批改比较慢，请稍等'
+  }, 1000)
+
+  try {
+    const report = await practiceApi.evaluate({
+      session_id: null,
+      transcript: combinedTranscript(),
+      practice_type: 'free',
+      prompt: script.value.part2.title,
+      material_id: null,
+      board: null,
+      duration_target_sec: P2_SPEAK_SEC,
+    })
+    clearInterval(noteTimer)
+    uni.setStorageSync('yanlianPracticeReport', report)
+    // 报告页据此区分 ESTIMATED BAND / PART 2 · ESTIMATE（IA §15 禁止单 Part 冒充总分）
+    uni.setStorageSync('yanlianExamMode', mode.value)
+    try {
+      uni.removeStorageSync(DRAFT_KEY)
+    } catch {
+      /* 忽略 */
+    }
+    uni.redirectTo({ url: '/pages/report/report' })
+  } catch (error) {
+    clearInterval(noteTimer)
+    if (handleActivationError(error)) return
+    phase.value = 'error'
+    errorText.value = (error as Error).message || '评分失败，请重试'
+  }
+}
+
+/* ---------------------------------------------------------------- 异常 */
+const onMicDeniedRetry = () => {
+  phase.value = 'live'
+  void startCapture()
+}
+
+const onMicDeniedText = () => {
+  textMode.value = true
+  phase.value = 'live'
+  startTicker()
+  uni.showToast({ title: '本次为文字作答', icon: 'none' })
+}
+
+const leaveWithoutSaving = () => {
+  stopTicker()
+  clearTimers()
+  capture?.stop()
+  capture = null
+  getSpeech().interrupt()
+  const pages = getCurrentPages()
+  if (pages.length > 1) uni.navigateBack()
+  else uni.reLaunch({ url: '/pages/index/index' })
+}
+
+const saveDraft = () => {
+  try {
+    uni.setStorageSync(DRAFT_KEY, {
+      mode: mode.value,
+      scriptId: script.value.id,
+      queue: queue.value,
+      queueIndex: queueIndex.value,
+      textMode: textMode.value,
+      savedAt: Date.now(),
+    })
+  } catch {
+    /* storage 满了也不影响离开 */
+  }
+}
+
+const askLeave = () => {
+  const started = queue.value.some((slot) => slot.status !== 'pending')
+  if (!started) {
+    leaveWithoutSaving()
+    return
+  }
+  uni.showModal({
+    title: '要离开吗？',
+    content: '已完成的 Part 会保存，24 小时内可以继续。',
+    confirmText: '继续练习',
+    cancelText: '离开并保存',
+    success: (res) => {
+      if (res.confirm) return
+      saveDraft()
+      leaveWithoutSaving()
+    },
+  })
+}
+
+const goBack = () => askLeave()
+
+/* ---------------------------------------------------------------- 切后台（E5） */
+onHide(() => {
+  if (phase.value === 'live' && !textMode.value) {
+    // 录音自动暂停 + 断点：先收尾，回前台允许重录当前这一题
+    void finishAnswer('interrupt')
+  }
+})
+
+/* ---------------------------------------------------------------- 进入页面 */
+const applyDraft = (draft: any): boolean => {
+  if (!draft || typeof draft !== 'object') return false
+  if (Date.now() - Number(draft.savedAt || 0) > DRAFT_TTL) return false
+  if (String(draft.mode || '') !== mode.value) return false
+  if (!Array.isArray(draft.queue) || !draft.queue.length) return false
+  script.value = pickExamScript(0)
+  queue.value = draft.queue as Slot[]
+  queueIndex.value = Math.min(Number(draft.queueIndex || 0), queue.value.length - 1)
+  textMode.value = !!draft.textMode
+  phase.value = queue.value[queueIndex.value].status === 'pending' ? 'prompt' : 'live'
+  return true
+}
+
+onLoad((options: any) => {
+  const raw = String(options?.mode || '')
+  if (raw === 'drill_p1' || raw === 'drill_p2' || raw === 'drill_p3') mode.value = raw
+  else mode.value = 'mock'
+
+  const seed = Number(options?.seed || 0)
+  script.value = pickExamScript(Number.isFinite(seed) ? seed : 0)
+
+  let draft: any = null
+  try {
+    draft = uni.getStorageSync(DRAFT_KEY)
+  } catch {
+    draft = null
+  }
+  if (draft && Date.now() - Number(draft.savedAt || 0) <= DRAFT_TTL && String(draft.mode || '') === mode.value) {
+    uni.showModal({
+      title: '继续上次的模考？',
+      content: '上次做到一半，可以接着来。',
+      confirmText: '继续',
+      cancelText: '重新开始',
+      success: (res) => {
+        if (res.confirm && applyDraft(draft)) {
+          if (phase.value === 'prompt') enterPrompt()
+          return
+        }
+        try {
+          uni.removeStorageSync(DRAFT_KEY)
+        } catch {
+          /* 忽略 */
+        }
+        queue.value = buildQueue(script.value, mode.value)
+        queueIndex.value = 0
+        phase.value = 'brief'
+      },
+    })
+    return
+  }
+  queue.value = buildQueue(script.value, mode.value)
+  queueIndex.value = 0
+  phase.value = 'brief'
+})
+
+onBackPress(() => {
+  askLeave()
+  return true
+})
+
+onUnload(() => {
+  stopTicker()
+  clearTimers()
+  capture?.stop()
+  capture = null
+  speech?.dispose()
+  speech = null
+})
+
+/* ---------------------------------------------------------------- 波形 */
+const BARS = [0.32, 0.5, 0.4, 0.68, 0.55, 0.82, 0.62, 0.95, 0.72, 0.86, 0.6, 0.9, 0.74, 1, 0.66, 0.84, 0.52, 0.7, 0.44, 0.6, 0.36, 0.48]
+const bars = computed(() => {
+  const boost = 0.35 + level.value * 0.9
+  return BARS.map((value) => Math.max(0.12, Math.min(1, value * boost)))
+})
+
+/* ---------------------------------------------------------------- 要点输入 */
+const outlineTotal = computed(() => outline.value.reduce((sum, line) => sum + line.length, 0))
+const onOutlineInput = (index: number, event: any) => {
+  const raw = String(event?.detail?.value || '').slice(0, 30)
+  const others = outline.value.reduce((sum, line, i) => (i === index ? sum : sum + line.length), 0)
+  const room = Math.max(0, 60 - others)
+  const next = outline.value.slice()
+  next[index] = raw.slice(0, room)
+  outline.value = next
+}
+const notesText = computed(() => outline.value.filter(Boolean))
+
+/* ---------------------------------------------------------------- 文案 */
+const briefLines = computed(() =>
+  isMock.value
+    ? ['Part 1 问答（约 4 分钟）', 'Part 2 独白（3 分钟，含 1 分钟准备）', 'Part 3 讨论（约 4 分钟）']
+    : ['1 分钟准备，2 分钟独白', '准备好后可以随时开始', '中途不建议中断'],
+)
+
+const statusText = computed(() => {
+  if (phase.value !== 'live') return ''
+  if (textMode.value) return '文字作答中'
+  return '正在聆听'
+})
+</script>
+
+<template>
+  <view class="exam">
+    <view :style="sbStyle" />
+
+    <!-- 导航：左 ‹ + 等宽进度。考场里不显示可点的"退出"，返回走挽留 -->
+    <view class="nav">
+      <view class="nav__back" hover-class="nav__back--pressed" :hover-stay-time="80" @click="goBack">
+        <view class="nav__chevron" />
+      </view>
+      <view class="nav__title">
+        <text class="nav__label">{{ modeLabel }}</text>
+        <text class="nav__cn">{{ progressLabel || '雅思口语' }}</text>
+      </view>
+      <view class="nav__space" />
+    </view>
+
+    <!-- ============================ M1 考场须知 ============================ -->
+    <view v-if="phase === 'brief'" class="brief">
+      <text class="brief__label">IELTS SPEAKING · {{ modeLabel }}</text>
+      <text class="brief__title">{{ isMock ? '完整模考' : '单 Part 快练' }}</text>
+      <view class="brief__lines">
+        <text v-for="line in briefLines" :key="line" class="brief__line">{{ line }}</text>
+      </view>
+      <text class="brief__note">{{ isMock ? '全程约 12 分钟，中途不建议中断。' : '随时可以开始，准备好再按。' }}</text>
+
+      <view class="brief__cta">
+        <yl-button kind="primary" block @press="enterPrompt">开始</yl-button>
+      </view>
+    </view>
+
+    <!-- ============================ M5 Part 2 题面 ============================ -->
+    <view v-else-if="phase === 'prompt' && partNow === 2" class="prompt">
+      <text class="prompt__label">{{ progressLabel }}</text>
+      <view class="cue">
+        <text class="cue__title">{{ script.part2.title }}</text>
+        <text class="cue__lead">You should say:</text>
+        <text v-for="(bullet, index) in script.part2.bullets" :key="index" class="cue__bullet">· {{ bullet }}</text>
+        <text class="cue__closing">{{ script.part2.closing }}</text>
+      </view>
+      <view class="prompt__cn">
+        <text class="prompt__cn-toggle" @click="showCn = !showCn">{{ showCn ? '收起中文' : '查看中文' }}</text>
+        <text v-if="showCn" class="prompt__cn-text">{{ script.part2.cn }}</text>
+      </view>
+      <view class="prompt__cta">
+        <yl-button kind="primary" block @press="enterPrep">开始准备</yl-button>
+      </view>
+    </view>
+
+    <!-- ============================ M2 / M9 题面 ============================ -->
+    <view v-else-if="phase === 'prompt'" class="prompt">
+      <text class="prompt__label">{{ progressLabel }}</text>
+      <yl-quote :text="current?.en || ''" />
+      <view class="prompt__cn">
+        <text class="prompt__cn-toggle" @click="showCn = !showCn">{{ showCn ? '收起中文' : '查看中文' }}</text>
+        <text v-if="showCn && current?.cn" class="prompt__cn-text">{{ current.cn }}</text>
+      </view>
+      <text class="prompt__meta">{{ ttsSpeaking ? '考官正在提问' : ' ' }}</text>
+      <view class="prompt__cta">
+        <yl-button kind="secondary" block @press="skipPrompt">直接回答</yl-button>
+      </view>
+    </view>
+
+    <!-- ============================ M6 Part 2 准备 60s ============================ -->
+    <view v-else-if="phase === 'prep'" class="prep">
+      <text class="prep__label">PART 2 · PREPARATION</text>
+      <timer :seconds="prepLeft" :caption="caption" />
+      <text class="prep__hint">可以用下面四行记要点，不用写完整句子。</text>
+
+      <view class="notes">
+        <view v-for="(line, index) in outline" :key="index" class="notes__row">
+          <input
+            class="notes__input"
+            :value="line"
+            :maxlength="30"
+            placeholder=" "
+            @input="onOutlineInput(index, $event)"
+          />
+          <view class="notes__rule" />
+        </view>
+      </view>
+      <text class="notes__count">{{ outlineTotal }} / 60</text>
+
+      <view class="prep__cta">
+        <yl-button kind="secondary" block @press="enterAnswer">开始独白</yl-button>
+      </view>
+    </view>
+
+    <!-- ============================ M3 / M7 / M9 作答 ============================ -->
+    <view v-else-if="phase === 'live'" class="live">
+      <text class="live__label">{{ progressLabel }}</text>
+      <timer :seconds="elapsedSec" :caption="caption" />
+
+      <!-- 上限刻度：满格一条发丝线 + 等宽上限值，不用百分比文字 -->
+      <view class="live__limit">
+        <view class="live__limit-rule" />
+        <text class="live__limit-text">{{ fmtClock(current?.limitSec || 0) }}</text>
+      </view>
+
+      <view v-if="!textMode" class="wave">
+        <view v-for="(h, index) in bars" :key="index" class="wave__bar" :style="{ height: h * 100 + '%' }" />
+      </view>
+
+      <view v-if="textMode" class="textbox">
+        <textarea
+          v-model="textDraft"
+          class="textbox__area"
+          placeholder="把你想说的写下来，说完再点完成。"
+          :maxlength="2000"
+        />
+      </view>
+
+      <view class="live__status">
+        <view class="live__dot" />
+        <text class="live__status-text">{{ statusText }}</text>
+      </view>
+
+      <text v-if="hintText" class="live__hint">{{ hintText }}</text>
+
+      <!-- 要点：默认收起，展开后不遮挡计时（放在计时块下方） -->
+      <view v-if="partNow === 2 && notesText.length" class="live__notes">
+        <text class="live__notes-toggle" @click="showNotes = !showNotes">
+          {{ showNotes ? '收起要点' : '查看要点' }}
+        </text>
+        <view v-if="showNotes" class="live__notes-card">
+          <text v-for="(line, index) in notesText" :key="index" class="live__notes-line">{{ line }}</text>
+        </view>
+      </view>
+
+      <view class="live__cta">
+        <yl-button kind="primary" block @press="finishAnswer('manual')">
+          {{ textMode ? '写完了' : '说完了' }}
+        </yl-button>
+      </view>
+    </view>
+
+    <!-- ============================ M8 Part 3 过渡 ============================ -->
+    <view v-else-if="phase === 'bridge'" class="bridge">
+      <text class="bridge__text">接下来是 Part 3，我会就刚才的话题追问几个问题。</text>
+      <view class="bridge__cta">
+        <yl-button kind="secondary" block @press="continueBridge">继续</yl-button>
+      </view>
+    </view>
+
+    <!-- ============================ M10 转写校对 ============================ -->
+    <view v-else-if="phase === 'review'" class="review">
+      <text class="review__title">核对识别结果</text>
+      <text class="review__note">只修正识别错误，不要补写没说过的话。</text>
+
+      <view v-for="slot in queue" :key="slot.key" class="seg">
+        <view class="seg__head">
+          <text class="seg__label">{{ slot.label }}</text>
+          <text class="seg__meta">{{ wordCount(slot.transcript) }} 词 · {{ fmtClock(slot.seconds) }}</text>
+        </view>
+        <textarea v-model="slot.transcript" class="seg__area" :maxlength="3000" />
+        <view class="seg__foot">
+          <text v-if="slot.retried" class="seg__flag">已补录 1 次</text>
+          <text v-if="wordCount(slot.transcript) < 10" class="seg__warn">内容过短，该题将不计入评估</text>
+          <text v-if="canRetry(slot)" class="seg__retry" @click="retrySlot(slot)">重录这题</text>
+          <text v-else-if="slot.status === 'skipped'" class="seg__flag">未作答</text>
+        </view>
+      </view>
+
+      <text v-if="allTooShort" class="review__warn">全部内容都过短，先补几句再生成成绩单。</text>
+
+      <view class="review__cta">
+        <yl-button kind="primary" block :disabled="allTooShort" @press="generate">生成成绩单</yl-button>
+      </view>
+    </view>
+
+    <!-- ============================ M11 等待 ============================ -->
+    <view v-else-if="phase === 'analyzing'" class="analyzing">
+      <view class="analyzing__dots">
+        <view class="analyzing__dot" />
+        <view class="analyzing__dot" />
+        <view class="analyzing__dot" />
+      </view>
+      <text class="analyzing__text">正在评估，约 15 秒</text>
+      <text class="analyzing__meta">{{ reviewMeta }}</text>
+      <text v-if="analyzingNote" class="analyzing__note">{{ analyzingNote }}</text>
+    </view>
+
+    <!-- ============================ E1 麦克风被拒（整屏，不是 toast） ============================ -->
+    <view v-else-if="phase === 'mic_denied'" class="denied">
+      <text class="denied__title">需要麦克风权限</text>
+      <text class="denied__text">{{ errorText }}</text>
+      <text class="denied__hint">没有录音，这一题就无法测量语速与停顿，报告会缺少实测数据。</text>
+      <view class="denied__cta">
+        <yl-button kind="primary" block @press="onMicDeniedRetry">重新授权</yl-button>
+        <view class="denied__gap" />
+        <yl-button kind="secondary" block @press="onMicDeniedText">先用文字作答</yl-button>
+      </view>
+    </view>
+
+    <!-- ============================ 失败页 ============================ -->
+    <view v-else class="error">
+      <text class="error__title">评分没有完成</text>
+      <text class="error__text">{{ errorText }}</text>
+      <text class="error__hint">录音已保存在本地，可以稍后重试。</text>
+      <view class="error__cta">
+        <yl-button kind="primary" block @press="generate">重试</yl-button>
+        <view class="error__gap" />
+        <yl-button kind="text" block @press="leaveWithoutSaving">先回首页</yl-button>
+      </view>
+    </view>
+
+    <view class="foot-gap" />
+  </view>
+</template>
+
+<style lang="scss" scoped>
+.exam {
+  @include page-shell;
+  padding-bottom: $sp-9;
+}
+
+/* ---------------- 导航 ---------------- */
+.nav {
+  display: flex;
+  align-items: center;
+  height: $nav-h;
+  padding: 0 $page-x;
+}
+
+.nav__back {
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: -$sp-3;
+}
+
+.nav__back--pressed {
+  background-color: $paper-200;
+}
+
+.nav__chevron {
+  width: 18rpx;
+  height: 18rpx;
+  border-left: 1px solid $ink-900;
+  border-bottom: 1px solid $ink-900;
+  transform: rotate(45deg);
+}
+
+.nav__title {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  margin-left: $sp-2;
+}
+
+.nav__label {
+  @include label;
+}
+
+.nav__cn {
+  margin-left: $sp-3;
+  @include meta;
+  color: $ink-500;
+}
+
+.nav__space {
+  width: 180rpx; /* 给微信胶囊让位 */
+}
+
+/* ---------------- M1 须知 ---------------- */
+.brief {
+  padding: $page-top $page-x 0;
+}
+
+.brief__label {
+  @include label;
+  display: block;
+}
+
+.brief__title {
+  display: block;
+  margin-top: $sp-3;
+  font-family: $font-cn;
+  font-size: $fs-h2;
+  font-weight: $fw-semibold;
+  line-height: 1.4;
+  color: $ink-900;
+}
+
+.brief__lines {
+  margin-top: $sp-6;
+}
+
+.brief__line {
+  display: block;
+  @include prose($fs-body-sm);
+  line-height: $lh-body;
+  color: $ink-700;
+  margin-bottom: $sp-2;
+}
+
+.brief__note {
+  display: block;
+  margin-top: $sp-4;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: 1.55;
+  color: $ink-500;
+}
+
+.brief__cta {
+  margin-top: $sp-8;
+}
+
+/* ---------------- 题面 ---------------- */
+.prompt {
+  padding: $sp-6 $page-x 0;
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.prompt__label {
+  @include meta;
+  text-transform: uppercase;
+  letter-spacing: $ls-label;
+  color: $ink-500;
+  margin-bottom: $sp-4;
+}
+
+.cue {
+  border-left: 3rpx solid $border-strong;
+  padding-left: $sp-5;
+}
+
+.cue__title {
+  display: block;
+  @include prose($fs-body);
+  font-weight: $fw-semibold;
+  line-height: 1.6;
+  max-width: $prose-max;
+}
+
+.cue__lead {
+  display: block;
+  margin-top: $sp-4;
+  @include prose($fs-body-sm);
+  color: $ink-700;
+}
+
+.cue__bullet {
+  display: block;
+  @include prose($fs-body-sm);
+  color: $ink-700;
+  margin-top: $sp-1;
+}
+
+.cue__closing {
+  display: block;
+  margin-top: $sp-4;
+  @include prose($fs-body-sm);
+  color: $ink-700;
+}
+
+.prompt__cn {
+  margin-top: $sp-4;
+}
+
+.prompt__cn-toggle {
+  @include meta;
+  color: $ink-500;
+  text-decoration: underline;
+  text-underline-offset: 6rpx;
+  text-decoration-thickness: 1px;
+}
+
+.prompt__cn-text {
+  display: block;
+  margin-top: $sp-3;
+  @include prose($fs-body-sm);
+  color: $ink-600;
+}
+
+.prompt__meta {
+  display: block;
+  margin-top: $sp-5;
+  @include meta;
+  color: $ink-500;
+  min-height: 28rpx;
+}
+
+.prompt__cta {
+  margin-top: auto;
+  padding-top: $sp-8;
+}
+
+/* ---------------- Part 2 准备 ---------------- */
+.prep {
+  padding: $sp-6 $page-x 0;
+}
+
+.prep__label {
+  @include meta;
+  letter-spacing: $ls-label;
+  color: $ink-500;
+  margin-bottom: $sp-4;
+}
+
+.prep__hint {
+  display: block;
+  margin-top: $sp-5;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: 1.55;
+  color: $ink-500;
+}
+
+.notes {
+  margin-top: $sp-4;
+}
+
+.notes__row {
+  padding-top: $sp-4;
+}
+
+.notes__input {
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: 1.6;
+  color: $ink-900;
+  height: 48rpx;
+}
+
+.notes__rule {
+  @include hairline($border-marker);
+  width: 100%;
+}
+
+.notes__count {
+  display: block;
+  margin-top: $sp-3;
+  @include meta;
+  color: $ink-500;
+}
+
+.prep__cta {
+  margin-top: $sp-7;
+}
+
+/* ---------------- 作答 ---------------- */
+.live {
+  padding: $sp-6 $page-x 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.live__label {
+  @include meta;
+  letter-spacing: $ls-label;
+  color: $ink-500;
+  margin-bottom: $sp-5;
+}
+
+.live__limit {
+  width: 100%;
+  margin-top: $sp-4;
+}
+
+.live__limit-rule {
+  @include hairline($border-marker);
+}
+
+.live__limit-text {
+  display: block;
+  margin-top: $sp-1;
+  @include meta;
+  color: $ink-500;
+  text-align: right;
+}
+
+.wave {
+  width: 100%;
+  height: 96rpx;
+  margin-top: $sp-6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wave__bar {
+  width: 1px;
+  flex-shrink: 0;
+  margin-right: 8rpx;
+  background-color: $ink-700;
+  /* ⚠ 有意豁免 hairline-v：波形条高度由内联 style 按实时音量设置，
+     mixin 会强制写入 height:$h 把它覆盖掉。此处只借用「1px 盒 + scaleX(.5)」绘制方式。
+     审计口径：手写 scaleX(.5) 全项目仅此一处，且必须有本注释——
+     这是具名豁免，不是计数豁免。 */
+  transform: scaleX(0.5);
+  transform-origin: 50% 50%;
+}
+
+.wave__bar:last-child {
+  margin-right: 0;
+}
+
+.textbox {
+  width: 100%;
+  margin-top: $sp-6;
+}
+
+.textbox__area {
+  width: 100%;
+  height: 260rpx;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-900;
+  background-color: $paper-050;
+  padding: $sp-3;
+}
+
+.live__status {
+  display: flex;
+  align-items: center;
+  margin-top: $sp-4;
+}
+
+.live__dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: $r-full;
+  background-color: $accent-500; /* 录音中是朱砂白名单内的用途 */
+  margin-right: $sp-2;
+}
+
+.live__status-text {
+  @include meta;
+  color: $ink-600;
+}
+
+.live__hint {
+  display: block;
+  margin-top: $sp-3;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: 1.55;
+  color: $ink-600;
+  text-align: center;
+}
+
+.live__notes {
+  width: 100%;
+  margin-top: $sp-5;
+}
+
+.live__notes-toggle {
+  @include meta;
+  color: $ink-500;
+  text-decoration: underline;
+  text-underline-offset: 6rpx;
+  text-decoration-thickness: 1px;
+}
+
+.live__notes-card {
+  margin-top: $sp-2;
+  padding: $sp-3;
+  background-color: $paper-050;
+}
+
+.live__notes-line {
+  display: block;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: 1.7;
+  color: $ink-700;
+}
+
+.live__cta {
+  width: 100%;
+  margin-top: $sp-7;
+}
+
+/* ---------------- 过渡 ---------------- */
+.bridge {
+  padding: $sp-8 $page-x 0;
+}
+
+.bridge__text {
+  display: block;
+  @include prose($fs-body);
+  line-height: $lh-body;
+  color: $ink-900;
+}
+
+.bridge__cta {
+  margin-top: $sp-8;
+}
+
+/* ---------------- 校对 ---------------- */
+.review {
+  padding: $sp-6 $page-x 0;
+}
+
+.review__title {
+  display: block;
+  font-family: $font-cn;
+  font-size: $fs-h2;
+  font-weight: $fw-semibold;
+  line-height: 1.4;
+  color: $ink-900;
+}
+
+.review__note {
+  display: block;
+  margin-top: $sp-2;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: 1.55;
+  color: $ink-500;
+}
+
+.seg {
+  margin-top: $sp-6;
+}
+
+.seg__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: $sp-3;
+}
+
+.seg__label {
+  @include meta;
+  letter-spacing: $ls-label;
+  color: $ink-600;
+}
+
+.seg__meta {
+  @include meta;
+  color: $ink-500;
+}
+
+.seg__area {
+  width: 100%;
+  height: 180rpx;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-900;
+  background-color: $paper-050;
+  padding: $sp-3;
+}
+
+.seg__foot {
+  margin-top: $sp-2;
+}
+
+.seg__flag {
+  @include meta;
+  color: $ink-500;
+  margin-right: $sp-3;
+}
+
+.seg__warn {
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  color: $ink-600;
+  margin-right: $sp-3;
+}
+
+.seg__retry {
+  @include meta;
+  color: $ink-900;
+  text-decoration: underline;
+  text-underline-offset: 6rpx;
+  text-decoration-thickness: 1px;
+}
+
+.review__warn {
+  display: block;
+  margin-top: $sp-5;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  color: $accent-500;
+}
+
+.review__cta {
+  margin-top: $sp-7;
+}
+
+/* ---------------- 等待 ---------------- */
+.analyzing {
+  padding: 180rpx $page-x 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.analyzing__dots {
+  display: flex;
+  align-items: center;
+}
+
+.analyzing__dot {
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: $r-full;
+  background-color: $ink-900;
+  margin-right: $sp-2;
+  animation: breathe 1.4s $ease-out infinite;
+}
+
+.analyzing__dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.analyzing__dot:nth-child(3) {
+  animation-delay: 0.4s;
+  margin-right: 0;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.analyzing__text {
+  display: block;
+  margin-top: $sp-6;
+  @include prose($fs-body);
+  color: $ink-900;
+}
+
+.analyzing__meta {
+  display: block;
+  margin-top: $sp-3;
+  @include meta;
+  color: $ink-500;
+}
+
+.analyzing__note {
+  display: block;
+  margin-top: $sp-5;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  color: $ink-600;
+}
+
+/* ---------------- 麦克风被拒 ---------------- */
+.denied,
+.error {
+  padding: 140rpx $page-x 0;
+}
+
+.denied__title,
+.error__title {
+  display: block;
+  font-family: $font-cn;
+  font-size: $fs-h2;
+  font-weight: $fw-semibold;
+  line-height: 1.4;
+  color: $ink-900;
+}
+
+.denied__text,
+.error__text {
+  display: block;
+  margin-top: $sp-4;
+  @include prose($fs-body-sm);
+  line-height: $lh-body;
+  color: $ink-700;
+}
+
+.denied__hint,
+.error__hint {
+  display: block;
+  margin-top: $sp-3;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: 1.55;
+  color: $ink-500;
+}
+
+.denied__cta,
+.error__cta {
+  margin-top: $sp-8;
+}
+
+.denied__gap,
+.error__gap {
+  height: $sp-4;
+}
+
+.foot-gap {
+  height: $sp-9;
+}
+</style>

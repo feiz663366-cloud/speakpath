@@ -8,6 +8,15 @@
       }
     },
     {
+      "path": "pages/exam/exam",
+      "style": {
+        "navigationBarTitleText": "雅思口语",
+        "navigationStyle": "custom",
+        "navigationBarBackgroundColor": "#F5F3EE",
+        "disableScroll": false
+      }
+    },
+    {
       "path": "pages/practice-train/practice-train",
       "style": {
         "navigationBarTitleText": "练习中",
