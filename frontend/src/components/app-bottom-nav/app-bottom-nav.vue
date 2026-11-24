@@ -35,8 +35,8 @@ const go = (key: 'train' | 'growth' | 'mine') => {
   display: flex;
   height: calc(112rpx + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
-  background: rgba(255, 255, 255, 0.96);
-  border-top: 1px solid rgba(220, 216, 206, 0.8);
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1px solid #D9E4EA;
   box-sizing: border-box;
 }
 
@@ -49,7 +49,7 @@ const go = (key: 'train' | 'growth' | 'mine') => {
   color: $ink-500;
 }
 
-.nav__item--active { color: $accent-500; }
+.nav__item--active { color: #F28B62; }
 
 .nav__icon {
   height: 42rpx;

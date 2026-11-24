@@ -413,16 +413,16 @@ onShow(() => load())
 </style>
 
 <style lang="scss" scoped>
-/* 深海蓝墨 + 薄荷绿 + 珊瑚橙：训练页视觉方向 */
-.cover { background: #111827; color: #F3F7F2; padding-bottom: calc(300rpx + env(safe-area-inset-bottom)); }
+/* 晴页：蓝灰底 + 橙色动作点 + 编辑式分栏 */
+.cover { background: #EAF2F7; color: #243447; padding-bottom: calc(300rpx + env(safe-area-inset-bottom)); }
 .cover__inner { padding-top: 72rpx; }
-.top__label, .today__label { color: #D7F36B; }
-.top__meta, .top__link, .lede, .today__reason, .foot { color: #91A0B4; }
-.h1, .today__title, .row__title { color: #F3F7F2; }
-.rows__rule, .row__rule { background: #2B3850; }
-.row__value { color: #91A0B4; }
-.row--pressed { background: #1B2638; }
-.row__chevron { border-color: #91A0B4; }
-.bar { bottom: calc(112rpx + env(safe-area-inset-bottom)); padding: 22rpx 40rpx; background: #111827; }
-.bar__cap { color: #91A0B4; }
+.top__label, .today__label { color: #F28B62; }
+.top__meta, .top__link, .lede, .today__reason, .foot { color: #6E8293; }
+.h1, .today__title, .row__title { color: #243447; }
+.rows__rule, .row__rule { background: #D9E4EA; }
+.row__value { color: #6E8293; }
+.row--pressed { background: #DCE9F0; }
+.row__chevron { border-color: #6E8293; }
+.bar { bottom: calc(112rpx + env(safe-area-inset-bottom)); padding: 22rpx 40rpx; background: #EAF2F7; }
+.bar__cap { color: #6E8293; }
 </style>
