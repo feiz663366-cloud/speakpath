@@ -14,39 +14,44 @@
    ============================================================ */
 
 /* ---------- 0. 覆盖 uni-app 内置变量 ---------- */
-$uni-color-primary: #1A1815;
-$uni-text-color: #1A1815;
-$uni-text-color-grey: #6E695F;
-$uni-text-color-placeholder: #9C978B;
-$uni-text-color-disable: #9C978B;
-$uni-bg-color: #F5F3EE;
-$uni-bg-color-grey: #EBE8E1;
-$uni-border-color: #DCD8CE;
-$uni-color-error: #9E2B25;
-$uni-color-warning: #9E2B25;
-$uni-color-success: #1A1815; /* 语义：好 = 更黑，不用绿 */
+$uni-color-primary: #243447;
+$uni-text-color: #243447;
+$uni-text-color-grey: #6E8293;
+$uni-text-color-placeholder: #93A5B4;
+$uni-text-color-disable: #93A5B4;
+$uni-bg-color: #EAF2F7;
+$uni-bg-color-grey: #DCE9F0;
+$uni-border-color: #C7D8E2;
+$uni-color-error: #F28B62;
+$uni-color-warning: #F28B62;
+$uni-color-success: #243447; /* 语义：好 = 更深，不用绿 */
 
-/* ---------- 1. 中性色 · 暖灰（hue 40°, sat 8%） ---------- */
-$paper-000: #FFFFFF;
-$paper-050: #FBFAF7;
-$paper-100: #F5F3EE;
-$paper-200: #EBE8E1;
-$paper-300: #DCD8CE;
-$paper-400: #C4BFB3;
+/* ---------- 1. 中性色 · 冷蓝（晴页） ---------- */
+$paper-000: #FFFFFF; /* 卡片面 */
+$paper-050: #F7FBFD; /* 抬升面 / 次级卡片 */
+$paper-100: #EAF2F7; /* 页面底 */
+$paper-200: #DCE9F0; /* 凹槽 / 轨道 / 未选中 */
+$paper-300: #C7D8E2; /* 描边 */
+$paper-400: #AFC4D2; /* 静默标记 */
 
-$ink-500: #9C978B;
-$ink-600: #6E695F;
-$ink-700: #4A463F;
-$ink-800: #2E2B26;
-$ink-900: #1A1815;
-$ink-000: #000000;
+$ink-500: #7E93A4;
+$ink-600: #6E8293;
+$ink-700: #4A6275;
+$ink-800: #2F4257;
+$ink-900: #243447;
+$ink-000: #121C27;
 
-/* ---------- 2. 强调色 · 朱砂（唯一） ---------- */
-$accent-100: #F6E5E1;
-$accent-300: #C97A70;
-$accent-500: #9E2B25;
-$accent-600: #7E201C;
-$accent-700: #611713;
+/* ---------- 2. 强调色 · 珊瑚（唯一动作色） ---------- */
+$accent-100: #FDECE4;
+$accent-300: #F5AC8C;
+$accent-500: #F28B62;
+$accent-600: #DE7340;
+$accent-700: #B9552A;
+
+/* 沙黄：只用于「今天/重点」的色块底与强调阴影，不做大面积 */
+$sun-100: #FCF3DD;
+$sun-300: #F4D58D;
+$sun-500: #E8BE5E;
 
 /* ---------- 3. 语义别名（组件里只用这一层） ---------- */
 $bg-page: $paper-100;
@@ -73,7 +78,7 @@ $status-live: $accent-500;
 $status-done: $ink-900;
 $status-idle: $paper-400;
 
-$mask: rgba(26, 24, 21, 0.32);
+$mask: rgba(36, 52, 71, 0.32);
 
 /* ---------- 4. 字体（三栈，零字体文件） ---------- */
 $font-cn: -apple-system, BlinkMacSystemFont, "PingFang SC",
@@ -144,12 +149,12 @@ $record-size: 160rpx;
 $nav-h: 88rpx;
 $prose-max: 620rpx; /* 栏宽 ≈ 30 汉字/行 */
 
-/* ---------- 10. 圆角（禁 22–30rpx 大圆角） ---------- */
-$r-0: 0;
-$r-1: 4rpx;
-$r-2: 8rpx;
-$r-3: 16rpx;
-$r-full: 999rpx;
+/* ---------- 10. 圆角（卡片默认圆角，晴页观感） ---------- */
+$r-0: 24rpx; /* 卡片 / 分区 / 内容块 ★ 默认 */
+$r-1: 8rpx; /* 小标签、状态徽标 */
+$r-2: 12rpx; /* 按钮、输入框 */
+$r-3: 32rpx; /* 底部抽屉顶角、对话框 */
+$r-full: 999rpx; /* 胶囊标签、圆形按钮 */
 
 /* ---------- 11. 描边宽度 ----------
    两套语义，别混：
@@ -162,11 +167,13 @@ $hairline: 1px;
 $rule-thick: 2rpx;
 $border-default: $hairline solid $border-hairline;
 
-/* ---------- 12. 阴影（默认禁用，仅抽屉/对话框两处例外） ---------- */
-$shadow-none: none;
-$shadow-sheet: 0 -1rpx 0 rgba(26, 24, 21, 0.10),
-  0 -24rpx 64rpx -32rpx rgba(26, 24, 21, 0.18);
-$shadow-dialog: 0 24rpx 80rpx -24rpx rgba(26, 24, 21, 0.20);
+/* ---------- 12. 阴影（晴页观感：柔和投影，不用硬边） ---------- */
+$shadow-card: 0 6rpx 20rpx rgba(36, 52, 71, 0.08);
+$shadow-card-lg: 0 12rpx 32rpx rgba(36, 52, 71, 0.10);
+$shadow-bar: 0 -4rpx 20rpx rgba(36, 52, 71, 0.06);
+$shadow-sheet: 0 -1rpx 0 rgba(36, 52, 71, 0.10),
+  0 -24rpx 64rpx -32rpx rgba(36, 52, 71, 0.18);
+$shadow-dialog: 0 24rpx 80rpx -24rpx rgba(36, 52, 71, 0.20);
 
 /* ---------- 13. 动效 ---------- */
 $dur-fast: 120ms;

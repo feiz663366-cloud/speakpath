@@ -919,8 +919,14 @@ onUnload(() => {
 }
 
 /* ---------------- 文章页 ---------------- */
+/* 朗读文章块：晴页卡片形态。
+   左右 $page-x 由 padding 改为 margin —— 卡片四周要露出蓝底，而不是让卡片贴边。 */
 .art {
-  padding: $page-top $page-x 0;
+  margin: $page-top $page-x 0;
+  padding: $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
 }
 
 .art__title {
@@ -1144,10 +1150,15 @@ onUnload(() => {
   color: $ink-500;
 }
 
+/* 总分/等级：报告页的视觉锚点，单独一张卡（分值本身仍是 $fs-display + tabular-nums） */
 .score {
   display: flex;
   align-items: baseline;
-  margin-top: $sp-6;
+  margin: $sp-6 0 $sp-5;
+  padding: $sp-5 $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
 }
 
 .score__num {
@@ -1178,8 +1189,20 @@ onUnload(() => {
   margin: $sp-6 0;
 }
 
+/* 卡片化后，块与块之间由「卡片边界 + 24rpx 间距」承担分隔，
+   页面级的发丝线会变成蓝底上一条悬空的横线，故只对 .rp 的直接子节点隐藏。
+   .rev 内部那一条（卡片内部用线分隔）保留。 */
+.rp > .rp__rule {
+  display: none;
+}
+
+/* 维度块：每维一张卡。分数条（.dim__track / .dim__fill）仍是数据条，不圆角、不投影 */
 .dim {
   margin-bottom: $sp-5;
+  padding: $sp-5 $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
 }
 
 .dim__row {
@@ -1232,6 +1255,14 @@ onUnload(() => {
   color: $ink-600;
 }
 
+/* 错读清单：整块一张卡；条与条之间仍靠行距，不加线（卡内已是白底） */
+.errs {
+  padding: $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
+}
+
 .errs__title {
   display: block;
   font-family: $font-cn;
@@ -1264,8 +1295,19 @@ onUnload(() => {
   color: $ink-500;
 }
 
+/* 点评块：与错读清单同为卡片；卡片内部的分隔线保留 */
 .rev {
-  margin-top: $sp-6;
+  margin-top: $sp-5;
+  padding: $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
+}
+
+/* 这一条原本是「点评」与上一节之间的分隔线；卡片化后卡边界已经承担分隔，
+   线留在卡顶会变成贴着内边距的一条悬空横线。 */
+.rev > .rp__rule {
+  display: none;
 }
 
 .rev__title {
@@ -1345,8 +1387,13 @@ onUnload(() => {
 }
 
 /* ---------------- 错误态 ---------------- */
+/* 错误块也成卡：它承载的是「这一步没成功 + 重试」，不是整屏的系统级错误页 */
 .err {
-  padding: 140rpx $page-x 0;
+  margin: 140rpx $page-x 0;
+  padding: $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
 }
 
 .err__title {

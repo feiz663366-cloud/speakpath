@@ -946,8 +946,14 @@ const statusText = computed(() => {
 }
 
 /* ---------------- M1 须知 ---------------- */
+/* 每个 phase 的主面板 = 一张白卡；左右 $page-x 由 padding 改成 margin，
+   让卡片四周留出蓝底，而不是卡片贴到屏幕边。 */
 .brief {
-  padding: $page-top $page-x 0;
+  margin: $page-top $page-x 0;
+  padding: $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
 }
 
 .brief__label {
@@ -991,8 +997,14 @@ const statusText = computed(() => {
 }
 
 /* ---------------- 题面 ---------------- */
+/* 面板卡片化。计时器（timer 组件）与录音按钮的规则不变：
+   计时器仍恒定 400 / ink-900 / 139rpx 高，录音按钮仍是全站唯一的圆形主按钮。 */
 .prompt {
-  padding: $sp-6 $page-x 0;
+  margin: $sp-5 $page-x 0;
+  padding: $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
   min-height: 60vh;
   display: flex;
   flex-direction: column;
@@ -1074,7 +1086,11 @@ const statusText = computed(() => {
 
 /* ---------------- Part 2 准备 ---------------- */
 .prep {
-  padding: $sp-6 $page-x 0;
+  margin: $sp-5 $page-x 0;
+  padding: $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
 }
 
 .prep__label {
@@ -1126,8 +1142,14 @@ const statusText = computed(() => {
 }
 
 /* ---------------- 作答 ---------------- */
+/* 答题区面板。录音中的朱砂圆点（.live__dot）与波形条保持原样：
+   它们已经在白卡上，不需要额外描边或圆角。 */
 .live {
-  padding: $sp-6 $page-x 0;
+  margin: $sp-5 $page-x 0;
+  padding: $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1196,6 +1218,8 @@ const statusText = computed(() => {
   line-height: $lh-body;
   color: $ink-900;
   background-color: $paper-050;
+  /* 输入框圆角走 $r-2（控件半径），不是卡片半径，也不写死 24rpx */
+  border-radius: $r-2;
   padding: $sp-3;
 }
 
@@ -1245,6 +1269,8 @@ const statusText = computed(() => {
   margin-top: $sp-2;
   padding: $sp-3;
   background-color: $paper-050;
+  /* 卡内的次级面（要点小抄），用 $r-1 的小半径与主卡区分层级 */
+  border-radius: $r-1;
 }
 
 .live__notes-line {
@@ -1278,7 +1304,11 @@ const statusText = computed(() => {
 
 /* ---------------- 校对 ---------------- */
 .review {
-  padding: $sp-6 $page-x 0;
+  margin: $sp-5 $page-x 0;
+  padding: $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
 }
 
 .review__title {
@@ -1329,6 +1359,8 @@ const statusText = computed(() => {
   line-height: $lh-body;
   color: $ink-900;
   background-color: $paper-050;
+  /* 输入框圆角走 $r-2（控件半径） */
+  border-radius: $r-2;
   padding: $sp-3;
 }
 
@@ -1371,7 +1403,11 @@ const statusText = computed(() => {
 
 /* ---------------- 等待 ---------------- */
 .analyzing {
-  padding: 180rpx $page-x 0;
+  margin: 180rpx $page-x 0;
+  padding: $sp-7 $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -21,25 +21,25 @@ export default {
    ============================================================ */
 page {
   /* 颜色变量：为未来反色/换肤预留，只覆盖这一层即可 */
-  --c-bg: #F5F3EE;
-  --c-surface: #FBFAF7;
+  --c-bg: #EAF2F7;
+  --c-surface: #F7FBFD;
   --c-raised: #FFFFFF;
-  --c-sunken: #EBE8E1;
+  --c-sunken: #DCE9F0;
 
-  --c-line: #DCD8CE;
-  --c-line-subtle: #EBE8E1;
-  --c-marker: #C4BFB3;
+  --c-line: #C7D8E2;
+  --c-line-subtle: #DCE9F0;
+  --c-marker: #AFC4D2;
 
-  --c-text: #1A1815;
-  --c-text-2: #6E695F;
-  --c-text-3: #9C978B;
-  --c-text-inverse: #FBFAF7;
+  --c-text: #243447;
+  --c-text-2: #6E8293;
+  --c-text-3: #7E93A4;
+  --c-text-inverse: #F7FBFD;
 
-  --c-accent: #9E2B25;
-  --c-accent-pressed: #7E201C;
-  --c-accent-soft: #F6E5E1;
+  --c-accent: #F28B62;
+  --c-accent-pressed: #DE7340;
+  --c-accent-soft: #FDECE4;
 
-  --c-mask: rgba(26, 24, 21, 0.32);
+  --c-mask: rgba(36, 52, 71, 0.32);
   --status-bar-height: 0px;
 
   background-color: $bg-page;

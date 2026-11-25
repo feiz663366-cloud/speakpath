@@ -635,9 +635,17 @@ onUnload(() => {
 }
 
 /* ---------------- 逐句批改 ---------------- */
+/* 每个错处仍是「原文 / 改写 / 原因」三行结构，逐句批改整节已经是白卡（yl-section），
+   所以条与条之间只用行距分隔，不再嵌套第二层卡片。最后一条去掉多余的下留白，
+   否则卡内底部会出现「内边距 + 64rpx」的双份空白。 */
 .corr {
   padding-bottom: $sp-6;
   margin-bottom: $sp-6;
+}
+
+.corr:last-child {
+  padding-bottom: 0;
+  margin-bottom: 0;
 }
 
 .corr__origin {
@@ -697,6 +705,10 @@ onUnload(() => {
 
 .part2__conclusion {
   margin-top: $sp-5;
+  padding: $sp-5 $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
 }
 
 /* ---------------- 实测 key-value ---------------- */
@@ -816,11 +828,16 @@ onUnload(() => {
 }
 
 /* ---------------- 空状态 ---------------- */
+/* 空状态是整页唯一的实体块，收成一张卡，避免蓝底上一段孤零零的文字 */
 .empty {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: $sp-11 0;
+  margin-top: $sp-8;
+  padding: $sp-9 $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
 }
 
 .empty__rule {

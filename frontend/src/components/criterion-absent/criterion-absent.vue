@@ -81,13 +81,18 @@ const open = ref(false)
 
 <style lang="scss" scoped>
 .ca {
-  margin-top: $sp-8;
-  padding-bottom: $sp-8;
+  margin-top: $sp-5;
+  padding: $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
 }
 
+/* 晴页蓝卡片化：这一格与相邻卡片之间由卡边界 + 24rpx 间距分隔，
+   原来作为「节顶上线」的 1rpx 线留在卡内会变成悬空横线，故不再绘制。
+   ⚠ 只隐藏线，不删除节点：.ca__blank 的「空字段虚线」语义与之无关，保持原样。 */
 .ca__rule {
-  @include hairline($border-hairline);
-  margin-bottom: $sp-6;
+  display: none;
 }
 
 .ca__head {

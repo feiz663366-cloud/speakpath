@@ -1,10 +1,14 @@
 <script setup lang="ts">
 /**
- * yl-section · 分节（替代「卡片」的核心结构，附录 C.2）
+ * yl-section · 分节（晴页蓝：白卡形态）
  *
- * 结构：1rpx 分隔线 → 32rpx → 标题行 → 32rpx → 内容
- * 上线与标题之间 32rpx、与上一节之间 56rpx —— 上大下小，印刷排版的默认节奏。
- * 不使用卡片、不使用阴影：纸面上不存在悬浮。
+ * 结构：白卡（$r-0 + $shadow-card-lg + $sp-6 内边距）→ 标题行 → $sp-5 → 内容
+ * 节与节之间靠卡边界 + 24rpx 间距分隔，不再画节顶发丝线。
+ *
+ * 历史：v1「纸面」形态下这里是一道 1rpx 分隔线、无卡片无阴影（纸面上不存在悬浮）。
+ * 「晴页蓝」定案后改为白卡，`.sec__rule` 节点保留但不再绘制，便于回退。
+ * ⚠ 本组件当前唯一消费者是 `pages/report/report.vue`；若将来有页面要「纸面分节」，
+ *   应新增变体而不是把这里的卡片改回去。
  *
  * `source` 承载「标题里的来源词」（如 RHYTHM · 实测）：
  * 只有当**该节内全部读数同源**时才可传，混源必须拆成两节。
@@ -41,27 +45,28 @@ withDefaults(
 
 <style lang="scss" scoped>
 .sec {
-  margin-top: $sp-8; /* 56rpx */
+  margin-top: $sp-5; /* 24rpx：卡与卡之间的蓝底留白 */
+  padding: $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card-lg;
 }
 
 .sec--first {
   margin-top: 0;
 }
 
+/* 卡边界已经承担节间分隔：节顶那道发丝线留在卡内会变成贴着内边距的悬空横线。
+   节点与 hairline mixin 都保留（只是不绘制），需要回退纸面形态时删掉这一行即可。 */
 .sec__rule {
-  @include hairline($border-hairline);
+  display: none;
 }
 
 .sec__head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding-top: $sp-6; /* 线上方 56rpx、线下方 32rpx */
-  margin-bottom: $sp-6;
-}
-
-.sec--first .sec__head {
-  padding-top: 0;
+  margin-bottom: $sp-5;
 }
 
 .sec__title {
