@@ -78,10 +78,336 @@ function backHome() { uni.reLaunch({ url: '/pages/index/index' }) }
     </view>
     <button class="home-button" @click="backHome">返回首页</button>
   </view>
-  <view v-else class="empty"><text class="empty-title">还没有口语报告</text><text class="empty-desc">完成一次英语口语练习后，报告会显示在这里。</text><button @click="backHome">返回首页</button></view>
+  <view v-else class="empty"><text class="empty-title">还没有口语报告</text><text class="empty-desc">完成一次英语口语练习后，报告会显示在这里。</text><button class="home-button" @click="backHome">返回首页</button></view>
 </template>
 
 
-<style scoped>
-.page{padding:26rpx 28rpx 54rpx;color:#1e2b3e}.hero{background:linear-gradient(135deg,#172b4d,#315a86);border-radius:25rpx;padding:30rpx;color:#fff}.eyebrow{font-size:17rpx;letter-spacing:2rpx;color:#c0d0e4}.hero-title{display:block;font-size:33rpx;font-weight:800;margin-top:15rpx}.score-line{display:flex;align-items:baseline;margin-top:16rpx}.score{font-size:76rpx;font-weight:900}.score-unit{font-size:25rpx;color:#cfdaea;margin-left:8rpx}.summary{display:block;font-size:23rpx;color:#e0e8f3;line-height:1.65;margin-top:12rpx}.meta{display:flex;gap:12rpx;margin-top:22rpx}.meta text{font-size:19rpx;color:#d4e0ee;background:rgba(255,255,255,.12);padding:8rpx 13rpx;border-radius:30rpx}.section-title{font-size:28rpx;font-weight:850;margin:30rpx 2rpx 16rpx}.panel{background:#fff;border-radius:19rpx;padding:22rpx;box-shadow:0 6rpx 24rpx rgba(30,45,70,.035)}.dimension{margin-bottom:22rpx}.dimension:last-child{margin-bottom:0}.dimension-head{display:flex;justify-content:space-between;align-items:center}.dimension-name{font-size:24rpx;font-weight:750}.dimension-score{font-size:22rpx;color:#5276aa;font-weight:800}.bar{height:10rpx;background:#edf0f4;border-radius:20rpx;margin:12rpx 0}.bar-fill{height:100%;background:#668bbd;border-radius:20rpx}.dimension-comment{display:block;font-size:21rpx;color:#687487;line-height:1.5}.evidence{display:block;margin-top:7rpx;font-size:19rpx;color:#9aa3b0;line-height:1.5}.list-line{display:flex;gap:13rpx;margin:8rpx 0;font-size:22rpx;line-height:1.55;color:#566276}.bullet{width:32rpx;height:32rpx;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:18rpx;flex:none}.bullet.green{background:#e8f5ed;color:#428262}.bullet.orange{background:#fff2e5;color:#bf8348}.correction-item{padding:5rpx 0 20rpx;margin-bottom:17rpx;border-bottom:1rpx solid #edf0f4}.correction-item:last-child{border:0;margin:0;padding-bottom:0}.caption{display:block;color:#929baa;font-size:19rpx}.original{display:block;color:#a4514e;font-size:22rpx;margin:7rpx 0 12rpx}.revised-caption{color:#548566}.revised{display:block;color:#2b6346;font-size:23rpx;font-weight:750;margin:7rpx 0}.reason{display:block;color:#7d8797;font-size:20rpx;line-height:1.5;margin-top:6rpx}.phrase-panel{display:flex;flex-wrap:wrap;gap:10rpx}.phrase{background:#edf5ef;color:#4e7d5f;padding:10rpx 14rpx;border-radius:9rpx;font-size:20rpx}.next-task{background:#edf3ff;color:#365d94;border:1rpx solid #dce7f8;border-radius:17rpx;padding:22rpx;font-size:23rpx;line-height:1.65}.level-note{font-size:20rpx;color:#7d8797;line-height:1.6;margin:22rpx 4rpx}.disclaimer{display:block;margin-top:12rpx;color:#9ba3af;font-size:18rpx}.home-button{margin-top:28rpx;background:#172b4d;color:#fff;border-radius:16rpx;font-weight:750;font-size:26rpx}.empty{padding:150rpx 40rpx;text-align:center}.empty-title{display:block;font-size:35rpx;font-weight:800}.empty-desc{display:block;color:#8d97a6;font-size:23rpx;margin:18rpx 0 34rpx}
+<style lang="scss" scoped>
+/* ============================================================
+   英语口语 · 复盘报告（纸面成绩单体系，结构照 pages/report/report.vue）
+   纸白面 + 1px 描边 + 直角 + 发丝分隔线，无阴影无渐变。
+   朱砂本页零使用（数据里没有 target，不伪造「未达标」判定），
+   强调一律靠字重与墨色浓淡表达。
+   AI 文本（总评 / 维度点评 / 批改原因 / 下次任务 / 水平观察）唯一形态 = quote-block。
+   ============================================================ */
+
+.page {
+  @include page-shell;
+  padding: $page-top $page-x $sp-9;
+}
+
+/* ---------------- 总分块 ---------------- */
+.hero {
+  padding: $card-pad;
+  background: $paper-000;
+  border: $border-default;
+  border-radius: $r-0;
+}
+
+.eyebrow {
+  display: block;
+  @include label;
+  color: $ink-500;
+}
+
+.hero-title {
+  display: block;
+  margin-top: $sp-3;
+  font-family: $font-cn;
+  font-size: $fs-h2;
+  font-weight: $fw-semibold;
+  line-height: $lh-h2;
+  color: $ink-900;
+}
+
+/* 全页唯一一条粗基准线（2rpx 墨线，与 score-rule 的粗线同值） */
+.score-line {
+  display: flex;
+  align-items: baseline;
+  margin-top: $sp-4;
+  padding-bottom: $sp-3;
+  border-bottom: $rule-thick solid $ink-900;
+}
+
+.score {
+  @include num($fs-display, $fw-regular);
+  line-height: $lh-display;
+}
+
+.score-unit {
+  margin-left: $sp-2;
+  @include meta;
+  color: $ink-600;
+}
+
+/* 总评 = AI 文本 */
+.summary {
+  display: block;
+  margin-top: $sp-5;
+  @include quote-block;
+}
+
+/* 元信息：等宽文字行，不用胶囊底色 */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $sp-4;
+  margin-top: $sp-5;
+}
+
+.meta text {
+  @include meta;
+  font-variant-numeric: tabular-nums;
+  color: $ink-600;
+}
+
+/* ---------------- 分区标题 ---------------- */
+.section-title {
+  margin: $section-gap 0 $sp-4;
+  font-family: $font-cn;
+  font-size: $fs-h3;
+  font-weight: $fw-semibold;
+  line-height: $lh-h3;
+  color: $ink-900;
+}
+
+.panel {
+  padding: $card-pad;
+  background: $paper-000;
+  border: $border-default;
+  border-radius: $r-0;
+}
+
+/* ---------------- 能力维度 ---------------- */
+.dimension {
+  margin-bottom: $sp-6;
+}
+
+.dimension:last-child {
+  margin-bottom: 0;
+}
+
+.dimension-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.dimension-name {
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  font-weight: $fw-medium;
+  line-height: $lh-h3;
+  color: $ink-900;
+}
+
+.dimension-score {
+  @include num($fs-caption, $fw-medium);
+}
+
+/* 4rpx 直角分数条：paper-200 轨道 + ink-900 填充，不套 hairline */
+.bar {
+  height: 4rpx;
+  margin: $sp-3 0;
+  background: $paper-200;
+  border-radius: $r-0;
+}
+
+.bar-fill {
+  height: 4rpx;
+  background: $ink-900;
+  border-radius: $r-0;
+}
+
+/* 维度点评 = AI 文本 */
+.dimension-comment {
+  display: block;
+  @include quote-block;
+}
+
+.evidence {
+  display: block;
+  margin-top: $sp-2;
+  @include meta;
+  color: $ink-500;
+}
+
+/* ---------------- 亮点 / 改进（文字行） ---------------- */
+.list-line {
+  display: flex;
+  align-items: flex-start;
+  gap: $sp-3;
+  margin: $sp-3 0;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-700;
+}
+
+/* 语义：好 = 更黑，不用绿；序号 = 更浅 */
+.bullet {
+  flex: none;
+  width: 32rpx;
+  border-radius: $r-0;
+  background: transparent;
+  @include meta;
+}
+
+.bullet.green {
+  color: $ink-900;
+}
+
+.bullet.orange {
+  color: $ink-500;
+}
+
+.muted {
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-500;
+}
+
+/* ---------------- 逐句批改 ---------------- */
+.correction-item {
+  padding: $sp-5 0;
+  border-bottom: $border-default;
+}
+
+.correction-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.caption {
+  display: block;
+  @include label;
+  color: $ink-500;
+}
+
+/* 原句：等宽 + 删除线（不靠颜色区分） */
+.original {
+  display: block;
+  margin-top: $sp-2;
+  font-family: $font-meta;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-600;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  word-break: break-word;
+}
+
+.revised-caption {
+  margin-top: $sp-4;
+}
+
+/* 改句：等宽，无删除线，墨色最重 */
+.revised {
+  display: block;
+  margin-top: $sp-2;
+  font-family: $font-meta;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-900;
+  word-break: break-word;
+}
+
+/* 批改原因 = AI 点评 */
+.reason {
+  display: block;
+  margin-top: $sp-3;
+  @include quote-block;
+}
+
+/* ---------------- 值得记住的表达（纯文字行） ---------------- */
+.phrase-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.phrase {
+  display: block;
+  padding: $sp-2 0;
+  font-family: $font-en;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-800;
+  word-break: break-word;
+}
+
+/* ---------------- 下次练习 ---------------- */
+.next-task {
+  border: 1px solid $border-hairline;
+  @include quote-block;
+  display: block;
+  max-width: none;
+  padding: $sp-5;
+  background: $paper-000;
+}
+
+/* 水平观察 = AI 文本；声明是系统文案，降为 caption */
+.level-note {
+  margin-top: $sp-6;
+  @include quote-block;
+  max-width: none;
+}
+
+.disclaimer {
+  display: block;
+  margin-top: $sp-4;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-500;
+}
+
+/* ---------------- 主按钮 ---------------- */
+.home-button {
+  display: block;
+  width: 100%;
+  height: $btn-h;
+  line-height: $btn-h;
+  margin-top: $section-gap;
+  padding: 0;
+  text-align: center;
+  background: $ink-900;
+  border: 0;
+  border-radius: $r-2;
+  font-family: $font-cn;
+  font-size: $fs-body;
+  font-weight: $fw-semibold;
+  color: $paper-050;
+}
+
+/* ---------------- 空状态 ---------------- */
+.empty {
+  @include page-shell;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: $sp-11 $page-x;
+}
+
+.empty-title {
+  font-family: $font-cn;
+  font-size: $fs-h3;
+  font-weight: $fw-semibold;
+  line-height: $lh-h3;
+  color: $ink-900;
+}
+
+.empty-desc {
+  margin-top: $sp-2;
+  text-align: center;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-600;
+}
+
+.empty .home-button {
+  width: 100%;
+  margin-top: $sp-7;
+}
 </style>

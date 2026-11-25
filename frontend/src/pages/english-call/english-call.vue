@@ -466,59 +466,366 @@ onUnload(() => {
   </view>
 </template>
 
-<style scoped>
-.call-page { min-height: 100vh; background: linear-gradient(180deg, #0d1b2a 0%, #14263a 42%, #0b1622 100%); display: flex; flex-direction: column; color: #eaf1fa; }
+<style lang="scss" scoped>
+/* ============================================================
+   英语口语 · 实时通话（纸面成绩单体系）
+   从暗色渐变主题改为纸面：纸白面 + 1px 描边 + 直角 + 发丝线。
+   这是唯一允许状态色的页面：朱砂只用于
+     · 录音中（.orb.user / .bars 之外的 .orb 描边）
+     · AI 说话中（.orb.speaking / .caret）
+     · 错误（.error）
+   其余全部墨色。波纹/圆环改为静态发丝圆，渐变与阴影全部删除。
+   ============================================================ */
 
-.topbar { display: flex; align-items: center; gap: 16rpx; padding: 24rpx 28rpx 8rpx; }
-.back { width: 60rpx; height: 60rpx; line-height: 54rpx; text-align: center; font-size: 44rpx; color: #cfe0f5; }
-.meta { flex: 1; display: flex; flex-direction: column; }
-.meta-title { font-size: 26rpx; font-weight: 700; }
-.meta-sub { font-size: 20rpx; color: #7e94ad; margin-top: 4rpx; }
-.asr-tag { font-size: 18rpx; color: #8fb4dd; background: rgba(120, 170, 230, 0.14); padding: 8rpx 16rpx; border-radius: 24rpx; }
+.call-page {
+  @include page-shell;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
 
-.stage { display: flex; flex-direction: column; align-items: center; padding: 26rpx 40rpx 10rpx; }
-.orb { position: relative; width: 190rpx; height: 190rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 35% 30%, #2f6fb5, #17395c 70%); box-shadow: 0 0 60rpx rgba(70, 140, 220, 0.35); transition: box-shadow .3s; }
-.orb.user { background: radial-gradient(circle at 35% 30%, #48b39a, #1c5b52 72%); box-shadow: 0 0 70rpx rgba(70, 200, 170, 0.45); }
-.orb.speaking { background: radial-gradient(circle at 35% 30%, #6a8ff0, #2a3f88 72%); }
-.orb.thinking { background: radial-gradient(circle at 35% 30%, #4d6788, #22344a 72%); }
-.orb.error { background: radial-gradient(circle at 35% 30%, #b5544f, #5c2523 72%); }
-.ring { position: absolute; inset: 0; border-radius: 50%; border: 2rpx solid rgba(140, 190, 245, .4); transition: transform .12s ease-out, opacity .2s; }
-.ring-2 { border-color: rgba(140, 190, 245, .22); }
-.orb-icon { font-size: 58rpx; }
+/* ---------------- 顶栏 ---------------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: $sp-3;
+  padding: $sp-5 $page-x $sp-2;
+}
 
-.status { margin-top: 26rpx; font-size: 25rpx; color: #cfe0f5; letter-spacing: 1rpx; }
-.bars { display: flex; align-items: flex-end; gap: 8rpx; height: 42rpx; margin-top: 12rpx; }
-.bar { width: 8rpx; border-radius: 8rpx; background: linear-gradient(180deg, #7fc4ff, #3d78c0); transition: height .1s linear; }
-.error { margin-top: 16rpx; font-size: 20rpx; color: #ffb4ae; text-align: center; line-height: 1.5; padding: 0 20rpx; }
+.back {
+  width: 60rpx;
+  height: 60rpx;
+  line-height: 54rpx;
+  text-align: center;
+  font-size: $fs-h1;
+  color: $ink-900;
+}
 
-.feed { flex: 1; padding: 16rpx 28rpx 0; overflow: hidden; }
-.row { display: flex; margin-bottom: 16rpx; }
-.row.user { justify-content: flex-end; }
-.bubble { max-width: 82%; padding: 18rpx 22rpx; border-radius: 20rpx; }
-.bubble.assistant { background: rgba(255, 255, 255, 0.08); border: 1rpx solid rgba(255,255,255,.06); }
-.bubble.user { background: linear-gradient(135deg, #2f6fb5, #3f86d0); }
-.bubble.partial { opacity: .72; }
-.bubble.streaming { border-style: dashed; }
-.bubble-text { font-size: 25rpx; line-height: 1.6; color: #eaf1fa; }
-.caret { color: #7fc4ff; }
-.translation { display: block; margin-top: 10rpx; font-size: 21rpx; color: #9fb6cf; line-height: 1.5; }
-.tip { margin-top: 12rpx; background: rgba(255, 196, 110, 0.12); border-radius: 12rpx; padding: 12rpx 14rpx; }
-.tip-label { display: block; font-size: 18rpx; color: #ffc46e; margin-bottom: 4rpx; }
-.tip-text { font-size: 20rpx; color: #e6d3b4; line-height: 1.5; }
-.hint { padding: 40rpx 20rpx; display: flex; flex-direction: column; align-items: center; gap: 12rpx; }
-.hint text { font-size: 22rpx; color: #7e94ad; text-align: center; }
-.hint .hint-sub { font-size: 20rpx; color: #5f7488; }
-.feed-bottom { height: 20rpx; }
+.meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
 
-.composer { display: flex; align-items: center; gap: 16rpx; padding: 18rpx 28rpx 34rpx; }
-.icon-btn { width: 84rpx; height: 84rpx; border-radius: 50%; background: rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; font-size: 30rpx; }
-.icon-btn.off { background: rgba(220, 90, 90, .22); }
-.hangup { flex: 1; height: 84rpx; border-radius: 44rpx; background: linear-gradient(135deg, #e0554f, #c2352f); display: flex; align-items: center; justify-content: center; }
-.hangup text { font-size: 27rpx; font-weight: 700; color: #fff; }
+.meta-title {
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  font-weight: $fw-semibold;
+  line-height: $lh-h3;
+  color: $ink-900;
+}
 
-.text-panel { display: flex; gap: 12rpx; padding: 0 28rpx 28rpx; }
-.text-input { flex: 1; height: 76rpx; background: rgba(255,255,255,.1); border-radius: 38rpx; padding: 0 26rpx; font-size: 24rpx; color: #eaf1fa; }
-.send { width: 120rpx; height: 76rpx; border-radius: 38rpx; background: #2f6fb5; display: flex; align-items: center; justify-content: center; }
-.send text { font-size: 24rpx; color: #fff; }
+/* 计时是读数：等宽 + tabular-nums */
+.meta-sub {
+  margin-top: $sp-1;
+  @include meta;
+  font-variant-numeric: tabular-nums;
+  color: $ink-600;
+}
+
+.asr-tag {
+  padding: $sp-1 $sp-3;
+  border: $border-default;
+  border-radius: $r-1;
+  background: transparent;
+  @include meta;
+  color: $ink-600;
+}
+
+/* ---------------- 舞台 ---------------- */
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: $sp-6 $page-x $sp-3;
+}
+
+/* 静态圆：paper-200 面 + 发丝描边，状态只改描边色 */
+.orb {
+  position: relative;
+  width: 190rpx;
+  height: 190rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid $border-hairline;
+  border-radius: $r-full;
+  background: $paper-200;
+  transition: border-color $dur-base $ease-out;
+}
+
+.orb.user {
+  border-color: $accent-500;
+  background: $paper-000;
+}
+
+.orb.speaking {
+  border-color: $accent-500;
+  background: $paper-050;
+}
+
+.orb.thinking {
+  border-color: $border-hairline;
+  background: $paper-050;
+}
+
+.orb.error {
+  border-color: $accent-500;
+  background: $paper-000;
+}
+
+/* 波纹环：静态发丝圆，scale 由内联样式驱动，保留 */
+.ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid $border-hairline;
+  border-radius: $r-full;
+  transition: transform $dur-fast $ease-out;
+}
+
+.ring-2 {
+  border-color: $border-subtle;
+}
+
+.orb-icon {
+  font-size: $fs-h1;
+  line-height: 1;
+}
+
+.status {
+  margin-top: $sp-5;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  letter-spacing: $ls-wide;
+  color: $ink-800;
+}
+
+/* 音量指示：竖条墨色，直角 */
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: $sp-2;
+  height: 42rpx;
+  margin-top: $sp-3;
+}
+
+.bar {
+  width: 8rpx;
+  border-radius: $r-0;
+  background: $ink-900;
+  transition: height $dur-fast $ease-linear;
+}
+
+/* 警示 */
+.error {
+  margin-top: $sp-4;
+  padding: 0 $sp-4;
+  text-align: center;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $accent-500;
+}
+
+/* ---------------- 对话流 ---------------- */
+.feed {
+  flex: 1;
+  padding: $sp-4 $page-x 0;
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  margin-bottom: $sp-4;
+}
+
+.row.user {
+  justify-content: flex-end;
+}
+
+.bubble {
+  max-width: 82%;
+  padding: $sp-4;
+  background: $paper-050;
+  border: $border-default;
+  border-radius: $r-2;
+}
+
+.bubble.user {
+  background: $paper-200;
+  border: 1px solid $paper-300;
+}
+
+/* 识别中的半截话：降一档纸色，不用透明度糊 */
+.bubble.partial {
+  background: $paper-100;
+}
+
+/* 流式未完成：虚线描边 */
+.bubble.streaming {
+  border: 1px dashed $border-marker;
+}
+
+/* AI 说的话：唯一形态 = 引文块 */
+.bubble.assistant .bubble-text {
+  @include quote-block;
+  display: block;
+  word-break: break-word;
+}
+
+.bubble.user .bubble-text {
+  display: block;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-900;
+  word-break: break-word;
+}
+
+/* AI 说话中，白名单第 4 条 */
+.caret {
+  color: $accent-500;
+}
+
+.translation {
+  display: block;
+  margin-top: $sp-2;
+  font-family: $font-en;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-500;
+}
+
+/* 小提示 = AI 点评，走引文块 */
+.tip {
+  margin-top: $sp-3;
+  @include quote-block;
+}
+
+.tip-label {
+  display: block;
+  margin-bottom: $sp-1;
+  @include label;
+  color: $ink-600;
+}
+
+.tip-text {
+  display: block;
+}
+
+.hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $sp-3;
+  padding: $sp-7 $sp-4;
+}
+
+.hint text {
+  text-align: center;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-600;
+}
+
+.hint .hint-sub {
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-500;
+}
+
+.feed-bottom {
+  height: $sp-5;
+}
+
+/* ---------------- 底部操作条 ---------------- */
+.composer {
+  display: flex;
+  align-items: center;
+  gap: $sp-4;
+  padding: $sp-4 $page-x;
+  background: $bg-page;
+  border-top: $border-default;
+  @include safe-bottom($sp-3);
+}
+
+/* 圆形图标按钮：1px 墨色描边 */
+.icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84rpx;
+  height: 84rpx;
+  border: 1px solid $ink-900;
+  border-radius: $r-full;
+  background: transparent;
+  font-size: $fs-h3;
+  line-height: 1;
+}
+
+/* 静音态：降为纸色描边 */
+.icon-btn.off {
+  border-color: $paper-400;
+  background: $paper-200;
+}
+
+/* 结束通话 = 危险按钮形态：朱砂描边 + 朱砂文字，不填红底 */
+.hangup {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 84rpx;
+  border: 1px solid $accent-500;
+  border-radius: $r-2;
+  background: transparent;
+}
+
+.hangup text {
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  font-weight: $fw-semibold;
+  color: $accent-500;
+}
+
+/* ---------------- 文字输入面板 ---------------- */
+.text-panel {
+  display: flex;
+  gap: $sp-3;
+  padding: 0 $page-x $sp-5;
+  background: $bg-page;
+}
+
+.text-input {
+  flex: 1;
+  box-sizing: border-box;
+  height: 76rpx;
+  padding: 0 $sp-4;
+  background: $paper-000;
+  border: $border-default;
+  border-radius: $r-2;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  color: $ink-900;
+}
+
+.send {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 120rpx;
+  height: 76rpx;
+  background: $ink-900;
+  border-radius: $r-2;
+}
+
+.send text {
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  font-weight: $fw-semibold;
+  color: $paper-050;
+}
 </style>

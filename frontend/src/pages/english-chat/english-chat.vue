@@ -335,6 +335,365 @@ async function finishPractice() {
   </view>
 </template>
 
-<style scoped>
-.chat-page{height:100vh;display:flex;flex-direction:column;background:#f5f7fa;color:#1d293b}.chat-header{padding:var(--status-bar-height, 0px) 28rpx 18rpx;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1rpx solid #edf0f4}.header-title{display:block;font-size:30rpx;font-weight:800}.header-sub{display:block;font-size:20rpx;color:#8a94a4;margin-top:6rpx}.end-button{padding:14rpx 20rpx;background:#edf3ff;color:#315d9e;border-radius:30rpx;font-size:21rpx;font-weight:700}.end-button.disabled{opacity:.5}.coach-tip{display:flex;align-items:center;gap:10rpx;padding:15rpx 26rpx;background:#f0f5fc;color:#637894;font-size:20rpx}.tip-dot{width:10rpx;height:10rpx;border-radius:50%;background:#6d91c7}.conversation{flex:1;height:0;padding:0 24rpx}.session-intro{display:flex;align-items:center;gap:12rpx;margin:22rpx 0 26rpx;color:#8a94a4;font-size:20rpx}.session-chip{padding:7rpx 13rpx;background:#e9eef6;color:#667a98;border-radius:20rpx;font-size:18rpx}.message-row{display:flex;align-items:flex-start;gap:12rpx;margin:0 0 23rpx}.message-row.user{justify-content:flex-end}.avatar{flex:none;width:58rpx;height:58rpx;border-radius:19rpx;background:#e4edfb;color:#315d9e;font-size:21rpx;font-weight:800;display:flex;align-items:center;justify-content:center}.user-avatar{background:#dcefe6;color:#317754}.bubble-wrap{max-width:82%;display:flex;flex-direction:column;align-items:flex-start}.message-row.user .bubble-wrap{align-items:flex-end}.bubble{padding:20rpx 21rpx;border-radius:8rpx 21rpx 21rpx 21rpx;background:#fff;box-shadow:0 4rpx 16rpx rgba(25,42,70,.04)}.bubble.user{background:#eaf2ff;border-radius:21rpx 8rpx 21rpx 21rpx}.message-text{font-size:25rpx;line-height:1.6;color:#283449;word-break:break-word}.bubble-actions{display:flex;align-items:center;gap:7rpx;color:#6684b0;font-size:19rpx;margin-top:12rpx}.translation{font-size:20rpx;color:#7f8999;line-height:1.5;padding:10rpx 6rpx 0}.correction{margin-top:10rpx;padding:13rpx 15rpx;border-radius:12rpx;background:#fff7e9;color:#936d36;font-size:20rpx;line-height:1.5}.correction-title{display:block;font-weight:800;margin-bottom:4rpx}.phrase-list{display:flex;flex-wrap:wrap;gap:8rpx;margin-top:10rpx}.phrase{background:#edf5ef;color:#4f8061;padding:8rpx 12rpx;border-radius:9rpx;font-size:18rpx}.loading-line{text-align:center;color:#8b96a5;font-size:21rpx;padding:20rpx}.typing{background:#fff;color:#8b96a5;padding:18rpx 22rpx;border-radius:8rpx 20rpx 20rpx 20rpx;font-size:22rpx}.error-box{padding:18rpx;background:#fff0ef;color:#aa4d48;border-radius:12rpx;font-size:20rpx;line-height:1.5}.retry{display:inline-block;margin-left:12rpx;color:#355f9d;font-weight:800}.conversation-bottom{height:22rpx}.composer-wrap{padding:16rpx 20rpx calc(18rpx + env(safe-area-inset-bottom));background:#fff;border-top:1rpx solid #edf0f4}.record-hint{text-align:center;color:#6982a7;font-size:19rpx;margin-bottom:10rpx}.record-hint.recording{color:#c55d59}.composer{display:flex;align-items:flex-end;gap:12rpx}.mic-button{width:76rpx;height:76rpx;border-radius:22rpx;background:#edf3ff;color:#315d9e;display:flex;align-items:center;justify-content:center;font-size:28rpx;flex:none}.mic-button.recording{background:#fff0ef;color:#c6534d}.mic-button.busy{opacity:.5}.input{flex:1;min-height:74rpx;max-height:180rpx;background:#f3f5f8;border-radius:18rpx;padding:18rpx 17rpx;font-size:23rpx;line-height:1.45}.send-button{flex:none;width:100rpx;height:74rpx;line-height:74rpx;border-radius:17rpx;background:#172b4d;color:#fff;font-size:23rpx;font-weight:750;margin:0}.send-button[disabled]{background:#b6c0cf;color:#f6f8fb}.composer-note{display:block;color:#a0a8b4;font-size:18rpx;margin:10rpx 4rpx 0}
+<style lang="scss" scoped>
+/* ============================================================
+   英语口语 · 文字对话（纸面成绩单体系）
+   只承载样式：纸白面 + 1px 描边 + 直角 + 发丝分隔线，无阴影无渐变。
+   AI 说的话 / AI 点评一律 quote-block（3rpx 墨竖线 + 24rpx 缩进）。
+   朱砂只出现在「录音中」与「错误提示」两处（白名单第 2 / 4 条）。
+   ============================================================ */
+
+.chat-page {
+  @include page-shell;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------------- 顶部 ---------------- */
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--status-bar-height, 0px) $page-x $sp-3;
+  background: $paper-000;
+  border-bottom: $border-default;
+}
+
+.header-title {
+  display: block;
+  font-family: $font-cn;
+  font-size: $fs-body;
+  font-weight: $fw-semibold;
+  line-height: $lh-h3;
+  color: $ink-900;
+}
+
+.header-sub {
+  display: block;
+  margin-top: $sp-1;
+  @include meta;
+  color: $ink-500;
+}
+
+/* 文字按钮：1px 墨色描边 + 直角半档圆角，不加底色 */
+.end-button {
+  padding: $sp-2 $sp-4;
+  border: 1px solid $ink-900;
+  border-radius: $r-2;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  font-weight: $fw-medium;
+  line-height: $lh-tight;
+  color: $ink-900;
+}
+
+.end-button.disabled {
+  opacity: 0.4;
+}
+
+/* ---------------- 提示条 ---------------- */
+.coach-tip {
+  display: flex;
+  align-items: center;
+  gap: $sp-2;
+  padding: $sp-3 $page-x;
+  background: $paper-200;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-600;
+}
+
+.tip-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: $r-full;
+  background: $ink-500;
+}
+
+/* ---------------- 会话流 ---------------- */
+.conversation {
+  flex: 1;
+  height: 0;
+  padding: 0 $page-x-tight;
+}
+
+.session-intro {
+  display: flex;
+  align-items: center;
+  gap: $sp-3;
+  margin: $sp-5 0;
+  @include meta;
+  color: $ink-500;
+}
+
+.session-chip {
+  padding: $sp-1 $sp-2;
+  border: $border-default;
+  border-radius: $r-1;
+  @include meta;
+  color: $ink-600;
+}
+
+.message-row {
+  display: flex;
+  align-items: flex-start;
+  gap: $sp-3;
+  margin: 0 0 $sp-5;
+}
+
+.message-row.user {
+  justify-content: flex-end;
+}
+
+/* 头像：直角小方块 + 1px 描边，不用彩色圆底 */
+.avatar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56rpx;
+  height: 56rpx;
+  border: $border-default;
+  border-radius: $r-1;
+  background: $paper-000;
+  font-family: $font-en;
+  font-size: $fs-label;
+  font-weight: $fw-medium;
+  letter-spacing: $ls-meta;
+  color: $ink-600;
+}
+
+.user-avatar {
+  background: $paper-200;
+  color: $ink-900;
+}
+
+.bubble-wrap {
+  max-width: 82%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.message-row.user .bubble-wrap {
+  align-items: flex-end;
+}
+
+.bubble {
+  padding: $sp-4;
+  background: $paper-050;
+  border: $border-default;
+  border-radius: $r-2;
+}
+
+.bubble.user {
+  background: $paper-200;
+  border: 1px solid $paper-300;
+}
+
+/* AI 说的话：唯一形态 = 引文块 */
+.bubble.assistant .message-text {
+  @include quote-block;
+  display: block;
+  word-break: break-word;
+}
+
+.bubble.user .message-text {
+  display: block;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-900;
+  word-break: break-word;
+}
+
+.bubble-actions {
+  display: flex;
+  align-items: center;
+  gap: $sp-2;
+  margin-top: $sp-3;
+  padding-top: $sp-2;
+  border-top: $border-default;
+  @include meta;
+  color: $ink-600;
+}
+
+.translation {
+  display: block;
+  margin-top: $sp-2;
+  font-family: $font-en;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-500;
+}
+
+/* AI 表达小提示 = AI 点评，仍走引文块 */
+.correction {
+  margin-top: $sp-3;
+  @include quote-block;
+}
+
+.correction-title {
+  display: block;
+  margin-bottom: $sp-1;
+  @include label;
+  color: $ink-600;
+}
+
+/* 可复用短语：纯文字行，不用彩色 chip */
+.phrase-list {
+  display: flex;
+  flex-direction: column;
+  gap: $sp-1;
+  margin-top: $sp-3;
+}
+
+.phrase {
+  display: block;
+  font-family: $font-en;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-600;
+}
+
+.loading-line {
+  padding: $sp-5 0;
+  text-align: center;
+  @include meta;
+  color: $ink-500;
+}
+
+.typing {
+  padding: $sp-3 $sp-4;
+  background: $paper-050;
+  border: $border-default;
+  border-radius: $r-2;
+  @include meta;
+  color: $ink-500;
+}
+
+/* 错误提示 = 警示，白名单第 2 条 */
+.error-box {
+  padding: $sp-3 $sp-4;
+  border: 1px solid $accent-500;
+  border-left-width: 3rpx;
+  border-radius: $r-0;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $accent-500;
+}
+
+.retry {
+  display: inline-block;
+  margin-left: $sp-3;
+  font-weight: $fw-medium;
+  color: $ink-900;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6rpx;
+}
+
+.conversation-bottom {
+  height: $sp-5;
+}
+
+/* ---------------- 输入区（底部固定条） ---------------- */
+.composer-wrap {
+  background: $bg-page;
+  border-top: $border-default;
+  padding: $sp-4 $page-x-tight;
+  @include safe-bottom($sp-3);
+}
+
+.record-hint {
+  margin-bottom: $sp-2;
+  text-align: center;
+  @include meta;
+  color: $ink-600;
+}
+
+/* 录音中，白名单第 4 条 */
+.record-hint.recording {
+  color: $accent-500;
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: $sp-3;
+}
+
+.mic-button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76rpx;
+  height: 76rpx;
+  border: 1px solid $ink-900;
+  border-radius: $r-full;
+  background: $paper-000;
+  font-size: $fs-h3;
+  line-height: 1;
+  color: $ink-900;
+}
+
+/* 录音中：只换描边与字色，不填红底 */
+.mic-button.recording {
+  border-color: $accent-500;
+  color: $accent-500;
+}
+
+.mic-button.busy {
+  opacity: 0.4;
+}
+
+.input {
+  flex: 1;
+  box-sizing: border-box;
+  min-height: 74rpx;
+  max-height: 180rpx;
+  padding: $sp-3 $sp-4;
+  background: $paper-000;
+  border: $border-default;
+  border-radius: $r-2;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-tight;
+  color: $ink-900;
+}
+
+/* 主按钮：墨色实心 + 8rpx 直角 */
+.send-button {
+  flex: none;
+  width: 100rpx;
+  height: 74rpx;
+  line-height: 74rpx;
+  margin: 0;
+  padding: 0;
+  background: $ink-900;
+  border: 0;
+  border-radius: $r-2;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  font-weight: $fw-semibold;
+  color: $paper-050;
+}
+
+.send-button[disabled] {
+  background: $paper-300;
+  color: $paper-050;
+}
+
+.composer-note {
+  display: block;
+  margin: $sp-2 0 0;
+  @include meta;
+  color: $ink-500;
+}
 </style>
