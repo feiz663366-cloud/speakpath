@@ -1,0 +1,538 @@
+"""雅思口语模块路由。
+
+与中文训练（`/practice`）平行、互不影响：中文那套是五维百分制，这套是 band 制，
+两者的评分口径、存储表、ASR 模型都不同，硬塞进一个路由会让两边都变脏。
+
+额度策略与中文不同：**未激活也能练 3 次**。中文那边是一刀切要求激活，
+但雅思是拉新款，用户必须先把「录音 → 出 band → 看报告」走完一遍才知道产品值不值。
+所以 `/ielts/evaluate` 只要登录就能调，次数由 `ielts_service.quota()` 卡住；
+超出后返回 403 NEED_ACTIVATION，前端跳激活页。
+
+题库与题面（`/topics` `/scripts`）保持公开——审核员要能看到产品里有什么内容。
+"""
+from __future__ import annotations
+
+import base64
+import random
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
+
+from app.core.config import settings
+from app.services import activation_service, asr_en_service, auth_service, ielts_service
+from app.services.auth_service import current_user
+
+router = APIRouter(prefix="/ielts", tags=["ielts-speaking"])
+
+
+# ---------------------------------------------------------------- 题库
+
+_topics_cache: dict | None = None
+
+
+def load_topics() -> dict:
+    """题库只读一次，常驻内存。文件很小（几十 KB），改题库后重启即可生效。"""
+    global _topics_cache
+    if _topics_cache is None:
+        path = ielts_service.DATA_DIR / "ielts_topics.json"
+        if not path.exists():
+            raise HTTPException(status_code=503, detail="题库文件缺失")
+        import json
+
+        try:
+            _topics_cache = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise HTTPException(status_code=503, detail=f"题库文件格式错误：{exc}") from exc
+    return _topics_cache
+
+
+def _find_cue_card(topics: dict, script_id: str) -> dict | None:
+    for family in topics.get("families", []):
+        for card in family.get("part2", []):
+            if card.get("id") == script_id:
+                return {**card, "family_key": family["key"], "family_cn": family["name_cn"]}
+    return None
+
+
+@router.get("/topics")
+async def topics():
+    """题库总览。按话题族分组，每族带 Part 1 / 2 / 3 的题目。"""
+    data = load_topics()
+    families = []
+    for family in data.get("families", []):
+        families.append(
+            {
+                "key": family["key"],
+                "name_en": family["name_en"],
+                "name_cn": family["name_cn"],
+                "part1_count": len(family.get("part1", [])),
+                "part2_count": len(family.get("part2", [])),
+                "part3_count": len(family.get("part3", [])),
+                # 题库页只需要卡片摘要，不给完整 cue_card，减少首屏载荷
+                "part2": [
+                    {
+                        "id": card["id"],
+                        "title": card["title"],
+                        "challenge": card.get("challenge", []),
+                    }
+                    for card in family.get("part2", [])
+                ],
+            }
+        )
+    return {
+        "version": data.get("version"),
+        "prep_sec": data.get("prep_sec", 60),
+        "speak_sec": data.get("speak_sec", 120),
+        "families": families,
+    }
+
+
+@router.get("/topics/{family_key}")
+async def topic_detail(family_key: str):
+    """单个话题族详情，含完整 cue card 与 Part 1/3 问题。"""
+    data = load_topics()
+    for family in data.get("families", []):
+        if family["key"] == family_key:
+            return {
+                "prep_sec": data.get("prep_sec", 60),
+                "speak_sec": data.get("speak_sec", 120),
+                **family,
+            }
+    raise HTTPException(status_code=404, detail="话题族不存在")
+
+
+def _pick_card(topics: dict, mode: str, weak: str | None, family_key: str | None, rng: random.Random) -> dict:
+    """按 mode + 弱点挑一张卡。
+
+    挑题用「按用户+日期播种」的伪随机：同一天反复刷新拿到同一张，
+    第二天换一张。真随机会让用户刷到一半题变了，体验很怪。
+    """
+    families = topics.get("families", [])
+    if family_key:
+        families = [f for f in families if f["key"] == family_key] or families
+    if not families:
+        raise HTTPException(status_code=503, detail="题库为空")
+
+    if mode in ("drill_p2", "mock"):
+        candidates = [
+            {**card, "family_key": f["key"], "family_cn": f["name_cn"]}
+            for f in families
+            for card in f.get("part2", [])
+        ]
+    elif mode == "drill_p1":
+        candidates = [
+            {**item, "family_key": f["key"], "family_cn": f["name_cn"]}
+            for f in families
+            for item in f.get("part1", [])
+        ]
+    else:  # drill_p3
+        candidates = [
+            {**item, "family_key": f["key"], "family_cn": f["name_cn"]}
+            for f in families
+            for item in f.get("part3", [])
+        ]
+    if not candidates:
+        raise HTTPException(status_code=503, detail="该模式下没有可用题目")
+
+    # 优先挑「压弱点维度」的题：练 fc 就给需要连贯展开的卡，练 lr 就给需要描述细节的卡。
+    if weak:
+        weighted = [card for card in candidates if weak in (card.get("challenge") or [])]
+        if weighted:
+            candidates = weighted
+    return rng.choice(candidates)
+
+
+@router.get("/scripts")
+async def scripts(
+    mode: str = Query(default="drill_p2", pattern="^(mock|drill_p1|drill_p2|drill_p3)$"),
+    family: str | None = Query(default=None, max_length=40),
+    script_id: str | None = Query(default=None, max_length=40),
+    user: dict = Depends(current_user),
+):
+    """下发练习脚本。
+
+    题面必须由后端给（IA §13.12）：前端写死的题面在换题、按弱点推荐、
+    A/B 测试时都要重新发版，而小程序发版要审核。
+    """
+    data = load_topics()
+
+    if script_id:
+        card = _find_cue_card(data, script_id)
+        if not card:
+            raise HTTPException(status_code=404, detail="题目不存在")
+    else:
+        weak = await run_in_threadpool(ielts_service.weak_dimension, user["id"])
+        rng = random.Random(f"{user['id']}-{ielts_service._now()[:10]}-{mode}-{family or ''}")
+        card = _pick_card(data, mode, weak, family, rng)
+
+    prep_sec = int(data.get("prep_sec", 60))
+    speak_sec = int(data.get("speak_sec", 120))
+
+    if mode == "drill_p1":
+        return {
+            "script_id": card["id"],
+            "mode": mode,
+            "topic": card.get("topic") or "",
+            "questions": card.get("questions") or [],
+            "prep_sec": 0,
+            "speak_sec": 20,
+            "family_key": card["family_key"],
+            "family_cn": card["family_cn"],
+            "weak_dimension": weak,
+        }
+    if mode == "drill_p3":
+        return {
+            "script_id": card["id"],
+            "mode": mode,
+            "topic": (card.get("asks") or [""])[0],
+            "questions": card.get("asks") or [],
+            "prep_sec": 0,
+            "speak_sec": 60,
+            "family_key": card["family_key"],
+            "family_cn": card["family_cn"],
+            "weak_dimension": weak,
+        }
+
+    payload = {
+        "script_id": card["id"],
+        "mode": mode,
+        "title": card.get("title") or "",
+        "cue_card": card.get("cue_card") or [],
+        "topic": card.get("title") or "",
+        "prep_sec": prep_sec,
+        "speak_sec": speak_sec,
+        "family_key": card["family_key"],
+        "family_cn": card["family_cn"],
+        "weak_dimension": weak,
+    }
+    if mode == "mock":
+        # 模考要一整场：同族里挑 Part 1 与 Part 3 拼上，避免三个部分话题风马牛不相及。
+        family_data = next(
+            (f for f in data.get("families", []) if f["key"] == card["family_key"]), None
+        )
+        if family_data:
+            payload["part1"] = (family_data.get("part1") or [{}])[0]
+            payload["part3"] = (family_data.get("part3") or [{}])[0]
+    return payload
+
+
+# ---------------------------------------------------------------- 识别（英文模型）
+#
+# 这里必须是 asr_en_service 而不是 asr_cn_service。
+# 用中文模型识别英文会得到一串同音汉字，用户看到「I want to talk」变成「爱玩图托克」，
+# 报告再准也没人信。这个 bug 在本地用中文测试完全发现不了。
+
+class SessionCreateRequest(BaseModel):
+    pass
+
+
+@router.post("/asr/session")
+async def create_asr_session(user: dict = Depends(current_user)):
+    if not await run_in_threadpool(asr_en_service.resolve_model_dir().exists):
+        raise HTTPException(
+            status_code=503,
+            detail="英文识别模型未安装，雅思口语暂不可用（本功能依赖 vosk-model-small-en-us）",
+        )
+    try:
+        session_id = await asr_en_service.run_vosk(asr_en_service.create_session)
+        asr_en_service.cleanup_sessions()
+        return {"session_id": session_id, "sample_rate": asr_en_service.SAMPLE_RATE}
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+class ChunkRequest(BaseModel):
+    pcm_base64: str = Field(min_length=16, max_length=140_000)
+
+
+@router.post("/asr/session/{session_id}/chunk")
+async def feed_chunk(session_id: str, request: ChunkRequest, user: dict = Depends(current_user)):
+    session = asr_en_service.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="识别会话不存在或已过期")
+    try:
+        pcm = base64.b64decode(request.pcm_base64, validate=True)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=f"音频数据无法解码：{exc}")
+    try:
+        partial = await asr_en_service.run_vosk(session.feed, pcm)
+    except ValueError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    return {
+        "partial": partial,
+        "duration_sec": round(session.duration_sec, 2),
+        "words": len(session.words),
+    }
+
+
+@router.post("/asr/session/{session_id}/finish")
+async def finish_session(session_id: str, user: dict = Depends(current_user)):
+    session = asr_en_service.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="识别会话不存在或已过期")
+    result = await asr_en_service.run_vosk(session.finish)
+    # 音频 URL 改指本模块的归属校验路由。asr_en_service 内部硬编码成 /reading/audio，
+    # 那是朗读模块的路径，走那边会因为「找不到本人朗读记录」而 404。
+    result["audio_url"] = (
+        f"{settings.api_prefix}/ielts/audio/{session_id}.wav" if session.pcm_chunks else None
+    )
+    if not result["transcript"]:
+        result["hint"] = "没有识别到语音内容，请确认麦克风已授权、且在用英文作答。"
+    return result
+
+
+# ---------------------------------------------------------------- 评分
+
+class SessionPart(BaseModel):
+    session_id: str = Field(min_length=8, max_length=64)
+    part: int = Field(default=2, ge=1, le=3)
+
+
+class EvaluateRequest(BaseModel):
+    mode: str = Field(default="drill_p2", pattern="^(mock|drill_p1|drill_p2|drill_p3)$")
+    topic: str = Field(default="", max_length=500)
+    script_id: str | None = Field(default=None, max_length=40)
+    sessions: list[SessionPart] = Field(default_factory=list)
+    transcript: str | None = Field(default=None, max_length=20000)
+    duration_sec: float = Field(default=0.0, ge=0, le=3600)
+    prep_sec_used: float | None = Field(default=None, ge=0, le=600)
+    text_mode: bool = False
+    save: bool = True
+
+
+def _merge_sessions(sessions: list[SessionPart]) -> dict:
+    """把多个分段会话拼成一条连续时间轴。
+
+    exam 页每答一个 Part 就新开一个会话，如果各自算 wpm 再平均，
+    会把三段之间的换气时间当成停顿，语速被低估。拼成一条轴才对。
+    """
+    merged_words: list[dict] = []
+    transcripts: list[str] = []
+    offset = 0.0
+    part_spans: dict[int, tuple[float, float, list[dict]]] = {}
+    total = 0.0
+
+    for item in sessions:
+        session = asr_en_service.get_session(item.session_id)
+        if not session:
+            continue
+        span_start = offset
+        for word in session.words:
+            try:
+                start = float(word["start"]) + offset
+                end = float(word["end"]) + offset
+            except (KeyError, TypeError, ValueError):
+                continue
+            merged_words.append({**word, "start": start, "end": end})
+        duration = session.duration_sec
+        transcripts.append(asr_en_service._words_to_text(session.words))
+        prev = part_spans.get(item.part)
+        part_spans[item.part] = (
+            prev[0] if prev else span_start,
+            span_start + duration,
+            (prev[2] if prev else []) + list(session.words),
+        )
+        offset += duration
+        total += duration
+
+    return {
+        "words": merged_words,
+        "transcript": " ".join(t for t in transcripts if t).strip(),
+        "duration_sec": total,
+        "part_spans": part_spans,
+    }
+
+
+@router.post("/evaluate")
+async def evaluate(request: EvaluateRequest, user: dict = Depends(current_user)):
+    """雅思口语评分。
+
+    额度先查后扣：未激活用户 1 次模考 + 2 次快练。用完返回 403 NEED_ACTIVATION，
+    前端据此跳激活页——不弹「余额不足」这种站内支付措辞（个人主体不能做站内支付）。
+    """
+    activated = await run_in_threadpool(activation_service.is_active_user, user["id"])
+    snapshot = await run_in_threadpool(ielts_service.quota, user["id"], activated)
+    if not snapshot["unlimited"]:
+        if request.mode == "mock" and snapshot["mock_left"] <= 0:
+            raise HTTPException(status_code=403, detail="NEED_ACTIVATION")
+        if request.mode != "mock" and snapshot["drill_left"] <= 0:
+            raise HTTPException(status_code=403, detail="NEED_ACTIVATION")
+
+    merged = _merge_sessions(request.sessions)
+    transcript = (request.transcript or "").strip() or merged["transcript"]
+    duration = merged["duration_sec"] or request.duration_sec
+
+    if len(transcript) < 20:
+        raise HTTPException(
+            status_code=400,
+            detail="内容太短，无法给出可信的 band 评估。请完整回答 30 秒以上。",
+        )
+
+    # 中文出现在英文题里，几乎一定是「用错模型识别」的信号。
+    # 直接报错而不是照常评分——用中文转写算出的 band 是假的，比报错更有害。
+    if ielts_service.has_cjk(transcript):
+        raise HTTPException(
+            status_code=422,
+            detail="识别结果里出现了中文，说明语音识别链路走错了模型。请重新录音；若反复出现请联系我们。",
+        )
+
+    measured = ielts_service.wpm_stats(merged["words"], transcript, duration)
+    part2 = None
+    if request.mode in ("drill_p2", "mock"):
+        span = merged["part_spans"].get(2)
+        if span:
+            part2 = ielts_service.part2_stats(
+                span[2], span[1] - span[0], 120.0, request.prep_sec_used
+            )
+        elif duration:
+            part2 = ielts_service.part2_stats([], duration, 120.0, request.prep_sec_used)
+
+    prefs = await run_in_threadpool(ielts_service.get_prefs, user["id"])
+    target_band = prefs.get("target_band")
+
+    try:
+        assessed = await ielts_service.assess_dimensions(
+            transcript=transcript,
+            mode=request.mode,
+            topic=request.topic,
+            measured=measured,
+        )
+    except RuntimeError as exc:
+        # 模型失败明确报错，绝不降级成一份「看起来正常」的假报告。
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    audio_url = None
+    if request.sessions:
+        audio_url = f"{settings.api_prefix}/ielts/audio/{request.sessions[0].session_id}.wav"
+
+    report = ielts_service.build_report(
+        transcript=transcript,
+        assessed=assessed,
+        measured=measured,
+        mode=request.mode,
+        topic=request.topic,
+        target_band=target_band,
+        audio_url=audio_url,
+        part2=part2,
+        duration_sec=duration,
+        text_mode=request.text_mode,
+    )
+
+    record_id = None
+    if request.save:
+        record_id = await run_in_threadpool(
+            ielts_service.save_record,
+            user_id=user["id"],
+            mode=request.mode,
+            topic=request.topic,
+            script_id=request.script_id,
+            report=report,
+            audio_url=audio_url,
+        )
+        report["id"] = record_id
+        report["meta"]["synced"] = True
+
+    return {
+        "record_id": record_id,
+        "report": report,
+        "quota": await run_in_threadpool(ielts_service.quota, user["id"], activated),
+    }
+
+
+# ---------------------------------------------------------------- 记录
+
+@router.get("/records")
+async def records(
+    limit: int = Query(default=30, ge=1, le=100),
+    user: dict = Depends(current_user),
+):
+    items = await run_in_threadpool(ielts_service.list_records, user["id"], limit)
+    return {"items": items}
+
+
+@router.get("/records/{record_id}")
+async def record_detail(record_id: str, user: dict = Depends(current_user)):
+    report = await run_in_threadpool(ielts_service.get_record, record_id, user["id"])
+    if not report:
+        raise HTTPException(status_code=404, detail="记录不存在")
+    return {"report": report}
+
+
+@router.get("/audio/{filename}")
+async def audio_file(
+    filename: str,
+    request: Request,
+    token: str | None = Query(default=None),
+):
+    """录音回放。播放器不带 Authorization 头，所以额外支持 ?token=。"""
+    raw = (token or "").strip()
+    if not raw:
+        auth = request.headers.get("authorization", "")
+        if auth.lower().startswith("bearer "):
+            raw = auth[7:].strip()
+    if not raw:
+        from app.core.config import is_dev_env
+
+        if is_dev_env():
+            user_id = "dev-local"
+        else:
+            raise HTTPException(status_code=401, detail="请先登录")
+    else:
+        try:
+            user_id = auth_service.verify_token(raw)["sub"]
+        except ValueError as exc:
+            raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+    if "/" in filename or "\\" in filename or not filename.endswith(".wav"):
+        raise HTTPException(status_code=400, detail="文件名不合法")
+    path = asr_en_service.AUDIO_DIR / filename
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="录音不存在")
+    if not await run_in_threadpool(ielts_service.has_audio_for_user, filename, user_id):
+        raise HTTPException(status_code=404, detail="录音不存在")
+    return FileResponse(path, media_type="audio/wav")
+
+
+# ---------------------------------------------------------------- 偏好与额度
+
+class PrefsRequest(BaseModel):
+    exam_date: str | None = Field(default=None, max_length=10)
+    target_band: float | None = Field(default=None, ge=1, le=9)
+
+
+@router.get("/prefs")
+async def get_prefs(user: dict = Depends(current_user)):
+    return await run_in_threadpool(ielts_service.get_prefs, user["id"])
+
+
+@router.put("/prefs")
+async def put_prefs(request: PrefsRequest, user: dict = Depends(current_user)):
+    band = request.target_band
+    if band is not None:
+        band = ielts_service.normalize_band(band)
+        if band is None:
+            raise HTTPException(status_code=400, detail="目标分必须是 1–9 之间的 0.5 倍数")
+    if request.exam_date and len(request.exam_date) != 10:
+        raise HTTPException(status_code=400, detail="考试日期格式应为 YYYY-MM-DD")
+    return await run_in_threadpool(
+        ielts_service.save_prefs, user["id"], request.exam_date, band
+    )
+
+
+@router.get("/quota")
+async def get_quota(user: dict = Depends(current_user)):
+    activated = await run_in_threadpool(activation_service.is_active_user, user["id"])
+    return await run_in_threadpool(ielts_service.quota, user["id"], activated)
+
+
+@router.get("/status")
+async def status():
+    """给前端判断「雅思模块是否可用」，模型没装时页面要能提前告知而不是点了没反应。"""
+    return {
+        "en_model_ready": asr_en_service.resolve_model_dir().exists(),
+        "asr": asr_en_service.asr_status(),
+        "rubric_version": "ielts-3dim-v1",
+        "topics_version": load_topics().get("version"),
+    }

@@ -1,17 +1,43 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import { practiceApi, type GrowthStats, type PracticeRecord } from '../../services/practice-api'
+import { practiceApi, type GrowthStats } from '../../services/practice-api'
+import { ieltsApi, fmtClock } from '../../services/ielts-api'
 import { handleActivationError } from '../../services/http'
 
+/**
+ * 记录列表要合并两个来源：
+ * - 中文训练（朗读 / 自由表达）：五维百分制，存 practice_records
+ * - 雅思口语：band 制，存 ielts_records
+ *
+ * 两张表的量纲不同（100 分 vs 9 分档），**绝不能混算平均分**，
+ * 所以统一成一个 Row 只用于列表展示，分数各自带单位（分 / BAND）。
+ * 成长页的统计仍然只算中文训练，那是唯一口径一致的序列。
+ */
+type RowKind = 'ielts' | 'reading' | 'free'
+
+type Row = {
+  id: string
+  kind: RowKind
+  title: string
+  created_at: string
+  duration_sec: number
+  scoreText: string
+  unitText: string
+  tone: 'high' | 'mid' | 'low'
+  tags: string[]
+}
+
 const tab = ref<'history' | 'growth'>('history')
-const filter = ref<'all' | 'reading' | 'free'>('all')
-const records = ref<PracticeRecord[]>([])
+const filter = ref<'all' | 'ielts' | 'reading' | 'free'>('all')
+const rows = ref<Row[]>([])
 const stats = ref<GrowthStats | null>(null)
 const loading = ref(false)
+const ieltsCount = ref(0)
 
-const filters: { key: 'all' | 'reading' | 'free'; label: string }[] = [
+const filters: { key: 'all' | 'ielts' | 'reading' | 'free'; label: string }[] = [
   { key: 'all', label: '全部' },
+  { key: 'ielts', label: '雅思口语' },
   { key: 'reading', label: '朗读训练' },
   { key: 'free', label: '自由表达' },
 ]
@@ -21,17 +47,99 @@ const trendMax = computed(() => {
   return Math.max(100, ...list.map((item) => item.score))
 })
 
+const IELTS_MODE_LABEL: Record<string, string> = {
+  mock: '完整模考',
+  drill_p1: 'Part 1 快练',
+  drill_p2: 'Part 2 快练',
+  drill_p3: 'Part 3 快练',
+}
+
+const ieltsTone = (band: number): Row['tone'] => (band >= 7 ? 'high' : band >= 6 ? 'mid' : 'low')
+
+const toIeltsRow = (item: {
+  id: string
+  created_at: string
+  mode: string
+  topic?: string
+  band?: number
+  duration_sec?: number
+}): Row => ({
+  id: item.id,
+  kind: 'ielts',
+  title: item.topic || IELTS_MODE_LABEL[item.mode] || '雅思口语',
+  created_at: item.created_at,
+  duration_sec: item.duration_sec || 0,
+  scoreText: item.band != null ? item.band.toFixed(1) : '—',
+  unitText: 'BAND',
+  tone: item.band != null ? ieltsTone(item.band) : 'low',
+  tags: [IELTS_MODE_LABEL[item.mode] || '雅思口语'],
+})
+
+const toPracticeRow = (item: {
+  id: string
+  created_at: string
+  practice_type: string
+  title: string
+  duration_sec: number
+  total_score: number
+  weak_points?: string[]
+}): Row => ({
+  id: item.id,
+  kind: item.practice_type === 'reading' ? 'reading' : 'free',
+  title: item.title,
+  created_at: item.created_at,
+  duration_sec: item.duration_sec,
+  scoreText: String(item.total_score),
+  unitText: '分',
+  tone: item.total_score >= 90 ? 'high' : item.total_score >= 80 ? 'mid' : 'low',
+  tags: (item.weak_points || []).slice(0, 2),
+})
+
 const loadHistory = async () => {
   loading.value = true
-  try {
-    const data = await practiceApi.records(filter.value)
-    records.value = data.items
-  } catch (error) {
-    if (handleActivationError(error)) return
-    uni.showToast({ title: (error as Error).message, icon: 'none' })
-  } finally {
-    loading.value = false
+  const collected: Row[] = []
+
+  // 雅思记录先拉：它是主产品线，拉不到不该影响中文记录展示
+  if (filter.value === 'all' || filter.value === 'ielts') {
+    try {
+      const data = await ieltsApi.records(30)
+      ieltsCount.value = data.items?.length || 0
+      collected.push(...(data.items || []).map(toIeltsRow))
+    } catch {
+      ieltsCount.value = 0
+    }
+  } else {
+    // 即使不展示，也要知道有没有雅思记录（成长页空态会用到）
+    void ieltsApi
+      .records(1)
+      .then((data) => {
+        ieltsCount.value = data.items?.length || 0
+      })
+      .catch(() => {
+        ieltsCount.value = 0
+      })
   }
+
+  // 中文记录按原接口取（未激活会 403，属预期）
+  if (filter.value !== 'ielts') {
+    try {
+      const data = await practiceApi.records(filter.value === 'all' ? 'all' : filter.value)
+      collected.push(...(data.items || []).map(toPracticeRow))
+    } catch (error) {
+      if (handleActivationError(error)) {
+        loading.value = false
+        return
+      }
+      // 未激活时中文记录 403 是预期，不弹错误；只要雅思有内容就照常展示
+      if (!collected.length && filter.value !== 'ielts') {
+        uni.showToast({ title: (error as Error).message, icon: 'none' })
+      }
+    }
+  }
+
+  collected.sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+  rows.value = collected
+  loading.value = false
 }
 
 const loadStats = async () => {
@@ -42,22 +150,30 @@ const loadStats = async () => {
   }
 }
 
-const switchFilter = (key: 'all' | 'reading' | 'free') => {
+const switchFilter = (key: 'all' | 'ielts' | 'reading' | 'free') => {
   filter.value = key
-  loadHistory()
+  void loadHistory()
 }
 
-const openRecord = (item: PracticeRecord) => {
+const openRecord = (item: Row) => {
+  if (item.kind === 'ielts') {
+    uni.navigateTo({ url: `/pages/report/report?record_id=${item.id}` })
+    return
+  }
   uni.navigateTo({ url: `/pages/practice-report/practice-report?record_id=${item.id}` })
 }
 
-const typeText = (type: string) => (type === 'reading' ? '朗读训练' : '自由表达')
-const scoreTone = (score: number) => (score >= 90 ? 'high' : score >= 80 ? 'mid' : 'low')
+const typeText = (row: Row) =>
+  row.kind === 'ielts' ? '雅思口语' : row.kind === 'reading' ? '朗读训练' : '自由表达'
 const fmtDate = (value: string) => (value || '').slice(5, 16)
 const fmtDuration = (seconds: number) => {
   const total = Math.round(seconds || 0)
   return total >= 60 ? `${Math.floor(total / 60)}分${total % 60}秒` : `${total}秒`
 }
+/** 雅思记录用 m:ss 更像成绩单，中文训练用「X分Y秒」更口语 */
+const durationText = (row: Row) =>
+  row.kind === 'ielts' ? fmtClock(row.duration_sec) || '—' : fmtDuration(row.duration_sec)
+
 
 onLoad((options: any) => {
   if (options?.tab === 'growth') tab.value = 'growth'
@@ -91,19 +207,19 @@ onShow(() => {
         </view>
       </view>
 
-      <view v-if="records.length" class="record-list">
-        <view v-for="item in records" :key="item.id" class="record" @click="openRecord(item)">
+      <view v-if="rows.length" class="record-list">
+        <view v-for="item in rows" :key="`${item.kind}-${item.id}`" class="record" @click="openRecord(item)">
           <view class="record-body">
-            <text class="record-type">{{ typeText(item.practice_type) }}</text>
+            <text class="record-type">{{ typeText(item) }}</text>
             <text class="record-title">{{ item.title }}</text>
-            <text class="record-meta">{{ fmtDate(item.created_at) }} · {{ fmtDuration(item.duration_sec) }}</text>
-            <view v-if="item.weak_points?.length" class="record-tags">
-              <text v-for="(tag, index) in item.weak_points.slice(0, 2)" :key="index" class="record-tag">{{ tag }}</text>
+            <text class="record-meta">{{ fmtDate(item.created_at) }} · {{ durationText(item) }}</text>
+            <view v-if="item.tags.length" class="record-tags">
+              <text v-for="(tag, index) in item.tags" :key="index" class="record-tag">{{ tag }}</text>
             </view>
           </view>
-          <view class="record-score" :class="scoreTone(item.total_score)">
-            <text class="score-num">{{ item.total_score }}</text>
-            <text class="score-unit">分</text>
+          <view class="record-score" :class="item.tone">
+            <text class="score-num">{{ item.scoreText }}</text>
+            <text class="score-unit">{{ item.unitText }}</text>
           </view>
         </view>
       </view>
@@ -167,12 +283,16 @@ onShow(() => {
             </view>
             <text class="mini-score">{{ item.total_score }}分</text>
           </view>
-          <text v-if="!records.length" class="card-footnote">暂无最近训练</text>
+          <text v-if="!rows.length" class="card-footnote">暂无最近训练</text>
         </view>
       </view>
       <view v-else class="empty">
         <text class="empty-title">成长从第一次开始</text>
-        <text class="empty-desc">完成训练后，这里会显示趋势和薄弱点</text>
+        <text class="empty-desc">
+          {{ ieltsCount
+            ? `雅思口语的 band 不走这里的百分制趋势，可在「历史记录」里查看那 ${ieltsCount} 次。`
+            : '完成训练后，这里会显示趋势和薄弱点' }}
+        </text>
       </view>
     </view>
   </view>

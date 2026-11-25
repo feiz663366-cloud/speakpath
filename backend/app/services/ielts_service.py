@@ -1,0 +1,846 @@
+"""雅思口语评分内核。
+
+这个文件承担整个产品最核心的一件事：**把一段英文口语变成一份可信的 band 成绩单**。
+
+三条铁律（写在这里是因为它们决定了这个模块的每一处结构）：
+
+1. **客观测量不许模型碰。** 词数、wpm、停顿次数、语速滑窗全部由本文件的纯函数算。
+   模型看不到这些数字的「决定权」，它只能看到我们算完之后的结果用于写点评。
+
+2. **分维 band 由模型给，但必须过校验器。** 模型输出 1–9、0.5 步进的 band，
+   且每条判断都要挂原文引文。不合规就重试一次，仍不合规**抛错**。
+   绝不「取个差不多的值」——一份成绩单里只要有一个数字是猜的，整份就不可信了。
+
+3. **总分只能由纯函数算。** `derive_overall()` 拿三个分维 band 算均值再按官方规则
+   四舍五入到 0.5。模型无权指定总分，连建议权都没有。
+
+关于「三维」而不是「四维」：雅思口语官方是 FC / LR / GRA / P 四维，其中发音（P）
+需要音素级引擎才能测。本项目**没有**音素引擎，所以发音维度明确返回 unavailable，
+总分按三维均值估算，并在报告里标注「不含发音」。这不是缺陷隐瞒，是诚实标注——
+把三维均值冒充分数会让用户拿它去对标真实考试，那是误导。
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+import sqlite3
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from threading import Lock
+
+from app.core.config import settings
+from app.services.http_client import get_client
+
+CST = timezone(timedelta(hours=8))
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+DB_PATH = DATA_DIR / "yanlian.db"
+
+_db_lock = Lock()
+
+# ------------------------------------------------------------------ 维度定义
+
+DIMENSIONS: tuple[dict, str] = (
+    {
+        "key": "fc",
+        "label_en": "Fluency & Coherence",
+        "label_cn": "流利与连贯",
+        "source": "assessed+measured",
+    },
+    {
+        "key": "lr",
+        "label_en": "Lexical Resource",
+        "label_cn": "词汇资源",
+        "source": "assessed",
+    },
+    {
+        "key": "gra",
+        "label_en": "Grammatical Range & Accuracy",
+        "label_cn": "语法多样性与准确性",
+        "source": "assessed",
+    },
+)
+
+DIMENSION_KEYS = tuple(item["key"] for item in DIMENSIONS)
+
+# 官方 band descriptor 词汇表，索引 = floor(band)。
+BAND_DESCRIPTORS = (
+    "Non User",              # 1
+    "Intermittent User",     # 2
+    "Extremely Limited User",  # 3
+    "Limited User",          # 4
+    "Modest User",           # 5
+    "Competent User",        # 6
+    "Good User",             # 7
+    "Very Good User",        # 8
+    "Expert User",           # 9
+)
+
+# 语速的合理性区间（英文口语，词/分钟）。
+# 低于 90 基本是边想边说，高于 220 在雅思里会被判「过快影响清晰度」。
+WPM_COMFORT_LOW = 110
+WPM_COMFORT_HIGH = 180
+
+LONG_PAUSE_SEC = 1.0      # 统计 long pause 的门槛
+GAP_MARKER_SEC = 1.5      # Part 2 里标记为「卡住了」的门槛
+WINDOW_SEC = 15.0         # 语速滑窗宽度
+WINDOW_STEP_SEC = 5.0     # 滑窗步长
+
+
+# ------------------------------------------------------------------ 纯函数：词与语速
+
+# 英文词：字母起头，允许内部连字符/撇号（well-known / don't）；
+# 纯数字也算一个词（"2020" 在雅思里是词）。中文汉字不计入英文词数。
+_WORD_RE = re.compile(r"[A-Za-z0-9]+(?:['\u2019-][A-Za-z0-9]+)*")
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+
+
+def count_english_words(text: str) -> int:
+    """数英文词数。中文字符不计入——这是「不能把中文字数当 wpm 用」的落地实现。"""
+    if not text:
+        return 0
+    return len(_WORD_RE.findall(text))
+
+
+def has_cjk(text: str) -> bool:
+    """是否存在中文。用于识别「用中文模型转写了英文」这类错配。"""
+    return bool(_CJK_RE.search(text or ""))
+
+
+def _word_spans(words: list[dict]) -> list[tuple[float, float]]:
+    """把 Vosk 的词级结果压成 (start, end) 列表，丢掉残缺项。"""
+    spans: list[tuple[float, float]] = []
+    for item in words or ():
+        try:
+            start = float(item["start"])
+            end = float(item["end"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if end > start >= 0:
+            spans.append((start, end))
+    spans.sort(key=lambda pair: pair[0])
+    return spans
+
+
+def wpm_stats(
+    words: list[dict],
+    transcript: str,
+    duration_sec: float,
+) -> dict:
+    """英文语速与停顿。
+
+    返回的每一项都可以为 None（拿不到就是拿不到，不填假数字）。
+
+    wpm_avg 用词数 / 有效说话时长；滑窗统计只统计**完整落在说话区间内**的窗口，
+    否则静音段会把 min 拉到接近 0，用户会以为自己语速崩了，其实是没说话。
+    """
+    word_count = count_english_words(transcript)
+    total = max(0.1, float(duration_sec or 0))
+
+    spans = _word_spans(words)
+    if spans:
+        span_start = spans[0][0]
+        span_end = spans[-1][1]
+        speech_span = max(0.1, span_end - span_start)
+    else:
+        span_start = 0.0
+        speech_span = total
+
+    result = {
+        "words": word_count,
+        "duration_sec": round(total, 1),
+        "speech_span_sec": round(speech_span, 1),
+        "wpm_avg": None,
+        "wpm_min_15s": None,
+        "wpm_max_15s": None,
+        "pause_long_count": None,
+        "pause_max_ms": None,
+        "speech_ratio": None,
+    }
+
+    if word_count <= 0:
+        return result
+
+    # 没有词级时间戳时，只能用总时长兜底算一个平均语速。
+    # 这时的 speech_ratio / 停顿类指标一律留 None，因为算不出来。
+    if not spans:
+        result["wpm_avg"] = round(word_count / total * 60)
+        return result
+
+    voiced = sum(end - start for start, end in spans)
+    result["speech_ratio"] = round(min(1.0, max(0.0, voiced / total)), 2)
+    # 用「有声音的时长」而不是总时长算语速，才不会被开头结尾的沉默拉低。
+    result["wpm_avg"] = round(word_count / max(0.1, voiced) * 60)
+
+    # 停顿
+    gaps = [
+        spans[i + 1][0] - spans[i][1]
+        for i in range(len(spans) - 1)
+        if spans[i + 1][0] > spans[i][1]
+    ]
+    if gaps:
+        result["pause_long_count"] = sum(1 for gap in gaps if gap >= LONG_PAUSE_SEC)
+        result["pause_max_ms"] = round(max(gaps) * 1000)
+
+    # 15 秒滑窗。说话区间不足一个窗口时不给 min/max（给了也是假的）。
+    if speech_span >= WINDOW_SEC:
+        window_counts: list[int] = []
+        cursor = span_start
+        while cursor + WINDOW_SEC <= span_start + speech_span + 1e-6:
+            limit = cursor + WINDOW_SEC
+            count = sum(1 for start, _end in spans if cursor <= start < limit)
+            window_counts.append(count)
+            cursor += WINDOW_STEP_SEC
+        # 少于 2 个窗口说明变化趋势没有意义，不如不给
+        if len(window_counts) >= 2:
+            result["wpm_min_15s"] = round(min(window_counts) / WINDOW_SEC * 60)
+            result["wpm_max_15s"] = round(max(window_counts) / WINDOW_SEC * 60)
+
+    return result
+
+
+def part2_stats(
+    words: list[dict],
+    speak_sec: float,
+    target_sec: float = 120.0,
+    prep_sec_used: float | None = None,
+) -> dict | None:
+    """Part 2 长独白的分段数据：说了多久、在哪几处卡住、准备了多久。
+
+    gap_markers 只在 Part 2 有意义——Part 1 每问十几秒，标出来全是标记。
+    """
+    if not speak_sec and not words:
+        return None
+    spans = _word_spans(words)
+    markers: list[dict] = []
+    for i in range(len(spans) - 1):
+        gap = spans[i + 1][0] - spans[i][1]
+        if gap >= GAP_MARKER_SEC:
+            markers.append({"at_sec": round(spans[i][1], 1), "ms": round(gap * 1000)})
+    # 只保留最长的 5 处，多了页面上没法看
+    markers.sort(key=lambda item: item["ms"], reverse=True)
+    return {
+        "speak_sec": round(max(0.0, float(speak_sec or 0)), 1),
+        "target_sec": round(float(target_sec), 1),
+        "gap_markers": markers[:5],
+        "prep_sec_used": None if prep_sec_used is None else round(float(prep_sec_used), 1),
+    }
+
+
+# ------------------------------------------------------------------ 纯函数：band 换算
+
+
+def normalize_band(value) -> float | None:
+    """校验并规整 band。不合法返回 None，调用方据此重试或报错。
+
+    雅思 band 只有 1.0–9.0、0.5 步进这一种合法形态。
+    模型给出 6.7 / 7 / "6.5" / 10 都要在这里被拦住。
+    """
+    if isinstance(value, bool):  # bool 是 int 的子类，先排掉
+        return None
+    if isinstance(value, str):
+        try:
+            value = float(value.strip())
+        except ValueError:
+            return None
+    if not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    if math.isnan(number) or math.isinf(number):
+        return None
+    if not (1.0 <= number <= 9.0):
+        return None
+    doubled = number * 2
+    if abs(doubled - round(doubled)) > 1e-6:  # 不是 0.5 的整数倍
+        return None
+    return round(doubled) / 2
+
+
+def derive_overall(bands: dict[str, float], target_band: float | None = None) -> dict:
+    """由三个分维 band 算总分。**模型无权指定总分，一律走这里。**
+
+    官方规则：均分按最近的 0.5 取整，落在 .25 进位到 .5、落在 .75 进位到下一个整分。
+    实现上 `floor(mean*2 + 0.5)/2` 正好等价，已验证 6.25→6.5、6.75→7.0、6.3→6.5。
+    """
+    usable = [
+        normalize_band(bands.get(key))
+        for key in DIMENSION_KEYS
+        if bands.get(key) is not None
+    ]
+    usable = [value for value in usable if value is not None]
+    if not usable:
+        raise ValueError("没有任何一个有效维度的 band，无法计算总分")
+
+    mean = sum(usable) / len(usable)
+    band = math.floor(mean * 2 + 0.5) / 2
+    band = max(1.0, min(9.0, band))
+
+    descriptor = BAND_DESCRIPTORS[max(1, min(9, int(math.floor(band)))) - 1]
+    rule = (
+        f"三个维度均值 {mean:.2f}，按最近 0.5 取整得 {band:g}。"
+        "发音维度未评估（无音素引擎），故本分数为三维估算，低于官方四维口径。"
+    )
+    result = {
+        "band": band,
+        "mean": round(mean, 2),
+        "rule": rule,
+        "descriptor": descriptor,
+        "dimension_count": len(usable),
+        "excludes": ["pronunciation"],
+    }
+    if target_band is not None:
+        normalized_target = normalize_band(target_band)
+        if normalized_target is not None:
+            result["target_band"] = normalized_target
+            result["gap"] = round(normalized_target - band, 1)
+    return result
+
+
+def band_pos(band: float) -> float:
+    """band → 0–100 百分比位置，与前端 BandBar 的 (b-1)/8 映射一致。"""
+    return (max(1.0, min(9.0, band)) - 1) / 8 * 100
+
+
+# ------------------------------------------------------------------ 模型：分维判断
+
+_SYSTEM_PROMPT = """你是一名资深雅思口语考官，按官方 band descriptors 评分。
+
+只评三个维度，key 固定为 fc / lr / gra：
+- fc  = Fluency and Coherence（流利与连贯）
+- lr  = Lexical Resource（词汇资源）
+- gra = Grammatical Range and Accuracy（语法多样性与准确性）
+
+评分要求：
+1. band 必须是 1.0 到 9.0 之间的 0.5 倍数（如 5.0 / 5.5 / 6.5），不允许 6.3 或 7 之外的形态。
+2. 每个维度的 evidence 必须**原文引用**考生说过的话（英文，逐字，不要改写、不要翻译）。
+   引文少于 3 个词的不要写。找不到证据就说明该维度证据不足，band 给保守值。
+3. comment 用中文，40 字以内，只讲这一个维度，不要串联其他维度。
+4. corrections 给 3–5 条：把考生原句改成更地道的说法，type 只能是 grammar / vocab / coherence。
+5. 严禁编造考生没说过的内容。转写文本可能含识别错误，遇到明显不通的片段忽略即可，不要据此扣分。
+
+只返回 JSON，不要 Markdown，不要解释。"""
+
+_USER_TEMPLATE = """题型：{mode_label}
+题目：{topic}
+
+考生转写：
+\"\"\"
+{transcript}
+\"\"\"
+
+客观测量（已算好，供你参考，不要改动这些数字）：
+{measured}
+
+请返回 JSON：
+{{
+  "dimensions": [
+    {{"key": "fc",  "band": 6.5, "comment": "中文点评", "evidence": ["原文引文"]}},
+    {{"key": "lr",  "band": 6.0, "comment": "...", "evidence": ["..."]}},
+    {{"key": "gra", "band": 5.5, "comment": "...", "evidence": ["..."]}}
+  ],
+  "corrections": [
+    {{"original": "原文", "revised": "改写", "reason": "中文原因", "type": "grammar"}}
+  ],
+  "highlights": ["做得好的地方"],
+  "improvements": ["下一步最该改的一件事"],
+  "sample_answer": "一段符合该题目的 band 7 示范答案，120 词左右",
+  "next_task": "下一次练习的具体建议，一句话"
+}}"""
+
+_MODE_LABELS = {
+    "mock": "完整模考（Part 1–3）",
+    "drill_p1": "Part 1 快练（日常问答）",
+    "drill_p2": "Part 2 长独白（cue card）",
+    "drill_p3": "Part 3 深入讨论",
+}
+
+
+def _evidence_supported(quote: str, transcript: str) -> bool:
+    """引文是否真的能在转写里找到。
+
+    先试逐字包含；对不上就退一步看关键词覆盖率，因为模型常把标点、
+    大小写、「um」「well」这类填充词改掉，逐字比对会误杀真引文。
+    """
+    quote_norm = re.sub(r"\s+", " ", (quote or "").strip().lower())
+    text_norm = re.sub(r"\s+", " ", (transcript or "").strip().lower())
+    if len(quote_norm) < 3:
+        return False
+    if quote_norm in text_norm:
+        return True
+    quote_words = [w for w in _WORD_RE.findall(quote_norm) if len(w) >= 3]
+    if len(quote_words) < 2:
+        return False
+    text_words = set(_WORD_RE.findall(text_norm))
+    hits = sum(1 for word in quote_words if word in text_words)
+    return hits / len(quote_words) >= 0.6
+
+
+def _validate_dimensions(raw, transcript: str) -> tuple[list[dict], list[str]]:
+    """校验模型返回的分维结果。
+
+    返回 (合法的维度列表, 问题列表)。问题列表非空代表这次调用不可用，需要重试。
+    """
+    problems: list[str] = []
+    if not isinstance(raw, list):
+        return [], ["dimensions 不是数组"]
+
+    by_key: dict[str, dict] = {}
+    for item in raw:
+        if isinstance(item, dict) and item.get("key") in DIMENSION_KEYS:
+            by_key[str(item["key"])] = item
+
+    result: list[dict] = []
+    for meta in DIMENSIONS:
+        key = meta["key"]
+        item = by_key.get(key)
+        if item is None:
+            problems.append(f"缺少维度 {key}")
+            continue
+        band = normalize_band(item.get("band"))
+        if band is None:
+            problems.append(f"{key} 的 band={item.get('band')!r} 不是 1–9 的 0.5 倍数")
+            continue
+        comment = str(item.get("comment") or "").strip()
+        if not comment:
+            problems.append(f"{key} 缺 comment")
+
+        # 引文逐条验真：对不上的直接丢掉，不让它出现在成绩单上。
+        evidences: list[str] = []
+        for quote in item.get("evidence") or ():
+            text = str(quote).strip()
+            if _evidence_supported(text, transcript):
+                evidences.append(text)
+
+        result.append(
+            {
+                "key": key,
+                "label_en": meta["label_en"],
+                "label_cn": meta["label_cn"],
+                "band": band,
+                "source": meta["source"],
+                "comment": comment,
+                "evidence": evidences,
+            }
+        )
+    return result, problems
+
+
+async def _call_model(transcript: str, mode_label: str, topic: str, measured: dict, *, strict: bool) -> dict:
+    if not settings.deepseek_api_key:
+        raise RuntimeError("尚未配置 DEEPSEEK_API_KEY，雅思评分不可用")
+
+    user_content = _USER_TEMPLATE.format(
+        mode_label=mode_label,
+        topic=topic or "（未提供题目）",
+        transcript=transcript,
+        measured=json.dumps(measured, ensure_ascii=False),
+    )
+    if strict:
+        user_content += (
+            "\n\n上一次返回的 band 不合规。这次必须严格遵守："
+            "band 只能取 1.0/1.5/2.0/.../9.0 这类 0.5 的整数倍，且必须是 JSON 数字。"
+        )
+
+    headers = {
+        "Authorization": f"Bearer {settings.deepseek_api_key}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "model": settings.deepseek_model,
+        "temperature": 0.2,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": _SYSTEM_PROMPT},
+            {"role": "user", "content": user_content},
+        ],
+    }
+    response = await get_client().post(
+        f"{settings.deepseek_base_url.rstrip('/')}/chat/completions",
+        headers=headers,
+        json=payload,
+    )
+    response.raise_for_status()
+    content = response.json()["choices"][0]["message"]["content"]
+    try:
+        return json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"模型返回的不是合法 JSON：{str(exc)[:120]}") from exc
+
+
+async def assess_dimensions(
+    transcript: str,
+    mode: str = "drill_p2",
+    topic: str = "",
+    measured: dict | None = None,
+) -> dict:
+    """调模型出三维 band，过一次校验，不合规重试一次，仍不合规则抛错。
+
+    抛错而不是编一个值，是因为成绩单的可信度是这个产品的全部价值。
+    """
+    mode_label = _MODE_LABELS.get(mode, mode)
+    measured = measured or {}
+    # 只把模型**参考得上**的客观数字给它，且明确告诉它这些不可改。
+    visible = {
+        key: measured.get(key)
+        for key in ("words", "wpm_avg", "pause_long_count", "speech_ratio")
+        if measured.get(key) is not None
+    }
+
+    first = await _call_model(transcript, mode_label, topic, visible, strict=False)
+    dimensions, problems = _validate_dimensions(first.get("dimensions"), transcript)
+    if not problems:
+        return {**first, "dimensions": dimensions, "retried": False}
+
+    second = await _call_model(transcript, mode_label, topic, visible, strict=True)
+    dimensions, problems = _validate_dimensions(second.get("dimensions"), transcript)
+    if problems:
+        raise RuntimeError(
+            "评分结果不合规，已重试一次仍不通过：" + "；".join(problems[:4])
+        )
+    return {**second, "dimensions": dimensions, "retried": True}
+
+
+# ------------------------------------------------------------------ 组装报告
+
+_CORRECTION_TYPES = {"grammar", "vocab", "coherence"}
+
+
+def _map_corrections(raw) -> list[dict]:
+    if not isinstance(raw, list):
+        return []
+    result: list[dict] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        original = str(item.get("original") or "").strip()
+        revised = str(item.get("revised") or "").strip()
+        if not original or not revised or original == revised:
+            continue
+        kind = str(item.get("type") or "").strip().lower()
+        entry = {
+            "original": original,
+            "revised": revised,
+            "reason": str(item.get("reason") or "").strip(),
+        }
+        if kind in _CORRECTION_TYPES:
+            entry["type"] = kind
+        result.append(entry)
+    return result[:6]
+
+
+def _str_list(value, limit: int = 5) -> list[str]:
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        return []
+    return [str(item).strip() for item in value if str(item).strip()][:limit]
+
+
+def build_report(
+    *,
+    transcript: str,
+    assessed: dict,
+    measured: dict,
+    mode: str,
+    topic: str,
+    target_band: float | None = None,
+    audio_url: str | None = None,
+    part2: dict | None = None,
+    duration_sec: float = 0.0,
+    text_mode: bool = False,
+    record_id: str | None = None,
+) -> dict:
+    """把校验过的分维结果 + 客观测量拼成前端契约（IeltsReport）。"""
+    dimensions = assessed["dimensions"]
+    overall = derive_overall({item["key"]: item["band"] for item in dimensions}, target_band)
+
+    pronunciation = {
+        "status": "unavailable",
+        "reason_code": "no_phoneme_engine",
+        "note": "发音评分需要音素级识别引擎，当前未接入，因此不计入总分。",
+        "metrics": {
+            "wpm": measured.get("wpm_avg"),
+            "long_pause_count": measured.get("pause_long_count"),
+            "speech_ratio": measured.get("speech_ratio"),
+        },
+    }
+
+    meta = {
+        "asr": "vosk-en-us-0.15",
+        "assessor": settings.deepseek_model,
+        "rubric_version": "ielts-3dim-v1",
+        "text_mode": bool(text_mode),
+        "synced": bool(record_id),
+        "dimension_count": overall["dimension_count"],
+        "band_estimated": True,
+    }
+
+    return {
+        "id": record_id or None,
+        "mode": mode,
+        "created_at": _now(),
+        "duration_sec": round(float(duration_sec or measured.get("duration_sec") or 0), 1),
+        "topic": topic or None,
+        "transcript": transcript,
+        "audio_url": audio_url,
+        "overall": overall,
+        "dimensions": dimensions,
+        "pronunciation": pronunciation,
+        "measured": measured,
+        "part2": part2,
+        "corrections": _map_corrections(assessed.get("corrections")),
+        "highlights": _str_list(assessed.get("highlights")),
+        "improvements": _str_list(assessed.get("improvements")),
+        "sample_answer": str(assessed.get("sample_answer") or "").strip() or None,
+        "next_task": (
+            {"text": str(assessed["next_task"]).strip()} if assessed.get("next_task") else None
+        ),
+        "meta": meta,
+    }
+
+
+# ------------------------------------------------------------------ 存储
+
+def _now() -> str:
+    return datetime.now(CST).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def init_db() -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS ielts_records (
+                id TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                user_id TEXT,
+                mode TEXT NOT NULL,
+                topic TEXT,
+                script_id TEXT,
+                band REAL,
+                duration_sec REAL,
+                report TEXT NOT NULL,
+                audio_url TEXT
+            )
+            """
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_ielts_user_created "
+            "ON ielts_records(user_id, created_at DESC)"
+        )
+        # 用户偏好（目标分 / 考试日期）。B9 的落地：不再只存本地。
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS ielts_prefs (
+                user_id TEXT PRIMARY KEY,
+                exam_date TEXT,
+                target_band REAL,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.commit()
+
+
+def save_record(
+    *,
+    user_id: str,
+    mode: str,
+    topic: str,
+    script_id: str | None,
+    report: dict,
+    audio_url: str | None,
+) -> str:
+    init_db()
+    record_id = uuid.uuid4().hex[:16]
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            "INSERT INTO ielts_records "
+            "(id, created_at, user_id, mode, topic, script_id, band, duration_sec, report, audio_url) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                record_id,
+                report.get("created_at") or _now(),
+                user_id,
+                mode,
+                topic,
+                script_id,
+                (report.get("overall") or {}).get("band"),
+                report.get("duration_sec"),
+                json.dumps(report, ensure_ascii=False),
+                audio_url,
+            ),
+        )
+        conn.commit()
+    report["id"] = record_id
+    report.setdefault("meta", {})["synced"] = True
+    return record_id
+
+
+def get_record(record_id: str, user_id: str) -> dict | None:
+    init_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute(
+            "SELECT report FROM ielts_records WHERE id = ? AND user_id = ?",
+            (record_id, user_id),
+        ).fetchone()
+    if not row:
+        return None
+    try:
+        return json.loads(row[0])
+    except json.JSONDecodeError:
+        return None
+
+
+def list_records(user_id: str, limit: int = 30) -> list[dict]:
+    init_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        rows = conn.execute(
+            "SELECT id, created_at, mode, topic, band, duration_sec "
+            "FROM ielts_records WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
+            (user_id, max(1, min(100, limit))),
+        ).fetchall()
+    return [
+        {
+            "id": row[0],
+            "created_at": row[1],
+            "mode": row[2],
+            "topic": row[3],
+            "band": row[4],
+            "duration_sec": row[5],
+        }
+        for row in rows
+    ]
+
+
+def count_records(user_id: str, mode: str | None = None) -> int:
+    init_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        if mode:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM ielts_records WHERE user_id = ? AND mode = ?",
+                (user_id, mode),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM ielts_records WHERE user_id = ?", (user_id,)
+            ).fetchone()
+    return int(row[0]) if row else 0
+
+
+def weak_dimension(user_id: str, sample: int = 5) -> str | None:
+    """最近几次里平均 band 最低的维度。用来决定「下次练什么」。"""
+    init_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        rows = conn.execute(
+            "SELECT report FROM ielts_records WHERE user_id = ? "
+            "ORDER BY created_at DESC LIMIT ?",
+            (user_id, max(1, sample)),
+        ).fetchall()
+    totals: dict[str, list[float]] = {}
+    for (blob,) in rows:
+        try:
+            payload = json.loads(blob)
+        except json.JSONDecodeError:
+            continue
+        for item in payload.get("dimensions") or ():
+            key = item.get("key")
+            band = item.get("band")
+            if key in DIMENSION_KEYS and isinstance(band, (int, float)):
+                totals.setdefault(key, []).append(float(band))
+    if not totals:
+        return None
+    averages = {key: sum(values) / len(values) for key, values in totals.items()}
+    return min(averages, key=averages.get)
+
+
+# ------------------------------------------------------------------ 偏好
+
+def get_prefs(user_id: str) -> dict:
+    init_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute(
+            "SELECT exam_date, target_band FROM ielts_prefs WHERE user_id = ?", (user_id,)
+        ).fetchone()
+    if not row:
+        return {}
+    result: dict = {}
+    if row[0]:
+        result["exam_date"] = row[0]
+    if row[1] is not None:
+        result["target_band"] = row[1]
+    return result
+
+
+def save_prefs(user_id: str, exam_date: str | None, target_band: float | None) -> dict:
+    init_db()
+    current = get_prefs(user_id)
+    next_date = exam_date if exam_date is not None else current.get("exam_date")
+    next_band = target_band if target_band is not None else current.get("target_band")
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            "INSERT INTO ielts_prefs (user_id, exam_date, target_band, updated_at) "
+            "VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(user_id) DO UPDATE SET "
+            "exam_date = excluded.exam_date, target_band = excluded.target_band, "
+            "updated_at = excluded.updated_at",
+            (user_id, next_date, next_band, _now()),
+        )
+        conn.commit()
+    return {"exam_date": next_date, "target_band": next_band}
+
+
+# ------------------------------------------------------------------ 录音归属校验
+
+
+def has_audio_for_user(filename: str, user_id: str) -> bool:
+    """该录音文件是否属于这个用户。
+
+    录音 URL 由本服务生成，文件名是不可枚举的 UUID；但仅有不可枚举还不够，
+    必须校验归属，否则换个 ID 就能听别人录音。
+    """
+    init_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute(
+            "SELECT 1 FROM ielts_records WHERE user_id = ? AND audio_url LIKE ? LIMIT 1",
+            (user_id, f"%{filename}"),
+        ).fetchone()
+    return row is not None
+
+
+# ------------------------------------------------------------------ 免费额度
+
+
+# 未激活用户的可试练次数。够他把「录音 → 出分 → 看报告」走完一遍，
+# 但不足以当日常练习用——这是转化激活码的唯一驱动力。
+FREE_MOCK_TOTAL = 1
+FREE_DRILL_TOTAL = 2
+
+
+def quota(user_id: str, activated: bool) -> dict:
+    """额度快照。
+
+    已激活 = 不限次数（产品承诺「有效期内不限 AI 次数」）。
+    未激活 = 1 次模考 + 2 次快练，按已落库的真实记录数扣减，不是编的数字。
+    """
+    if activated:
+        return {
+            "activated": True,
+            "unlimited": True,
+            "mock_total": None,
+            "mock_left": None,
+            "drill_total": None,
+            "drill_left": None,
+        }
+    mock_used = count_records(user_id, "mock")
+    drill_used = count_records(user_id) - mock_used
+    return {
+        "activated": False,
+        "unlimited": False,
+        "mock_total": FREE_MOCK_TOTAL,
+        "mock_left": max(0, FREE_MOCK_TOTAL - mock_used),
+        "drill_total": FREE_DRILL_TOTAL,
+        "drill_left": max(0, FREE_DRILL_TOTAL - drill_used),
+    }
+

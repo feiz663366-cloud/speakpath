@@ -36,7 +36,7 @@ export function isNeedActivation(error: unknown): boolean {
 
 type Options = {
   path: string
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PUT'
   data?: unknown
   timeout?: number
   /** 是否需要登录（默认 true）。公开接口传 false，避免无谓的登录流程 */

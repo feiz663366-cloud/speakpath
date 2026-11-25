@@ -18,12 +18,11 @@
  */
 import { computed, ref } from 'vue'
 import { onBackPress, onHide, onLoad, onUnload } from '@dcloudio/uni-app'
-import { practiceApi } from '../../services/practice-api'
+import { ieltsApi, fmtClock, REPORT_CACHE_KEY, type SessionPartInput } from '../../services/ielts-api'
 import { handleActivationError } from '../../services/http'
 import { RecordingCapture, arrayBufferToBase64 } from '../../services/recording-capture'
 import { SpeechPlayer } from '../../services/speech-playback'
-import { pickExamScript, type ExamScript } from '../../services/exam-scripts'
-import { fmtClock } from '../../services/ielts-api'
+import { emptyScript, fetchExamScript, type ExamScript } from '../../services/exam-scripts'
 
 /* ---------------------------------------------------------------- 类型 */
 type Mode = 'mock' | 'drill_p1' | 'drill_p2' | 'drill_p3'
@@ -61,7 +60,7 @@ const DRAFT_TTL = 24 * 60 * 60 * 1000
 
 /* ---------------------------------------------------------------- 状态 */
 const mode = ref<Mode>('mock')
-const script = ref<ExamScript>(pickExamScript(0))
+const script = ref<ExamScript>(emptyScript())
 const queue = ref<Slot[]>([])
 const queueIndex = ref(0)
 const phase = ref<Phase>('brief')
@@ -113,6 +112,14 @@ let nudged = false
 let finishing = false
 let pendingTimers: ReturnType<typeof setTimeout>[] = []
 let speech: SpeechPlayer | null = null
+/**
+ * 已完成的录音会话，按 Part 归属。
+ * 评分时把这些 session_id 交给后端，由后端拉取词级时间戳自行计算语速/停顿——
+ * 客观测量必须留在服务端，前端只负责告诉它「哪几段录音、各属哪个 Part」。
+ */
+let recordedSessions: SessionPartInput[] = []
+/** Part 2 实际用掉的准备时间（秒）。真实准备时长会影响流利度判断的解释。 */
+let prepSecUsed: number | null = null
 
 const later = (fn: () => void, ms: number) => {
   const id = setTimeout(() => {
@@ -177,7 +184,9 @@ const buildQueue = (src: ExamScript, m: Mode): Slot[] => {
 
   if (m === 'mock' || m === 'drill_p1') pushQuestions(1, src.part1)
   if (m === 'mock' || m === 'drill_p2') {
-    out.push(makeSlot(2, 'p2', 'PART 2 · CUE CARD', src.part2.title, src.part2.cn, P2_SPEAK_SEC))
+    out.push(
+      makeSlot(2, 'p2', 'PART 2 · CUE CARD', src.part2.title, src.part2.cn, src.speakSec || P2_SPEAK_SEC),
+    )
   }
   if (m === 'mock' || m === 'drill_p3') pushQuestions(3, src.part3)
   return out
@@ -220,13 +229,14 @@ const enterPrompt = () => {
 
 const enterPrep = () => {
   phase.value = 'prep'
-  prepLeft.value = P2_PREP_SEC
+  const prepSec = script.value.prepSec || P2_PREP_SEC
+  prepLeft.value = prepSec
   prepStartedAt = Date.now()
   caption.value = ''
   stopTicker()
   // 切后台计时继续（真实考场不停）：用时间戳算，不靠累加
   ticker = setInterval(() => {
-    const left = P2_PREP_SEC - Math.floor((Date.now() - prepStartedAt) / 1000)
+    const left = prepSec - Math.floor((Date.now() - prepStartedAt) / 1000)
     prepLeft.value = Math.max(0, left)
     caption.value = left <= 10 ? '还剩 10 秒' : left <= 30 ? '还剩 30 秒' : ''
     if (left <= 0) {
@@ -243,6 +253,11 @@ const enterAnswer = () => {
   hintText.value = ''
   caption.value = ''
   elapsedMs.value = 0
+  // Part 2 的准备时长如实记录：跳过准备和用满 60 秒，对流利度的解释不一样
+  if (current.value?.part === 2) {
+    prepSecUsed = prepStartedAt ? Math.round((Date.now() - prepStartedAt) / 1000) : 0
+  }
+  prepStartedAt = 0
   silentSec = 0
   peakLevel = 0
   nudged = false
@@ -291,12 +306,16 @@ const startTicker = () => {
 
 const startCapture = async () => {
   try {
-    const session = await practiceApi.createSession()
+    // 必须走 /ielts/asr/session（英文模型）。/practice 那条是中文模型，
+    // 用它识别英文会得到同音汉字，报告再准用户也不会信。
+    const session = await ieltsApi.createSession()
     sessionId = session.session_id
   } catch (error) {
     if (handleActivationError(error)) return
     errorText.value = `识别服务未就绪：${(error as Error).message}`
     hintText.value = errorText.value
+    phase.value = 'error'
+    return
   }
 
   try {
@@ -320,7 +339,7 @@ const enqueueChunk = (pcm: ArrayBuffer) => {
   const sid = sessionId
   chain = chain
     .then(async () => {
-      await practiceApi.feedChunk(sid, base64)
+      await ieltsApi.feedChunk(sid, base64)
     })
     .catch(() => {
       /* 单块失败不影响整体，结束时以最终结果为准 */
@@ -363,20 +382,14 @@ const finalizeSlot = async (slot: Slot) => {
     return
   }
   try {
-    const res = await practiceApi.finishSession(sid)
+    const res = await ieltsApi.finishSession(sid)
     slot.transcript = res.transcript || ''
-    slot.audioUrl = res.audio_url
+    slot.audioUrl = res.audio_url || undefined
     slot.status = slot.transcript ? 'ok' : slot.seconds < 2 ? 'no_audio' : 'asr_failed'
     if (slot.transcript) {
-      practiceApi
-        .punctuate(slot.transcript)
-        .then((result) => {
-          if (result.text && slot.transcript === result.text) return
-          if (result.text && slot.status === 'ok') slot.transcript = result.text
-        })
-        .catch(() => {
-          /* 断句失败不影响使用 */
-        })
+      // 记下这次会话，评分时交给后端算客观指标。
+      // 不做标点补全：中文标点模型会给英文句子插句号，反而把转写搞脏。
+      recordedSessions.push({ session_id: sid, part: slot.part })
     }
   } catch (error) {
     if (handleActivationError(error)) return
@@ -470,6 +483,9 @@ const retrySlot = (slot: Slot) => {
 /* ---------------------------------------------------------------- 生成成绩单 */
 const combinedTranscript = () => queue.value.map((slot) => slot.transcript.trim()).filter(Boolean).join('\n')
 
+/** 所有作答的总秒数。后端在拿不到词级时间戳时用它兜底算语速。 */
+const totalSeconds = () => queue.value.reduce((sum, slot) => sum + (slot.seconds || 0), 0)
+
 const generate = async () => {
   if (allTooShort.value) return
   phase.value = 'analyzing'
@@ -482,17 +498,22 @@ const generate = async () => {
   }, 1000)
 
   try {
-    const report = await practiceApi.evaluate({
-      session_id: null,
+    const result = await ieltsApi.evaluate({
+      mode: mode.value,
+      topic: script.value.part2.title || script.value.id,
+      script_id: script.value.id || undefined,
+      sessions: recordedSessions,
+      // 始终以页面上的最终文本为准：校对步骤允许用户改错字，
+      // 改了却还按原始识别结果评分，用户会觉得「我的修改没生效」。
+      // 客观指标仍由后端用 session 里的词级时间戳算，不受这段文本影响。
       transcript: combinedTranscript(),
-      practice_type: 'free',
-      prompt: script.value.part2.title,
-      material_id: null,
-      board: null,
-      duration_target_sec: P2_SPEAK_SEC,
+      duration_sec: totalSeconds(),
+      prep_sec_used: prepSecUsed ?? undefined,
+      text_mode: textMode.value,
+      save: true,
     })
     clearInterval(noteTimer)
-    uni.setStorageSync('yanlianPracticeReport', report)
+    uni.setStorageSync(REPORT_CACHE_KEY, result.report)
     // 报告页据此区分 ESTIMATED BAND / PART 2 · ESTIMATE（IA §15 禁止单 Part 冒充总分）
     uni.setStorageSync('yanlianExamMode', mode.value)
     try {
@@ -538,6 +559,7 @@ const saveDraft = () => {
     uni.setStorageSync(DRAFT_KEY, {
       mode: mode.value,
       scriptId: script.value.id,
+      script: script.value,
       queue: queue.value,
       queueIndex: queueIndex.value,
       textMode: textMode.value,
@@ -583,7 +605,7 @@ const applyDraft = (draft: any): boolean => {
   if (Date.now() - Number(draft.savedAt || 0) > DRAFT_TTL) return false
   if (String(draft.mode || '') !== mode.value) return false
   if (!Array.isArray(draft.queue) || !draft.queue.length) return false
-  script.value = pickExamScript(0)
+  script.value = draft.script && typeof draft.script === 'object' ? draft.script : emptyScript()
   queue.value = draft.queue as Slot[]
   queueIndex.value = Math.min(Number(draft.queueIndex || 0), queue.value.length - 1)
   textMode.value = !!draft.textMode
@@ -591,13 +613,23 @@ const applyDraft = (draft: any): boolean => {
   return true
 }
 
-onLoad((options: any) => {
+onLoad(async (options: any) => {
   const raw = String(options?.mode || '')
   if (raw === 'drill_p1' || raw === 'drill_p2' || raw === 'drill_p3') mode.value = raw
   else mode.value = 'mock'
 
-  const seed = Number(options?.seed || 0)
-  script.value = pickExamScript(Number.isFinite(seed) ? seed : 0)
+  // 题面一律向后端要。失败就明确报错——题面是内容资产，
+  // 前端兜底一份内置题目等于把题库偷偷搬回代码里，发版才能换题。
+  const requestedScriptId = String(options?.script || '') || undefined
+  phase.value = 'brief'
+  try {
+    script.value = await fetchExamScript(mode.value, requestedScriptId)
+  } catch (error) {
+    if (handleActivationError(error)) return
+    phase.value = 'error'
+    errorText.value = `题目加载失败：${(error as Error).message || '请检查网络后重试'}`
+    return
+  }
 
   let draft: any = null
   try {
@@ -719,7 +751,7 @@ const statusText = computed(() => {
         <text v-for="(bullet, index) in script.part2.bullets" :key="index" class="cue__bullet">· {{ bullet }}</text>
         <text class="cue__closing">{{ script.part2.closing }}</text>
       </view>
-      <view class="prompt__cn">
+      <view v-if="script.part2.cn" class="prompt__cn">
         <text class="prompt__cn-toggle" @click="showCn = !showCn">{{ showCn ? '收起中文' : '查看中文' }}</text>
         <text v-if="showCn" class="prompt__cn-text">{{ script.part2.cn }}</text>
       </view>
@@ -732,9 +764,9 @@ const statusText = computed(() => {
     <view v-else-if="phase === 'prompt'" class="prompt">
       <text class="prompt__label">{{ progressLabel }}</text>
       <yl-quote :text="current?.en || ''" />
-      <view class="prompt__cn">
+      <view v-if="current?.cn" class="prompt__cn">
         <text class="prompt__cn-toggle" @click="showCn = !showCn">{{ showCn ? '收起中文' : '查看中文' }}</text>
-        <text v-if="showCn && current?.cn" class="prompt__cn-text">{{ current.cn }}</text>
+        <text v-if="showCn" class="prompt__cn-text">{{ current.cn }}</text>
       </view>
       <text class="prompt__meta">{{ ttsSpeaking ? '考官正在提问' : ' ' }}</text>
       <view class="prompt__cta">

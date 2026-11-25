@@ -5,22 +5,32 @@
  * 一屏只有一个实心墨色块：底部固定主按钮。目录列表是文字行，不是按钮。
  * 全屏只有一处双规则线（分数对照块），且**零朱砂**——首页不是批改场景。
  *
- * 数据现状：后端还没有 band 分数（B1/B2 未排期），所以「当前分」拿不到就不显示数字，
- * 走「尚未测过」空状态（IA §7.3）。带 `?preview=1` 时载入显式示例数据，仅用于视觉自检。
+ * 数据来源（2026-11 已全部接真实后端）：
+ * - 考试日期 / 目标分 ← /ielts/prefs（本地缓存先渲染，后端异步覆盖）
+ * - 当前分与最近练习 ← /ielts/records
+ * - 今日建议题面 ← /ielts/scripts（后端按「最近最弱维度 + 日期」挑题）
+ * 拿不到就显示空状态，不编数字。
  */
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import { activationApi } from '../../services/activation-api'
-import { practiceApi } from '../../services/practice-api'
 import {
   daysToExam,
-  fmtClock,
+  ieltsApi,
   isPreviewRequest,
   loadPrefs,
-  quotaFromUsed,
+  quotaView,
   savePrefs,
+  syncPrefs,
+  type DimensionKey,
   type DrillMode,
+  type QuotaSnapshot,
 } from '../../services/ielts-api'
+
+const DIMENSION_LABEL: Record<DimensionKey, string> = {
+  fc: '流利连贯',
+  lr: '词汇',
+  gra: '语法',
+}
 
 const sbHeight = ref(0)
 try {
@@ -34,14 +44,29 @@ const preview = ref(false)
 const examDate = ref('')
 const targetBand = ref<number | null>(null)
 const currentBand = ref<number | null>(null)
-const usedCount = ref(0)
-const needActivation = ref(false)
-const recordsCount = ref<number | null>(null)
+const quotaSnapshot = ref<QuotaSnapshot | null>(null)
 const lastAt = ref('')
-const lastDur = ref('')
+const todayTitle = ref('今天练 Part 2')
+const todayReason = ref('先做一次快练，约 4 分钟')
+const todayScriptId = ref<string | undefined>()
+const topicCount = ref(0)
 
 const examDays = computed(() => daysToExam(examDate.value))
-const quota = computed(() => quotaFromUsed(usedCount.value))
+const quota = computed(() => quotaView(quotaSnapshot.value, 'drill_p2'))
+
+/**
+ * 页脚提示：未激活时把「还剩几次体验」说清楚。
+ * 这是转化激活码的关键信息，藏在别的页面就等于没说。
+ * 措辞刻意避开「购买/升级/价格」——个人主体不能站内收费，出现这类字会被驳回。
+ */
+const footText = computed(() => {
+  if (preview.value) return '示例数据，非真实成绩。'
+  if (quota.value.unlimited) return '成绩仅用于练习参考，非官方考试成绩'
+  const left = quota.value.left
+  if (left <= 0) return '体验次数已用完。成绩仅用于练习参考，非官方考试成绩'
+  return `体验练习 · 还剩 ${left} 次。成绩仅用于练习参考`
+})
+
 /** picker 需要一个合法默认值，空字符串在部分安卓机型上会取不到日期 */
 const pickerValue = computed(() => {
   if (examDate.value) return examDate.value
@@ -56,50 +81,72 @@ const headMeta = computed(() => {
   return `考试日期已过`
 })
 
-const noteText = computed(() => {
+/** 分数摘要：当前 / 目标 / 差距。三者缺一就不拼，不显示半截信息。 */
+const scoreLine = computed(() => {
   if (currentBand.value == null) return ''
-  const gap = targetBand.value != null ? `差 ${(targetBand.value - currentBand.value).toFixed(1)}` : ''
-  return gap
+  const parts = [`当前 ${currentBand.value.toFixed(1)}`]
+  if (targetBand.value != null) {
+    parts.push(`目标 ${targetBand.value.toFixed(1)}`)
+    const gap = Number((targetBand.value - currentBand.value).toFixed(1))
+    parts.push(gap > 0 ? `差 ${gap.toFixed(1)}` : '已达目标')
+  }
+  return parts.join('  ·  ')
 })
-
-// TODO(backend): B5/B6 今日建议要由「最近最弱维度 + 未练过话题」生成；
-// 现在只能给出默认脚本 + 本机最近一次练习时间作为依据。
-const todayTitle = computed(() => '今天练 Part 2')
-const todayReason = computed(() => {
-  if (lastAt.value) return `上次练习 ${lastAt.value}${lastDur.value ? ` · ${lastDur.value}` : ''}`
-  return '先做一次快练，约 4 分钟'
-})
-
-const showQuota = computed(() => needActivation.value || preview.value)
-const quotaCaption = computed(() =>
-  quota.value.left <= 1 ? '这是最后一次体验练习。' : `本次为体验练习 · 还剩 ${quota.value.left} 次`,
-)
 
 const load = async () => {
-  const prefs = loadPrefs()
-  examDate.value = prefs.exam_date || ''
-  targetBand.value = prefs.target_band ?? 7.0 // TODO(settings-page): 目标分由设置页写入，先给 7.0 作展示默认值
+  // 先用本地缓存渲染，首屏不等网络
+  const cached = loadPrefs()
+  examDate.value = cached.exam_date || ''
+  targetBand.value = cached.target_band ?? null
+
+  // 偏好、额度、记录、今日脚本互不依赖，并行拉
+  void syncPrefs().then((prefs) => {
+    examDate.value = prefs.exam_date || ''
+    targetBand.value = prefs.target_band ?? null
+  })
+
+  void ieltsApi
+    .quota()
+    .then((snapshot) => {
+      quotaSnapshot.value = snapshot
+    })
+    .catch(() => {
+      /* 未登录/未激活时拿不到额度，首页照常显示，不弹错误 */
+    })
+
+  // 题库数量：公开接口，顺便验证后端在线
+  void ieltsApi
+    .topics()
+    .then((library) => {
+      topicCount.value = library.families.reduce((sum, family) => sum + family.part2_count, 0)
+    })
+    .catch(() => {
+      topicCount.value = 0
+    })
 
   try {
-    const status = await activationApi.me()
-    needActivation.value = !!status.activation_required
+    const res = await ieltsApi.records(1)
+    const latest = res.items?.[0]
+    if (latest) {
+      currentBand.value = latest.band ?? null
+      lastAt.value = (latest.created_at || '').slice(5, 10)
+    }
   } catch {
-    // 静默：未登录/网络失败时首页仍可用，不弹错误（首页不该被鉴权噪音打断）
-    needActivation.value = false
+    currentBand.value = null
   }
 
   try {
-    const res = await practiceApi.records('all')
-    const items = res.items || []
-    recordsCount.value = items.length
-    usedCount.value = items.length
-    if (items[0]) {
-      lastAt.value = (items[0].created_at || '').slice(5, 10)
-      lastDur.value = fmtClock(items[0].duration_sec)
+    const script = await ieltsApi.script({ mode: 'drill_p2' })
+    todayTitle.value = script.title || script.topic || '今天练 Part 2'
+    todayScriptId.value = script.script_id
+    const weak = script.weak_dimension
+    if (weak) {
+      todayReason.value = `最近最弱是${DIMENSION_LABEL[weak]}${script.family_cn ? ` · ${script.family_cn}` : ''}`
+    } else if (lastAt.value) {
+      todayReason.value = `上次练习 ${lastAt.value}`
     }
   } catch {
-    // 未激活时 records 会 403 —— 这是预期行为，不当错误处理
-    recordsCount.value = null
+    // 拿不到脚本就用默认文案，不影响开始练习
   }
 
   if (__ENABLE_PREVIEW__ && preview.value) {
@@ -107,11 +154,7 @@ const load = async () => {
     // __ENABLE_PREVIEW__ 是构建期字面量，默认构建下整块被摇掉
     currentBand.value = 6.5
     targetBand.value = 7.0
-    usedCount.value = 1
-    needActivation.value = true
-    recordsCount.value = 17
     lastAt.value = '03-14'
-    lastDur.value = '3:52'
   }
 }
 
@@ -119,15 +162,17 @@ const onPickDate = (e: any) => {
   const value = (e?.detail?.value as string) || ''
   if (!value) return
   examDate.value = value
-  savePrefs({ exam_date: value })
+  void savePrefs({ exam_date: value })
 }
 
 /**
  * 模考与快练都进同一个页面，由 mode 驱动阶段脚本（IA §5.1「同一状态机」）。
- * 不再经过 seedPracticeTask：那是中文口才训练的任务落地，与雅思题面无关。
+ * script 参数来自「今日建议」或题库页点选，带上它就是练指定的那道题。
  */
-const startPractice = (mode: DrillMode) => {
-  uni.navigateTo({ url: `/pages/exam/exam?mode=${mode}` })
+const startPractice = (mode: DrillMode, scriptId?: string) => {
+  const query = [`mode=${mode}`]
+  if (scriptId) query.push(`script=${encodeURIComponent(scriptId)}`)
+  uni.navigateTo({ url: `/pages/exam/exam?${query.join('&')}` })
 }
 
 /** 朗读打分（0–100 连续量，与雅思 band 是两套量纲，不给来源标签） */
@@ -137,14 +182,14 @@ const startReading = () => uni.navigateTo({ url: '/pages/reading/reading' })
 const startEnglish = () => uni.navigateTo({ url: '/pages/english/english' })
 
 const goRecords = () => uni.navigateTo({ url: '/pages/practice-history/practice-history' })
-const goTopics = () =>
-  uni.showToast({ title: '题库将在下一批开放', icon: 'none' }) // TODO(next-batch): /pages/topics/topics
+const goTopics = () => uni.navigateTo({ url: '/pages/topics/topics' })
 
 onLoad((options: any) => {
   // 构建开关 + 显式参数双条件，缺一不可（见 ielts-api.ts 的 PREVIEW_ENABLED 说明）
   preview.value = isPreviewRequest(options)
 })
-onShow(() => load())
+onShow(() => void load())
+
 </script>
 
 <template>
@@ -164,11 +209,12 @@ onShow(() => load())
       </view>
 
       <text class="h1">训练</text>
+      <text v-if="scoreLine" class="cover__score">{{ scoreLine }}</text>
 
-      <view class="focus-card" @click="startPractice('drill_p2')">
+      <view class="focus-card" @click="startPractice('drill_p2', todayScriptId)">
         <text class="focus-card__eyebrow">TODAY · 4 MIN</text>
-        <text class="focus-card__title">今天，只练一件事</text>
-        <text class="focus-card__body">把一个想法讲完整，比追求更多更有效。</text>
+        <text class="focus-card__title">{{ todayTitle }}</text>
+        <text class="focus-card__body">{{ todayReason }}</text>
         <text class="focus-card__action">开始 →</text>
       </view>
 
@@ -203,13 +249,13 @@ onShow(() => load())
           <view class="row__rule" />
         </view>
         <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="goTopics">
-          <text class="row__title">自由表达</text>
-          <text class="row__value">AI</text>
+          <text class="row__title">题库</text>
+          <text class="row__value">{{ topicCount ? `${topicCount} 题` : '—' }}</text>
           <view class="row__chevron" />
         </view>
       </view>
 
-      <text class="foot">成绩仅用于练习参考，非官方考试成绩</text>
+      <text class="foot">{{ footText }}</text>
     </view>
 
     <app-bottom-nav active="train" />
@@ -280,6 +326,15 @@ onShow(() => load())
   font-family: $font-cn;
   font-size: $fs-body;
   line-height: $lh-body;
+  color: $ink-600;
+}
+
+/* 分数摘要：当前 / 目标 / 差距。等宽数字对齐，避免刷新时数字跳动。 */
+.cover__score {
+  display: block;
+  margin-top: $sp-3;
+  @include meta;
+  font-variant-numeric: tabular-nums;
   color: $ink-600;
 }
 

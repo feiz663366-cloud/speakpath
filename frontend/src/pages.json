@@ -12,7 +12,7 @@
       "style": {
         "navigationBarTitleText": "朗读打分",
         "navigationStyle": "custom",
-        "navigationBarBackgroundColor": "#F5F3EE"
+        "navigationBarBackgroundColor": "#EAF2F7"
       }
     },
     {
@@ -20,7 +20,7 @@
       "style": {
         "navigationBarTitleText": "成长",
         "navigationStyle": "custom",
-        "navigationBarBackgroundColor": "#F5F3EE"
+        "navigationBarBackgroundColor": "#EAF2F7"
       }
     },
     {
@@ -28,7 +28,7 @@
       "style": {
         "navigationBarTitleText": "雅思口语",
         "navigationStyle": "custom",
-        "navigationBarBackgroundColor": "#F5F3EE",
+        "navigationBarBackgroundColor": "#EAF2F7",
         "disableScroll": false
       }
     },
@@ -36,7 +36,7 @@
       "path": "pages/practice-train/practice-train",
       "style": {
         "navigationBarTitleText": "练习中",
-        "navigationBarBackgroundColor": "#F5F3EE"
+        "navigationBarBackgroundColor": "#EAF2F7"
       }
     },
     {
@@ -44,49 +44,63 @@
       "style": {
         "navigationBarTitleText": "训练报告",
         "navigationStyle": "custom",
-        "navigationBarBackgroundColor": "#F5F3EE"
+        "navigationBarBackgroundColor": "#EAF2F7"
       }
     },
     {
       "path": "pages/practice-report/practice-report",
       "style": {
         "navigationBarTitleText": "训练分析",
-        "navigationBarBackgroundColor": "#F5F3EE"
+        "navigationBarBackgroundColor": "#EAF2F7"
       }
     },
     {
       "path": "pages/practice-history/practice-history",
       "style": {
         "navigationBarTitleText": "训练记录",
-        "navigationBarBackgroundColor": "#F5F3EE"
+        "navigationBarBackgroundColor": "#EAF2F7"
       }
     },
     {
       "path": "pages/activate/activate",
       "style": {
         "navigationBarTitleText": "激活",
-        "navigationBarBackgroundColor": "#F5F3EE"
+        "navigationBarBackgroundColor": "#EAF2F7"
       }
     },
     {
       "path": "pages/profile/profile",
       "style": {
         "navigationBarTitleText": "我的",
-        "navigationBarBackgroundColor": "#F5F3EE"
+        "navigationBarBackgroundColor": "#EAF2F7"
+      }
+    },
+    {
+      "path": "pages/topics/topics",
+      "style": {
+        "navigationBarTitleText": "题库",
+        "navigationBarBackgroundColor": "#EAF2F7"
+      }
+    },
+    {
+      "path": "pages/settings/settings",
+      "style": {
+        "navigationBarTitleText": "设置",
+        "navigationBarBackgroundColor": "#EAF2F7"
       }
     },
     {
       "path": "pages/english/english",
       "style": {
         "navigationBarTitleText": "英语口语",
-        "navigationBarBackgroundColor": "#F5F3EE"
+        "navigationBarBackgroundColor": "#EAF2F7"
       }
     },
     {
       "path": "pages/english-report/english-report",
       "style": {
         "navigationBarTitleText": "口语复盘",
-        "navigationBarBackgroundColor": "#F5F3EE"
+        "navigationBarBackgroundColor": "#EAF2F7"
       }
     },
     {
@@ -94,7 +108,7 @@
       "style": {
         "navigationBarTitleText": "英语口语对话",
         "navigationStyle": "custom",
-        "navigationBarBackgroundColor": "#F5F7FA"
+        "navigationBarBackgroundColor": "#EAF2F7"
       }
     },
     {
@@ -102,14 +116,14 @@
       "style": {
         "navigationBarTitleText": "实时通话",
         "navigationStyle": "custom",
-        "navigationBarBackgroundColor": "#0D1B2A"
+        "navigationBarBackgroundColor": "#243447"
       }
     }
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "言练 AI",
-    "navigationBarBackgroundColor": "#F5F3EE",
-    "backgroundColor": "#F5F3EE"
+    "navigationBarBackgroundColor": "#EAF2F7",
+    "backgroundColor": "#EAF2F7"
   }
 }

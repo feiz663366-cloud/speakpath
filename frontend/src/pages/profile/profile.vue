@@ -3,10 +3,15 @@ import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { activationApi, formatExpireCn, type MemberStatus } from '../../services/activation-api'
 import { practiceApi, type GrowthStats } from '../../services/practice-api'
+import { ieltsApi } from '../../services/ielts-api'
 
 const status = ref<MemberStatus | null>(null)
 const stats = ref<GrowthStats | null>(null)
 const loading = ref(true)
+/** 雅思练习的最近一次 band 与累计数据。band 与百分制不能混算，所以单列 */
+const ieltsCount = ref(0)
+const ieltsMinutes = ref(0)
+const latestBand = ref<number | null>(null)
 
 const activated = computed(() => !!status.value?.activated)
 
@@ -23,10 +28,20 @@ const memberSub = computed(() => {
   return `全部训练已解锁 · 有效期至 ${formatExpireCn(status.value.vip_expire_at)}`
 })
 
-const totalCount = computed(() => (activated.value ? stats.value?.total_count ?? 0 : 0))
-const avgScore = computed(() => (activated.value ? stats.value?.avg_score ?? 0 : 0))
-const totalMinutes = computed(() =>
-  activated.value ? Math.round((stats.value?.total_duration_sec ?? 0) / 60) : 0,
+/** 累计训练 = 中文训练次数 + 雅思次数（两条产品线都算练习） */
+const totalCount = computed(
+  () => (activated.value ? (stats.value?.total_count ?? 0) : 0) + ieltsCount.value,
+)
+/** 最近 band 是这条产品的主指标；没有雅思记录时退回中文训练的平均分 */
+const headlineScore = computed(() => {
+  if (latestBand.value != null) return latestBand.value.toFixed(1)
+  if (activated.value && stats.value?.avg_score) return String(stats.value.avg_score)
+  return '—'
+})
+const headlineLabel = computed(() => (latestBand.value != null ? '最近 band' : '平均分'))
+const totalMinutes = computed(
+  () =>
+    (activated.value ? Math.round((stats.value?.total_duration_sec ?? 0) / 60) : 0) + ieltsMinutes.value,
 )
 
 const load = async () => {
@@ -44,6 +59,20 @@ const load = async () => {
       stats.value = null
     }
   }
+  // 雅思记录只需要登录，不要求激活（未激活也能练 3 次）
+  try {
+    const data = await ieltsApi.records(50)
+    const items = data.items || []
+    ieltsCount.value = items.length
+    ieltsMinutes.value = Math.round(
+      items.reduce((sum, item) => sum + (item.duration_sec || 0), 0) / 60,
+    )
+    latestBand.value = items.find((item) => item.band != null)?.band ?? null
+  } catch {
+    ieltsCount.value = 0
+    ieltsMinutes.value = 0
+    latestBand.value = null
+  }
   loading.value = false
 }
 
@@ -52,6 +81,8 @@ const goHistory = (tab: 'history' | 'growth') =>
   uni.navigateTo({ url: `/pages/practice-history/practice-history?tab=${tab}` })
 /** 首页是训练中枢（雅思 / 朗读 / 英语），旧的中文训练枢纽页已下线，不要再跳 /pages/practice/practice */
 const goPractice = () => uni.reLaunch({ url: '/pages/index/index' })
+const goTopics = () => uni.navigateTo({ url: '/pages/topics/topics' })
+const goSettings = () => uni.navigateTo({ url: '/pages/settings/settings' })
 
 onShow(() => {
   load()
@@ -91,8 +122,8 @@ onShow(() => {
       </view>
       <view class="stat-divider" />
       <view class="stat-item">
-        <text class="stat-value">{{ avgScore }}</text>
-        <text class="stat-label">平均分</text>
+        <text class="stat-value">{{ headlineScore }}</text>
+        <text class="stat-label">{{ headlineLabel }}</text>
       </view>
       <view class="stat-divider" />
       <view class="stat-item">
@@ -115,8 +146,16 @@ onShow(() => {
         <text class="menu-label">成长记录</text>
         <text class="menu-arrow">›</text>
       </view>
+      <view class="menu-item" @click="goTopics">
+        <text class="menu-label">题库</text>
+        <text class="menu-arrow">›</text>
+      </view>
       <view class="menu-item" :class="{ highlight: !activated }" @click="goActivate">
         <text class="menu-label">{{ activated ? '激活码 · 续期' : '输入激活码' }}</text>
+        <text class="menu-arrow">›</text>
+      </view>
+      <view class="menu-item" @click="goSettings">
+        <text class="menu-label">设置 · 目标分与考试日期</text>
         <text class="menu-arrow">›</text>
       </view>
     </view>
@@ -124,7 +163,7 @@ onShow(() => {
     <view class="about">
       <text class="about-title">ABOUT</text>
       <text class="about-text">
-        言练 AI 是一款中文表达训练工具。通过朗读练习、自由表达与 AI 点评，帮助你提升表达的逻辑性、清晰度与临场反应。
+        言练 AI 是雅思口语与英语朗读训练工具。通过模拟真实考场流程、三维 band 评估与逐句改写，帮助你提升流利度、词汇与语法表现。
       </text>
       <text class="about-text">
         练习录音仅用于本次识别与评分，评分完成后保存在你的训练记录中，不在其他场景使用。

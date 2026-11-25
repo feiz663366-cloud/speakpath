@@ -3,22 +3,17 @@
  *
  * 依据：docs/IA_AND_FLOWS.md §6.3「字段级数据契约」。
  *
- * ⚠️ 现状（必须知道）：后端目前给不出雅思字段。band rubric（B1）、总分换算（B2）、
- * 发音空结构（B3）、报告分区字段（B4）、分段转写（B7）、额度（B8）、偏好（B9）
- * 全部未排期。所以本文件做三件事，且只做这三件事：
+ * 后端已具备完整评分能力（见 backend/app/services/ielts_service.py）：
+ * 三维 band（fc / lr / gra）、总分换算、英文词数与 wpm、15 秒语速滑窗、
+ * Part 2 分段、免费额度、偏好同步。因此本文件不再有「字段留空等后端」的分支，
+ * 而是**如实映射**后端返回，并把「后端确实没给」的东西显式表达为空状态。
  *
- * 1. 按契约把类型定义完整（后端补齐后前端不用改结构）；
- * 2. 真实链路（`fetchIeltsReport`）只映射后端**确实返回**的字段，
- *    其余一律留 `undefined`，并逐项标 `// TODO(backend): 字段名`；
- * 3. 提供一份**显式的**预览数据（`PREVIEW_REPORT`），只在页面带 `?preview=1` 时使用，
- *    页面上会打出「示例数据」标记。它不参与真实链路，绝不冒充后端数据。
- *
- * 不做的事（重要）：不把后端五维百分制线性映射成 band（那是 IA §15 明确禁止的
- * 「降级伪造」）；不把中文「字/分」当成英文 wpm；不静默 catch 成空对象后假装成功。
- * 拿不到就不给，页面据此渲染空状态或整块不渲染（IA §6.5）。
+ * 一条仍然成立的原则：发音维度永远返回 `status: 'unavailable'`。
+ * 这不是缺字段，是事实——没有音素引擎就算不出发音分，给个数字才是骗人。
+ * 相应地总分是三维估算，报告里必须带 `meta.band_estimated` 标记。
  */
-
-import { audioUrl as buildAudioUrl, practiceApi, type PracticeReport } from './practice-api'
+import { audioUrl as buildAudioUrl, type PracticeReport } from './practice-api'
+import { authRequest } from './http'
 
 /* ------------------------------------------------------------------ *
  * 1. 类型契约
@@ -27,12 +22,13 @@ import { audioUrl as buildAudioUrl, practiceApi, type PracticeReport } from './p
 export type Band = number // 1–9，0.5 步进
 export type DimensionKey = 'fc' | 'lr' | 'gra'
 export type IeltsMode = 'mock' | 'drill_p1' | 'drill_p2' | 'drill_p3'
+/** 首页入口只区分这两种 */
+export type DrillMode = 'drill_p2' | 'mock'
 
 export type IeltsDimension = {
   key: DimensionKey
   label_en: string
   label_cn: string
-  /** AI 评估出的 band；后端未提供时为 undefined */
   band?: Band
   /** assessed = 仅 AI 文本评估；assessed+measured = 含声学测量 */
   source: 'assessed' | 'assessed+measured'
@@ -47,12 +43,16 @@ export type IeltsOverall = {
   descriptor?: string
   target_band?: Band
   gap?: number
+  /** 参与计算的维度数。3 = 不含发音 */
+  dimension_count?: number
+  excludes?: string[]
 }
 
 export type IeltsPronunciation = {
   /** 永不出现数值 */
   status: 'unavailable'
   reason_code?: string
+  note?: string
   metrics?: {
     wpm?: number
     long_pause_count?: number
@@ -70,13 +70,13 @@ export type IeltsMeasured = {
   speech_ratio?: number
   words?: number
   duration_sec?: number
+  speech_span_sec?: number
 }
 
 export type IeltsPart2 = {
   speak_sec?: number
   target_sec?: number
   gap_markers?: { at_sec: number; ms: number }[]
-  notes_used?: boolean
   prep_sec_used?: number
 }
 
@@ -101,14 +101,12 @@ export type IeltsReportMeta = {
   asr?: string
   assessor?: string
   rubric_version?: string
-  user_edited_transcript?: boolean
-  edited_spans?: number
-  /** true = 键盘作答降级（无语音测量数据） */
   text_mode?: boolean
-  /** 是否已经落到后端记录（false = 仅本地缓存） */
   synced?: boolean
-  /** true = 前端预览数据，不是后端返回。仅 ?preview=1 时出现 */
   preview?: boolean
+  /** true = 总分是三维估算（不含发音） */
+  band_estimated?: boolean
+  dimension_count?: number
 }
 
 export type IeltsReport = {
@@ -125,12 +123,57 @@ export type IeltsReport = {
   measured?: IeltsMeasured
   part2?: IeltsPart2
   corrections?: IeltsCorrection[]
+  highlights?: string[]
+  improvements?: string[]
+  sample_answer?: string | null
   meta?: IeltsReportMeta
   next_task?: IeltsNextTask
 }
 
+/** 题库里的一张 cue card 摘要 */
+export type TopicCard = {
+  id: string
+  title: string
+  challenge: DimensionKey[]
+}
+
+export type TopicFamily = {
+  key: string
+  name_en: string
+  name_cn: string
+  part1_count: number
+  part2_count: number
+  part3_count: number
+  part2: TopicCard[]
+}
+
+export type TopicLibrary = {
+  version?: string
+  prep_sec: number
+  speak_sec: number
+  families: TopicFamily[]
+}
+
+/** 后端下发的练习脚本。题面一律来自这里，前端不再内置题目。 */
+export type IeltsScript = {
+  script_id: string
+  mode: IeltsMode
+  title?: string
+  topic?: string
+  cue_card?: string[]
+  questions?: string[]
+  prep_sec: number
+  speak_sec: number
+  family_key?: string
+  family_cn?: string
+  /** 最近几次里最弱的维度，用来解释「为什么给你这道题」 */
+  weak_dimension?: DimensionKey | null
+  part1?: { id: string; topic: string; questions: string[] }
+  part3?: { id: string; asks: string[] }
+}
+
 /* ------------------------------------------------------------------ *
- * 2. 展示用换算（口径写死在前端，只做展示，不改数据）
+ * 2. 展示用换算（纯展示，不改数据）
  * ------------------------------------------------------------------ */
 
 const BAND_DESCRIPTORS = [
@@ -147,8 +190,7 @@ const BAND_DESCRIPTORS = [
 
 /**
  * band → 雅思官方 descriptor 词汇。
- * TODO(backend): B2 约定 descriptor 由后端按档位下发（6.5 落在 Competent/Good 的边界
- * 由后端定档），前端这里的 floor 只用于后端缺失时的展示兜底。
+ * 后端 `overall.descriptor` 优先；这个函数只作为后端缺失时的展示兜底。
  */
 export function bandDescriptor(band?: number | null): string {
   if (band == null || Number.isNaN(band)) return ''
@@ -169,88 +211,127 @@ export function fmtClock(seconds?: number | null): string {
 }
 
 /* ------------------------------------------------------------------ *
- * 3. 真实链路：后端数据 → 契约
+ * 3. 接口层
  * ------------------------------------------------------------------ */
 
-/**
- * 后端原句改写（五维百分制报告里的 suggestions）映射。
- * original / revised / reason 是后端真实字段；
- * type（语法/词汇/连贯）与 at_sec 后端没有 → 留空，页面就不显示类型标签。
- * TODO(backend): corrections[].type / corrections[].at_sec / corrections[].part
- */
-function mapCorrections(src?: { original: string; revised: string; reason: string }[]): IeltsCorrection[] | undefined {
-  if (!src?.length) return undefined
-  return src
-    .filter((item) => item?.original || item?.revised)
-    .map((item) => ({
-      original: item.original || '',
-      revised: item.revised || '',
-      reason: item.reason || '',
-    }))
+export const ieltsApi = {
+  /** 模块可用性（英文识别模型是否就绪）。模型没装时页面要提前告知，而不是点了没反应 */
+  status: () => authRequest<{ en_model_ready: boolean; topics_version?: string }>({
+    path: '/ielts/status',
+    needAuth: false,
+  }),
+
+  /** 题库总览。公开接口——未激活用户和审核员都要能看到产品里有什么 */
+  topics: () => authRequest<TopicLibrary>({ path: '/ielts/topics', needAuth: false }),
+
+  topicDetail: (familyKey: string) =>
+    authRequest<Record<string, unknown> & { key: string; name_cn: string; part2: TopicCard[] }>({
+      path: `/ielts/topics/${encodeURIComponent(familyKey)}`,
+      needAuth: false,
+    }),
+
+  /**
+   * 取练习脚本。传 scriptId 就用指定题目（题库页点进来的路径），
+   * 不传则由后端按「最近最弱维度 + 日期」挑一道。
+   */
+  script: (opts: { mode: IeltsMode; family?: string; scriptId?: string }) => {
+    const query = [`mode=${opts.mode}`]
+    if (opts.family) query.push(`family=${encodeURIComponent(opts.family)}`)
+    if (opts.scriptId) query.push(`script_id=${encodeURIComponent(opts.scriptId)}`)
+    return authRequest<IeltsScript>({ path: `/ielts/scripts?${query.join('&')}` })
+  },
+
+  /** 英文识别会话。必须走 /ielts 这条，/practice 那条是中文模型 */
+  createSession: () =>
+    authRequest<{ session_id: string; sample_rate: number }>({
+      path: '/ielts/asr/session',
+      method: 'POST',
+      data: {},
+    }),
+
+  feedChunk: (sessionId: string, pcmBase64: string) =>
+    authRequest<{ partial: string; duration_sec: number; words: number }>({
+      path: `/ielts/asr/session/${sessionId}/chunk`,
+      method: 'POST',
+      data: { pcm_base64: pcmBase64 },
+    }),
+
+  finishSession: (sessionId: string) =>
+    authRequest<{
+      transcript: string
+      words: { word: string; start: number; end: number }[]
+      duration_sec: number
+      audio_url: string | null
+      hint?: string
+    }>({
+      path: `/ielts/asr/session/${sessionId}/finish`,
+      method: 'POST',
+      data: {},
+    }),
+
+  /**
+   * 评分。把**会话 ID** 交给后端而不是自己算指标——
+   * 客观测量必须留在服务端，否则同一段录音在两端能算出两个 wpm。
+   */
+  evaluate: (payload: EvaluatePayload) =>
+    authRequest<EvaluateResult>({
+      path: '/ielts/evaluate',
+      method: 'POST',
+      data: payload,
+    }),
+
+  records: (limit = 30) =>
+    authRequest<{ items: IeltsRecordBrief[] }>({ path: `/ielts/records?limit=${limit}` }),
+
+  record: (recordId: string) =>
+    authRequest<{ report: IeltsReport }>({
+      path: `/ielts/records/${encodeURIComponent(recordId)}`,
+    }),
+
+  getPrefs: () => authRequest<IeltsPrefs>({ path: '/ielts/prefs' }),
+
+  savePrefs: (patch: IeltsPrefs) =>
+    authRequest<IeltsPrefs>({ path: '/ielts/prefs', method: 'PUT', data: patch }),
+
+  quota: () => authRequest<QuotaSnapshot>({ path: '/ielts/quota' }),
 }
 
-/**
- * 把当前后端（中文口才五维百分制）的报告适配成契约结构。
- * 只搬运真实存在的字段，不做任何数值换算。
- */
-export function fromPracticeReport(src: PracticeReport, createdAt = ''): IeltsReport {
-  const m = src.metrics
-  const speechRatio =
-    typeof m?.silence_ratio === 'number' ? Math.max(0, Math.min(1, 1 - m.silence_ratio)) : undefined
-
-  return {
-    id: src.record_id ?? undefined,
-    created_at: createdAt || undefined,
-    duration_sec: m?.duration_sec,
-    transcript: src.transcript,
-    audio_url: src.audio_url ?? null,
-
-    // TODO(backend): B5 mode（mock / drill_p2）；topic 需脚本下发
-    mode: undefined,
-    topic: undefined,
-
-    // TODO(backend): B1 三维 band rubric + B2 总分换算（mean / rule / descriptor / gap）
-    // 绝不用 «1 + score/100*8» 之类线性映射冒充 band（IA §15 明确禁止上线）
-    overall: undefined,
-    dimensions: undefined,
-
-    // B3：结构可以现在就给，因为「没有发音分」是事实，不是缺字段
-    pronunciation: {
-      status: 'unavailable',
-      reason_code: 'no_phoneme_engine',
-      metrics: {
-        // TODO(backend): B3 metrics.wpm —— 后端现在给的是中文「字/分」，不能当 wpm 用
-        wpm: undefined,
-        long_pause_count: m?.long_pause_count,
-        speech_ratio: speechRatio,
-      },
-    },
-
-    measured: {
-      // TODO(backend): B4 wpm_avg / wpm_min_15s / wpm_max_15s（需要英文词数 + 15s 滑窗）
-      wpm_avg: undefined,
-      pause_long_count: m?.long_pause_count,
-      pause_max_ms: m?.max_pause_ms,
-      speech_ratio: speechRatio,
-      // TODO(backend): B4 words（英文词数；现在是中文字数 char_count）
-      words: undefined,
-      duration_sec: m?.duration_sec,
-    },
-
-    // TODO(backend): B7 分段转写（speak_sec / gap_markers / prep_sec_used）
-    part2: undefined,
-
-    corrections: mapCorrections(src.suggestions),
-
-    // TODO(backend): B4 meta.asr / assessor / rubric_version / user_edited_transcript
-    meta: {
-      synced: !!src.record_id,
-      text_mode: false,
-    },
-
-    next_task: src.retry_task ? { text: src.retry_task } : undefined,
-  }
+export type IeltsRecordBrief = {
+  id: string
+  created_at: string
+  mode: IeltsMode
+  topic?: string
+  band?: number
+  duration_sec?: number
 }
+
+export type SessionPartInput = {
+  session_id: string
+  part: 1 | 2 | 3
+}
+
+export type EvaluatePayload = {
+  mode: IeltsMode
+  topic?: string
+  script_id?: string
+  sessions?: SessionPartInput[]
+  /** 用户改过的转写文本；不传则用会话识别结果 */
+  transcript?: string
+  duration_sec?: number
+  prep_sec_used?: number
+  text_mode?: boolean
+  save?: boolean
+}
+
+export type EvaluateResult = {
+  record_id: string | null
+  report: IeltsReport
+  quota: QuotaSnapshot
+}
+
+/* ------------------------------------------------------------------ *
+ * 4. 报告读取
+ * ------------------------------------------------------------------ */
 
 export type LoadReportResult = {
   report: IeltsReport | null
@@ -258,25 +339,45 @@ export type LoadReportResult = {
   local: boolean
 }
 
+export const REPORT_CACHE_KEY = 'yanlianIeltsReport'
+
 /**
  * 报告页唯一的数据入口。
  * 优先级：record_id（归档只读） → 本地缓存（刚练完） → 空。
- * 错误不吞：交给调用方决定是跳激活页还是 toast。
+ * 错误不吞：交给调用方决定是跳激活页还是提示。
  */
 export async function fetchIeltsReport(recordId?: string): Promise<LoadReportResult> {
   if (recordId) {
-    const data = await practiceApi.record(recordId)
-    return { report: fromPracticeReport(data.report, data.created_at), local: false }
+    const data = await ieltsApi.record(recordId)
+    return { report: normalizeReport(data.report), local: false }
   }
-  const stored = uni.getStorageSync('yanlianPracticeReport') as PracticeReport | ''
+  const stored = uni.getStorageSync(REPORT_CACHE_KEY) as IeltsReport | ''
   if (!stored || typeof stored !== 'object') return { report: null, local: true }
-  return { report: fromPracticeReport(stored, nowStamp()), local: true }
+  return { report: normalizeReport(stored), local: true }
 }
 
-export function nowStamp(): string {
-  const d = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+/**
+ * 把后端报告规整成契约结构。
+ *
+ * 做两件小事，都不改数据：
+ * 1. 保证 `pronunciation.status` 一定是 'unavailable'——防止哪天后端误加了发音分数
+ *    被前端照单全收，那等于用假数字骗用户。
+ * 2. 补 `band_estimated` 标记。三维估算的成绩单在界面上必须标出来。
+ */
+function normalizeReport(raw: IeltsReport | null | undefined): IeltsReport | null {
+  if (!raw || typeof raw !== 'object') return null
+  const report: IeltsReport = { ...raw }
+  report.pronunciation = {
+    ...(raw.pronunciation || {}),
+    status: 'unavailable',
+    reason_code: raw.pronunciation?.reason_code || 'no_phoneme_engine',
+  }
+  report.meta = {
+    ...(raw.meta || {}),
+    band_estimated: raw.overall?.band != null,
+    dimension_count: raw.overall?.dimension_count ?? raw.dimensions?.length ?? 0,
+  }
+  return report
 }
 
 /** 报告回放地址（带令牌，走 practice-api 的既有实现，不重复造） */
@@ -284,9 +385,40 @@ export function reportAudioUrl(path?: string | null): string {
   return path ? buildAudioUrl(path) : ''
 }
 
+/** 旧版中文报告映射。历史记录里可能还有旧结构，保留只读兼容，新链路不再产生。 */
+export function fromPracticeReport(src: PracticeReport, createdAt = ''): IeltsReport {
+  return {
+    id: src.record_id ?? undefined,
+    created_at: createdAt || undefined,
+    duration_sec: src.metrics?.duration_sec,
+    transcript: src.transcript,
+    audio_url: src.audio_url ?? null,
+    pronunciation: {
+      status: 'unavailable',
+      reason_code: 'no_phoneme_engine',
+      metrics: {
+        wpm: undefined,
+        long_pause_count: src.metrics?.long_pause_count,
+        speech_ratio:
+          typeof src.metrics?.silence_ratio === 'number'
+            ? Math.max(0, Math.min(1, 1 - src.metrics.silence_ratio))
+            : undefined,
+      },
+    },
+    corrections: (src.suggestions || []).map((item) => ({
+      original: item.original || '',
+      revised: item.revised || '',
+      reason: item.reason || '',
+    })),
+    meta: { synced: !!src.record_id, text_mode: false },
+  }
+}
+
 /* ------------------------------------------------------------------ *
- * 4. 用户偏好（考试日期 / 目标分）
- * TODO(backend): B9 偏好应由账号同步；当前按 IA 要求先用本地存储兜底
+ * 5. 用户偏好（考试日期 / 目标分）
+ *
+ * 后端 `/ielts/prefs` 是唯一权威，本地只做缓存：
+ * 首屏 0 等待先读缓存渲染，再异步拉后端覆盖。
  * ------------------------------------------------------------------ */
 
 const PREFS_KEY = 'yanlianIeltsPrefs'
@@ -305,14 +437,37 @@ export function loadPrefs(): IeltsPrefs {
   }
 }
 
-export function savePrefs(patch: IeltsPrefs): IeltsPrefs {
-  const next = { ...loadPrefs(), ...patch }
+function writePrefsCache(next: IeltsPrefs): IeltsPrefs {
   try {
     uni.setStorageSync(PREFS_KEY, next)
   } catch {
     /* 存储失败不阻塞 UI，下次进入沿用旧值 */
   }
   return next
+}
+
+/**
+ * 写偏好：先落本地（立刻生效、离线也不丢），再推后端。
+ * 后端失败时**不抛错也不回滚**——本地已经有了，下次进入会再试一次同步。
+ */
+export async function savePrefs(patch: IeltsPrefs): Promise<IeltsPrefs> {
+  const next = writePrefsCache({ ...loadPrefs(), ...patch })
+  try {
+    const remote = await ieltsApi.savePrefs(patch)
+    return writePrefsCache({ ...next, ...remote })
+  } catch {
+    return next
+  }
+}
+
+/** 从后端拉最新偏好并覆盖本地缓存。未登录/未激活时静默失败。 */
+export async function syncPrefs(): Promise<IeltsPrefs> {
+  try {
+    const remote = await ieltsApi.getPrefs()
+    return writePrefsCache({ ...loadPrefs(), ...remote })
+  } catch {
+    return loadPrefs()
+  }
 }
 
 /** 距考试天数：今天之后为正，当天 0，已过为负；未设置返回 null */
@@ -326,79 +481,48 @@ export function daysToExam(examDate?: string): number | null {
 }
 
 /* ------------------------------------------------------------------ *
- * 5. 免费额度
- * TODO(backend): B8 free_quota { mock_total: 1, mock_left, drill_total: 2, drill_left }
- * 现状：后端没有额度模型，这里用**本地真实计数**兜底（已用次数 = 本机成功落库的报告数），
- * 不是编造的假数字，但也只在单设备上准。
+ * 6. 免费额度
+ *
+ * 后端 `/ielts/quota` 是唯一权威。未激活 = 1 次模考 + 2 次快练；
+ * 已激活 = 不限次数。前端的 total 只用于「还剩 N 次」的展示。
  * ------------------------------------------------------------------ */
 
-export const FREE_QUOTA_TOTAL = 3 // 1 次模考 + 2 次快练
+export type QuotaSnapshot = {
+  activated: boolean
+  unlimited: boolean
+  mock_total: number | null
+  mock_left: number | null
+  drill_total: number | null
+  drill_left: number | null
+}
 
+/** 页面展示用的统一视图 */
 export type QuotaView = {
   left: number
   total: number
+  activated: boolean
+  unlimited: boolean
 }
 
-export function quotaFromUsed(used: number): QuotaView {
-  const safeUsed = Math.max(0, Math.min(FREE_QUOTA_TOTAL, Math.floor(used || 0)))
-  return { left: FREE_QUOTA_TOTAL - safeUsed, total: FREE_QUOTA_TOTAL }
-}
-
-/* ------------------------------------------------------------------ *
- * 6. 练习任务（进练习页前的参数落盘）
- * 沿用既有 practice-train 的 storage 契约，不改服务层。
- * TODO(next-batch): 练习页换成 pages/exam/exam?mode=drill_p2|mock 后，本函数删除
- * ------------------------------------------------------------------ */
-
-export type DrillMode = 'drill_p2' | 'mock'
-
-export type PracticeTaskSeed = {
-  practice_type: 'free'
-  material_id: null
-  title: string
-  prompt: string
-  reference: null
-  board: null
-  duration_target_sec: number
-}
-
-/**
- * 默认题目。IA §13.12 要求题面全部来自后端脚本（B5/B6），后端未就绪前先用前端常量，
- * 这样首屏 0 等待，不阻塞视觉验收。
- * TODO(backend): B6 题库 / B5 模考脚本，替换为服务端下发的 script。
- */
-export const DEFAULT_SCRIPTS: Record<DrillMode, { title: string; prompt: string; targetSec: number }> = {
-  drill_p2: {
-    title: 'Describe a place you like to spend time in',
-    prompt:
-      'Describe a place you like to spend time in. You should say: where it is, how often you go there, what you do there, and explain why you like it.',
-    targetSec: 120,
-  },
-  mock: {
-    title: 'IELTS Speaking · Full Mock',
-    prompt:
-      'Part 1: Hometown and daily routine. Part 2: Describe a decision that changed your life. Part 3: Why do people find big decisions difficult?',
-    targetSec: 720,
-  },
-}
-
-export function seedPracticeTask(mode: DrillMode): PracticeTaskSeed {
-  const script = DEFAULT_SCRIPTS[mode]
-  const task: PracticeTaskSeed = {
-    practice_type: 'free',
-    material_id: null,
-    title: script.title,
-    prompt: script.prompt,
-    reference: null,
-    board: null,
-    duration_target_sec: script.targetSec,
+export function quotaView(snapshot: QuotaSnapshot | null, mode: DrillMode = 'drill_p2'): QuotaView {
+  if (!snapshot) return { left: 0, total: 0, activated: false, unlimited: false }
+  if (snapshot.unlimited) {
+    return { left: Number.POSITIVE_INFINITY, total: Number.POSITIVE_INFINITY, activated: true, unlimited: true }
   }
-  try {
-    uni.setStorageSync('yanlianPracticeTask', task)
-  } catch {
-    /* 忽略：练习页会提示任务失效 */
+  if (mode === 'mock') {
+    return {
+      left: snapshot.mock_left ?? 0,
+      total: snapshot.mock_total ?? 0,
+      activated: snapshot.activated,
+      unlimited: false,
+    }
   }
-  return task
+  return {
+    left: snapshot.drill_left ?? 0,
+    total: snapshot.drill_total ?? 0,
+    activated: snapshot.activated,
+    unlimited: false,
+  }
 }
 
 /* ------------------------------------------------------------------ *
@@ -427,6 +551,7 @@ export const PREVIEW_ENABLED = __ENABLE_PREVIEW__ === true
 export function isPreviewRequest(query?: Record<string, unknown>): boolean {
   return PREVIEW_ENABLED && String(query?.preview || '') === '1'
 }
+
 /* 预览数据拆到 @preview/data（构建开关决定指向真实数据还是空壳）：
    小程序构建 preserveModules，导出常量不会因分支死掉而被删，
    所以必须让含示例数据的模块在默认构建里根本不进依赖图。 */

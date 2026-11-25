@@ -10,6 +10,7 @@ from app.api.practice_routes import router as practice_router
 from app.api.reading_routes import router as reading_router
 from app.api.auth_routes import router as auth_router
 from app.api.admin_routes import router as admin_router
+from app.api.ielts_routes import router as ielts_router
 from app.services import activation_service, asr_cn_service, asr_en_service
 from app.services.http_client import close_client
 
@@ -49,6 +50,13 @@ async def lifespan(app: FastAPI):
         print("[startup] 朗读记录表已就绪", flush=True)
     except Exception as exc:  # noqa: BLE001
         print(f"[startup] 朗读记录表初始化失败：{exc}", flush=True)
+    try:
+        from app.services import ielts_service
+
+        ielts_service.init_db()
+        print("[startup] 雅思记录表已就绪", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[startup] 雅思记录表初始化失败：{exc}", flush=True)
     yield
     await close_client()
 
@@ -68,6 +76,7 @@ app.include_router(practice_router, prefix=settings.api_prefix)
 app.include_router(reading_router, prefix=settings.api_prefix)
 app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(admin_router, prefix=settings.api_prefix)
+app.include_router(ielts_router, prefix=settings.api_prefix)
 
 @app.get("/")
 async def root():

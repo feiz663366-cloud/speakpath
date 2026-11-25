@@ -222,9 +222,8 @@ const retry = () => {
   uni.redirectTo({ url: '/pages/exam/exam?mode=' + mode })
 }
 
-// 换一题：题目来源是题库（下一批），当前回到中枢由首页重新给题
-// TODO(next-batch): 题目就绪后改为 uni.navigateTo({ url: '/pages/topics/topics?pick=1' })
-const nextOne = () => uni.reLaunch({ url: '/pages/index/index' })
+// 换一题：进题库自己挑一张卡，比「回首页重新被推一道题」可控得多
+const nextOne = () => uni.navigateTo({ url: '/pages/topics/topics' })
 
 const practiceThis = () => {
   uni.redirectTo({ url: '/pages/exam/exam?mode=drill_p2' })
