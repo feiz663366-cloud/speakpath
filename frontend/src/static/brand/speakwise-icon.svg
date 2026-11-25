@@ -1,0 +1,14 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <title>Speakwise app icon</title>
+  <rect width="1024" height="1024" rx="224" fill="#EAF2F7"/>
+  <rect x="96" y="96" width="832" height="832" rx="190" fill="#243447"/>
+  <!-- speech bubble -->
+  <path d="M247 265C247 207.01 294.01 160 352 160H672C729.99 160 777 207.01 777 265V515C777 572.99 729.99 620 672 620H452L311 761V620H352C294.01 620 247 572.99 247 515V265Z" fill="#8CC6E8"/>
+  <!-- upward expression mark -->
+  <path d="M355 469L472 352L548 428L674 302" stroke="#F28B62" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M590 302H674V386" stroke="#F28B62" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- practice dot -->
+  <circle cx="353" cy="330" r="27" fill="#F4D58D"/>
+  <!-- wordmark hint, kept as a simple initial for small-size clarity -->
+  <path d="M369 814H655" stroke="#F4D58D" stroke-width="26" stroke-linecap="round"/>
+</svg>
