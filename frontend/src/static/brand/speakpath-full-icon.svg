@@ -1,5 +1,5 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <title>言练 Speakwise</title>
+  <title>言练 SpeakPath</title>
   <rect width="1024" height="1024" rx="224" fill="#EAF2F7"/>
   <rect x="72" y="72" width="880" height="880" rx="198" fill="#243447"/>
 
@@ -11,5 +11,6 @@
 
   <!-- Chinese + English lockup -->
   <text x="512" y="838" text-anchor="middle" fill="#F4D58D" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="66" font-weight="700" letter-spacing="8">言练</text>
-  <text x="512" y="894" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="27" font-weight="700" letter-spacing="6">SPEAKWISE</text>
+  <text x="512" y="894" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="27" font-weight="700" letter-spacing="6">SPEAKPATH</text>
 </svg>
+

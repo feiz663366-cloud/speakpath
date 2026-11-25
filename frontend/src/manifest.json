@@ -1,5 +1,5 @@
 {
-  "name": "言练 Speakwise",
+  "name": "言练 SpeakPath",
   "appid": "__UNI__YANLIAN001",
   "description": "雅思口语与表达训练",
   "versionName": "1.0.0",
@@ -10,7 +10,7 @@
     "usingComponents": true
   },
   "h5": {
-    "title": "言练 AI",
+    "title": "言练 SpeakPath",
     "router": { "mode": "hash" }
   },
   "mp-weixin": {
@@ -30,3 +30,4 @@
     }
   }
 }
+

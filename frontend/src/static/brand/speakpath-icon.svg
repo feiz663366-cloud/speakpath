@@ -1,5 +1,5 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <title>Speakwise app icon</title>
+  <title>SpeakPath app icon</title>
   <rect width="1024" height="1024" rx="224" fill="#EAF2F7"/>
   <rect x="96" y="96" width="832" height="832" rx="190" fill="#243447"/>
   <!-- speech bubble -->
@@ -12,3 +12,4 @@
   <!-- wordmark hint, kept as a simple initial for small-size clarity -->
   <path d="M369 814H655" stroke="#F4D58D" stroke-width="26" stroke-linecap="round"/>
 </svg>
+

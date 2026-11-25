@@ -3,7 +3,7 @@
     {
       "path": "pages/index/index",
       "style": {
-        "navigationBarTitleText": "言练 Speakwise",
+        "navigationBarTitleText": "言练 SpeakPath",
         "navigationStyle": "custom"
       }
     },
@@ -127,3 +127,4 @@
     "backgroundColor": "#EAF2F7"
   }
 }
+
