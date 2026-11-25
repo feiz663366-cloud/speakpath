@@ -80,13 +80,351 @@ Improve naturally.</text>
   </view>
 </template>
 
-<style scoped>
-.page{padding:30rpx 30rpx 64rpx;color:#1d293b}.hero{background:linear-gradient(135deg,#172b4d,#254b78);padding:34rpx 30rpx 30rpx;border-radius:28rpx;color:#fff}.eyebrow{display:block;font-size:17rpx;letter-spacing:2.5rpx;color:#b9cce4}.title{display:block;font-size:42rpx;font-weight:850;line-height:1.2;white-space:pre-line;margin:20rpx 0 16rpx}.sub{display:block;font-size:23rpx;line-height:1.65;color:#d7e2f0}.hero-tags{display:flex;gap:10rpx;margin-top:24rpx}.hero-tags text{background:rgba(255,255,255,.13);padding:8rpx 14rpx;border-radius:30rpx;font-size:19rpx;color:#edf4ff}.section-head{display:flex;align-items:baseline;justify-content:space-between;margin:34rpx 2rpx 18rpx}.section-title{font-size:29rpx;font-weight:800}.section-note{font-size:20rpx;color:#929bab}.levels{display:grid;grid-template-columns:repeat(2,1fr);gap:12rpx}.level{background:#fff;border:2rpx solid #e8edf3;border-radius:16rpx;padding:18rpx 20rpx;display:flex;flex-direction:column;gap:7rpx}.level.active{border-color:#7798d0;background:#f5f8ff}.level-name{font-weight:800;font-size:25rpx;color:#283b59}.level-desc{font-size:20rpx;color:#8993a3}.mode-list{display:flex;flex-direction:column;gap:12rpx}.mode-card{display:flex;align-items:center;gap:17rpx;padding:20rpx;background:#fff;border:2rpx solid #edf0f4;border-radius:18rpx}.mode-card.selected{border-color:#8aa4ce;background:#f7f9ff}.mode-symbol{width:62rpx;height:62rpx;border-radius:17rpx;display:flex;align-items:center;justify-content:center;font-size:27rpx;font-weight:800}.mode-symbol.blue{background:#eaf1ff;color:#4778cf}.mode-symbol.green{background:#e8f6ef;color:#36956b}.mode-copy{flex:1;display:flex;flex-direction:column;gap:7rpx}.mode-name{font-size:26rpx;font-weight:750}.mode-desc{font-size:21rpx;color:#8992a2}.radio{width:28rpx;height:28rpx;border:2rpx solid #cbd3df;border-radius:50%}.radio.checked{border:8rpx solid #5279b8}.topics{display:flex;flex-wrap:wrap;gap:12rpx}.topic{padding:14rpx 22rpx;border-radius:30rpx;background:#fff;border:2rpx solid #e9edf3;color:#6d7788;font-size:22rpx}.topic.chosen{background:#edf3ff;color:#315d9e;border-color:#9ab2dc}.correction-options{display:grid;grid-template-columns:1fr 1fr;gap:12rpx}.correction-option{background:#fff;border:2rpx solid #e8edf3;border-radius:16rpx;padding:17rpx}.correction-option.selected{background:#f5f8ff;border-color:#8aa4ce}.option-title{display:block;font-size:22rpx;font-weight:750}.option-desc{display:block;font-size:19rpx;color:#8b95a5;margin-top:8rpx;line-height:1.4}.start-button{margin-top:34rpx;height:92rpx;line-height:92rpx;background:#172b4d;color:#fff;border-radius:17rpx;font-size:28rpx;font-weight:750}.start-button text{margin-left:10rpx}.privacy-note{display:block;text-align:center;color:#9aa3b1;font-size:19rpx;line-height:1.6;margin-top:20rpx}
-.call-card{margin-top:26rpx;display:flex;align-items:center;gap:18rpx;padding:24rpx 22rpx;border-radius:20rpx;background:linear-gradient(135deg,#112c46,#1c4568);box-shadow:0 10rpx 26rpx rgba(16,40,64,.22)}
-.call-icon{width:66rpx;height:66rpx;border-radius:50%;background:rgba(126,196,255,.18);color:#8fd0ff;display:flex;align-items:center;justify-content:center;font-size:30rpx}
-.call-copy{flex:1;display:flex;flex-direction:column;gap:6rpx}
-.call-title{font-size:26rpx;font-weight:800;color:#eaf4ff}
-.call-badge{font-size:17rpx;font-weight:600;color:#0f2436;background:#7ec4ff;border-radius:20rpx;padding:3rpx 10rpx;margin-left:8rpx}
-.call-desc{font-size:20rpx;color:#9fb8d0}
-.call-arrow{font-size:32rpx;color:#7ea8cc}
+<style lang="scss" scoped>
+/* 英语口语 · 入口页
+   纸面成绩单：无深色渐变块、无阴影、卡片直角 + 1px 描边。
+   选中态一律「边框加重 + 纸白底」，不用蓝/绿色相（语义是「选中」，不是「好/坏」）。 */
+.page {
+  @include page-shell;
+  padding: $sp-6 $page-x 64rpx;
+}
+
+/* ---- 抬头：不带底色块，用下部分节线 ---- */
+.hero {
+  padding-bottom: $sp-6;
+  border-bottom: $border-default;
+}
+
+.eyebrow {
+  display: block;
+  @include label;
+}
+
+.title {
+  display: block;
+  margin: $sp-5 0 $sp-4;
+  font-family: $font-en;
+  font-size: $fs-h1;
+  font-weight: $fw-medium;
+  line-height: $lh-h1;
+  letter-spacing: $ls-tight;
+  color: $ink-900;
+  white-space: pre-line;
+}
+
+.sub {
+  display: block;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-600;
+  max-width: $prose-max;
+}
+
+.hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $sp-2;
+  margin-top: $sp-5;
+}
+
+.hero-tags text {
+  padding: 6rpx 14rpx;
+  border: 1px solid $border-hairline;
+  border-radius: $r-1;
+  font-family: $font-cn;
+  font-size: $fs-label;
+  color: $ink-600;
+}
+
+/* ---- 分节标题 ---- */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: $sp-7 0 $sp-4;
+}
+
+.section-title {
+  font-family: $font-cn;
+  font-size: $fs-h3;
+  font-weight: $fw-semibold;
+  color: $ink-900;
+}
+
+.section-note {
+  font-family: $font-cn;
+  font-size: $fs-label;
+  color: $ink-500;
+}
+
+/* ---- 水平选择：两列，用 flex 而不是 grid（小程序 wxss 的 grid 支持不一致） ---- */
+.levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $sp-3;
+}
+
+.level {
+  flex: 0 0 calc(50% - #{$sp-3} / 2);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: $sp-2;
+  padding: $sp-4 $sp-5;
+  background: $paper-000;
+  border: $border-default;
+  border-radius: $r-0;
+}
+
+.level.active {
+  background: $paper-050;
+  border-color: $ink-900;
+}
+
+.level-name {
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  font-weight: $fw-semibold;
+  color: $ink-900;
+}
+
+.level-desc {
+  font-family: $font-cn;
+  font-size: $fs-label;
+  color: $ink-500;
+}
+
+/* ---- 模式 ---- */
+.mode-list {
+  display: flex;
+  flex-direction: column;
+  gap: $sp-3;
+}
+
+.mode-card {
+  display: flex;
+  align-items: center;
+  gap: $sp-4;
+  padding: $sp-4;
+  background: $paper-000;
+  border: $border-default;
+  border-radius: $r-0;
+}
+
+.mode-card.selected {
+  background: $paper-050;
+  border-color: $ink-900;
+}
+
+.mode-symbol {
+  flex-shrink: 0;
+  width: 62rpx;
+  height: 62rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: $paper-200;
+  border-radius: $r-0;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  font-weight: $fw-semibold;
+  color: $ink-900;
+}
+
+.mode-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $sp-2;
+}
+
+.mode-name {
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  font-weight: $fw-semibold;
+  color: $ink-900;
+}
+
+.mode-desc {
+  font-family: $font-cn;
+  font-size: $fs-label;
+  color: $ink-600;
+}
+
+/* 单选：空心圈 → 实心点，不靠色相 */
+.radio {
+  flex-shrink: 0;
+  width: 28rpx;
+  height: 28rpx;
+  border: 1px solid $ink-500;
+  border-radius: 50%;
+}
+
+.radio.checked {
+  border-color: $ink-900;
+  background: $ink-900;
+}
+
+/* ---- 主题 chips ---- */
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $sp-3;
+}
+
+.topic {
+  padding: 12rpx 20rpx;
+  background: $paper-000;
+  border: $border-default;
+  border-radius: $r-1;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  color: $ink-600;
+}
+
+.topic.chosen {
+  background: $ink-900;
+  border-color: $ink-900;
+  color: $paper-050;
+}
+
+/* ---- 纠错方式 ---- */
+.correction-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $sp-3;
+}
+
+.correction-option {
+  flex: 0 0 calc(50% - #{$sp-3} / 2);
+  box-sizing: border-box;
+  padding: $sp-4;
+  background: $paper-000;
+  border: $border-default;
+  border-radius: $r-0;
+}
+
+.correction-option.selected {
+  background: $paper-050;
+  border-color: $ink-900;
+}
+
+.option-title {
+  display: block;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  font-weight: $fw-semibold;
+  color: $ink-900;
+}
+
+.option-desc {
+  display: block;
+  margin-top: $sp-2;
+  font-family: $font-cn;
+  font-size: $fs-label;
+  line-height: 1.5;
+  color: $ink-500;
+}
+
+/* ---- 实时通话入口：不再是深色渐变卡，改为带描边的可点击整块 ---- */
+.call-card {
+  display: flex;
+  align-items: center;
+  gap: $sp-4;
+  margin-top: $sp-7;
+  padding: $sp-5;
+  background: $paper-050;
+  border: $border-default;
+  border-radius: $r-0;
+}
+
+.call-icon {
+  flex-shrink: 0;
+  width: 66rpx;
+  height: 66rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: $paper-200;
+  color: $ink-900;
+  font-family: Arial, sans-serif;
+  font-size: $fs-body-sm;
+}
+
+.call-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $sp-2;
+}
+
+.call-title {
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  font-weight: $fw-semibold;
+  color: $ink-900;
+}
+
+.call-badge {
+  margin-left: $sp-2;
+  padding: 2rpx 10rpx;
+  border: 1px solid $border-hairline;
+  border-radius: $r-1;
+  font-family: $font-cn;
+  font-size: $fs-label;
+  font-weight: $fw-regular;
+  color: $ink-600;
+}
+
+.call-desc {
+  font-family: $font-cn;
+  font-size: $fs-label;
+  line-height: $lh-tight;
+  color: $ink-600;
+}
+
+.call-arrow {
+  flex-shrink: 0;
+  font-family: $font-en;
+  font-size: $fs-h3;
+  color: $ink-500;
+}
+
+/* ---- 主按钮：墨色实心 / 直角 8rpx / 无阴影 ---- */
+.start-button {
+  margin-top: $sp-7;
+  height: $btn-h;
+  line-height: $btn-h;
+  padding: 0;
+  background: $ink-900;
+  color: $paper-050;
+  border: none;
+  border-radius: $r-2;
+  font-family: $font-cn;
+  font-size: $fs-body;
+  font-weight: $fw-semibold;
+  text-align: center;
+}
+
+.start-button::after {
+  border: none;
+}
+
+.start-button text {
+  margin-left: $sp-2;
+}
+
+.privacy-note {
+  display: block;
+  margin-top: $sp-5;
+  text-align: center;
+  font-family: $font-cn;
+  font-size: $fs-label;
+  line-height: $lh-tight;
+  color: $ink-500;
+}
 </style>

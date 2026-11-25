@@ -59,7 +59,7 @@ const submit = async () => {
     if (fromGate.value) {
       setTimeout(() => {
         if (getCurrentPages().length > 1) uni.navigateBack()
-        else uni.reLaunch({ url: '/pages/practice/practice' })
+        else uni.reLaunch({ url: '/pages/index/index' })
       }, 1200)
     }
   } catch (error) {
@@ -71,7 +71,7 @@ const submit = async () => {
 
 const goPractice = () => {
   if (getCurrentPages().length > 1) uni.navigateBack()
-  else uni.reLaunch({ url: '/pages/practice/practice' })
+  else uni.reLaunch({ url: '/pages/index/index' })
 }
 
 onLoad((options) => {

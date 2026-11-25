@@ -133,6 +133,9 @@ const startPractice = (mode: DrillMode) => {
 /** 朗读打分（0–100 连续量，与雅思 band 是两套量纲，不给来源标签） */
 const startReading = () => uni.navigateTo({ url: '/pages/reading/reading' })
 
+/** 英语口语（文字对话 + 实时通话两条入口都在 english 页里选） */
+const startEnglish = () => uni.navigateTo({ url: '/pages/english/english' })
+
 const goRecords = () => uni.navigateTo({ url: '/pages/practice-history/practice-history' })
 const goTopics = () =>
   uni.showToast({ title: '题库将在下一批开放', icon: 'none' }) // TODO(next-batch): /pages/topics/topics
@@ -190,6 +193,12 @@ onShow(() => load())
         <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="startReading">
           <text class="row__title">朗读打分</text>
           <text class="row__value">0–100</text>
+          <view class="row__chevron" />
+          <view class="row__rule" />
+        </view>
+        <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="startEnglish">
+          <text class="row__title">英语口语</text>
+          <text class="row__value">EN</text>
           <view class="row__chevron" />
           <view class="row__rule" />
         </view>
@@ -393,30 +402,75 @@ onShow(() => load())
 </style>
 
 <style lang="scss" scoped>
-/* 晴页：蓝灰底 + 橙色动作点 + 编辑式分栏 */
-.cover { background: #EAF2F7; color: #243447; padding-bottom: calc(300rpx + env(safe-area-inset-bottom)); }
-.cover__inner { padding-top: 72rpx; }
-.top__label, .today__label { color: #F28B62; }
-.top__meta, .top__link, .lede, .today__reason, .foot { color: #6E8293; }
-.h1, .today__title, .row__title { color: #243447; }
-.rows__rule, .row__rule { background: #D9E4EA; }
-.row__value { color: #6E8293; }
-.row--pressed { background: #DCE9F0; }
-.row__chevron { border-color: #6E8293; }
-.bar { bottom: calc(112rpx + env(safe-area-inset-bottom)); padding: 22rpx 40rpx; background: #EAF2F7; }
-.bar__cap { color: #6E8293; }
-.focus-card { position: relative; min-height: 178rpx; margin-top: 44rpx; padding: 42rpx 44rpx 34rpx; border-radius: 8rpx 30rpx 8rpx 30rpx; background: #FFFFFF; box-shadow: 18rpx 18rpx 0 #F4D58D; }
-.focus-card__eyebrow { display: block; font-family: $font-en; font-size: 20rpx; letter-spacing: 2rpx; color: #F28B62; }
-.focus-card__title { display: block; max-width: 430rpx; margin-top: 22rpx; font-family: $font-cn; font-size: 40rpx; line-height: 1.25; font-weight: $fw-semibold; color: #243447; }
-.focus-card__body { display: block; max-width: 430rpx; margin-top: 18rpx; font-family: $font-cn; font-size: 24rpx; line-height: 1.65; color: #6E8293; }
-.focus-card__action { display: block; margin-top: 22rpx; text-align: right; font-family: $font-cn; font-size: 25rpx; font-weight: $fw-semibold; color: #F28B62; }
-.menu-head { display: flex; align-items: center; justify-content: space-between; margin: 50rpx 0 12rpx; }
-.menu-head__title { font-family: $font-cn; font-size: 32rpx; font-weight: $fw-semibold; color: #243447; }
-.menu-head__index { font-family: $font-en; font-size: 21rpx; letter-spacing: 1rpx; color: #6E8293; }
-.rows { background: #FFFFFF; border-left: 4rpx solid #8CC6E8; padding: 0 28rpx; }
-.row { min-height: 100rpx; padding: 24rpx 0; }
-.row__title { font-size: 28rpx; }
-.row__value { font-size: 20rpx; }
-.row__rule { background: #D9E4EA; }
-.foot { margin-top: 48rpx; text-align: center; }
+/* 今日建议块：纸白 + 1px 描边，直角，无阴影（§5.1「可点击整块的卡片」）。
+   首页零朱砂——这里只做「今天练什么」的引导，不是批改场景。 */
+.focus-card {
+  display: block;
+  margin-top: $sp-7;
+  padding: $sp-6;
+  background: $paper-050;
+  border: $border-default;
+  border-radius: $r-0;
+}
+
+.focus-card__eyebrow {
+  display: block;
+  @include label;
+}
+
+.focus-card__title {
+  display: block;
+  margin-top: $sp-4;
+  font-family: $font-cn;
+  font-size: $fs-h3;
+  font-weight: $fw-semibold;
+  line-height: $lh-h3;
+  color: $ink-900;
+  max-width: $prose-max;
+}
+
+.focus-card__body {
+  display: block;
+  margin-top: $sp-3;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-600;
+  max-width: $prose-max;
+}
+
+.focus-card__action {
+  display: block;
+  margin-top: $sp-4;
+  text-align: right;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  font-weight: $fw-semibold;
+  color: $ink-900;
+}
+
+/* ---- 菜单小标题 ---- */
+.menu-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: $sp-8;
+  margin-bottom: $sp-2;
+}
+
+.menu-head__title {
+  font-family: $font-cn;
+  font-size: $fs-h3;
+  font-weight: $fw-semibold;
+  color: $ink-900;
+}
+
+.menu-head__index {
+  @include meta;
+}
+
+/* 练习清单顶部分节线（普通分区，不是双规则线） */
+.rows {
+  border-top: $border-default;
+}
 </style>

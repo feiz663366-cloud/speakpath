@@ -50,7 +50,8 @@ const load = async () => {
 const goActivate = () => uni.navigateTo({ url: '/pages/activate/activate' })
 const goHistory = (tab: 'history' | 'growth') =>
   uni.navigateTo({ url: `/pages/practice-history/practice-history?tab=${tab}` })
-const goPractice = () => uni.reLaunch({ url: '/pages/practice/practice' })
+/** 首页是训练中枢（雅思 / 朗读 / 英语），旧的中文训练枢纽页已下线，不要再跳 /pages/practice/practice */
+const goPractice = () => uni.reLaunch({ url: '/pages/index/index' })
 
 onShow(() => {
   load()
@@ -121,7 +122,7 @@ onShow(() => {
     </view>
 
     <view class="about">
-      <text class="about-title">关于言练 AI</text>
+      <text class="about-title">ABOUT</text>
       <text class="about-text">
         言练 AI 是一款中文表达训练工具。通过朗读练习、自由表达与 AI 点评，帮助你提升表达的逻辑性、清晰度与临场反应。
       </text>
@@ -136,196 +137,258 @@ onShow(() => {
   </view>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
+/* 我的 · 纸面成绩单
+   分区靠「线与留白」，不靠卡片与阴影（DESIGN_SYSTEM §5.1）。
+   圆角只有 $r-1 / $r-2 / $r-full 三档，禁 22–30rpx。 */
 .page {
-  min-height: 100vh;
-  background: #fdf8f2;
-  padding: 72rpx 30rpx 160rpx;
-  box-sizing: border-box;
+  @include page-shell;
+  padding: $sp-9 $page-x 160rpx;
 }
-.page-head { text-align: center; margin-bottom: 48rpx; }
-.page-title { font-size: 44rpx; font-weight: 800; color: #2f2119; }
-.identity { display: flex; align-items: center; padding: 28rpx; margin-bottom: 20rpx; background: #fff; border: 1rpx solid #efe6d9; border-radius: 28rpx; }
-.identity__avatar { width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; margin-right: 22rpx; border-radius: 50%; background: #f7e7d6; color: #a8764f; font-size: 54rpx; }
-.identity__name, .identity__sub { display: block; }
-.identity__name { font-size: 31rpx; font-weight: 800; color: #2f2119; }
-.identity__sub { margin-top: 8rpx; font-size: 22rpx; color: #a3937f; }
 
-/* 会员卡 */
+.page-head {
+  text-align: center;
+  margin-bottom: $sp-8;
+}
+
+.page-title {
+  font-family: $font-cn;
+  font-size: $fs-h1;
+  font-weight: $fw-semibold;
+  line-height: $lh-h1;
+  letter-spacing: $ls-wide;
+  color: $ink-900;
+}
+
+/* ---- 身份行 ---- */
+.identity {
+  display: flex;
+  align-items: center;
+  padding: $sp-5 0;
+  border-top: $border-default;
+  border-bottom: $border-default;
+}
+
+.identity__avatar {
+  flex-shrink: 0;
+  width: 88rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: $sp-5;
+  border-radius: 50%;
+  background: $paper-200;
+  color: $ink-600;
+  font-family: Arial, sans-serif;
+  font-size: 48rpx;
+  line-height: 1;
+}
+
+.identity__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.identity__name,
+.identity__sub {
+  display: block;
+}
+
+.identity__name {
+  font-family: $font-cn;
+  font-size: $fs-h3;
+  font-weight: $fw-semibold;
+  color: $ink-900;
+}
+
+.identity__sub {
+  margin-top: $sp-2;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  color: $ink-500;
+}
+
+/* ---- 会员卡：纸白 + 1px 描边，直角，无阴影 ---- */
 .member-card {
-  background: linear-gradient(140deg, #fff6ec, #f7e7d6);
-  border: 1rpx solid #f0dfc9;
-  border-radius: 28rpx;
-  padding: 32rpx;
+  margin-top: $sp-5;
+  padding: $sp-6;
+  background: $paper-000;
+  border: $border-default;
+  border-radius: $r-0;
 }
+
+/* 已激活 = 边框加重（「好 = 更黑」，不用绿） */
 .member-card.active {
-  background: linear-gradient(140deg, #f2faf5, #e2f2e9);
-  border-color: #cfe8db;
+  background: $paper-050;
+  border-color: $ink-600;
 }
+
 .member-top {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
 }
+
 .member-badge {
-  font-size: 24rpx;
-  font-weight: 800;
-  color: #a8764f;
-  background: rgba(255, 255, 255, 0.75);
   padding: 8rpx 18rpx;
-  border-radius: 12rpx;
+  border-radius: $r-1;
+  background: $paper-200;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  font-weight: $fw-semibold;
+  color: $ink-600;
 }
+
 .member-badge.on {
-  color: #2f7d54;
+  background: $ink-900;
+  color: $paper-050;
 }
+
 .member-arrow {
-  font-size: 34rpx;
-  color: #c9ab8c;
+  font-family: $font-en;
+  font-size: $fs-h3;
+  color: $ink-500;
 }
+
 .member-sub {
   display: block;
-  font-size: 26rpx;
-  color: #6c5a4a;
-  line-height: 1.6;
-  margin-top: 20rpx;
+  margin-top: $sp-4;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-600;
 }
+
 .member-meter {
   display: flex;
   align-items: center;
-  gap: 16rpx;
-  margin-top: 22rpx;
-}
-.meter-track {
-  flex: 1;
-  height: 10rpx;
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: 6rpx;
-  overflow: hidden;
-}
-.meter-fill {
-  height: 100%;
-  background: #4a9c73;
-  border-radius: 6rpx;
-}
-.meter-text {
-  font-size: 20rpx;
-  color: #7d8f82;
+  gap: $sp-3;
+  margin-top: $sp-4;
 }
 
-/* 数据 */
+/* 有效期的进度条是「面」，4rpx 直角，不套 hairline */
+.meter-track {
+  flex: 1;
+  height: 4rpx;
+  background: $paper-200;
+}
+
+.meter-fill {
+  height: 100%;
+  background: $ink-900;
+}
+
+.meter-text {
+  flex-shrink: 0;
+  @include meta;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 训练数据：三格，竖发丝线分隔 ---- */
 .stats-row {
   display: flex;
   align-items: center;
-  background: #fff;
-  border-radius: 24rpx;
-  border: 1rpx solid #efe6d9;
-  padding: 28rpx 0;
-  margin-top: 20rpx;
+  margin-top: $sp-5;
+  padding: $sp-6 0;
+  border-top: $border-default;
+  border-bottom: $border-default;
 }
+
 .stat-item {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8rpx;
-}
-.stat-value {
-  font-size: 40rpx;
-  font-weight: 800;
-  color: #3a2e26;
-}
-.stat-label {
-  font-size: 21rpx;
-  color: #a3937f;
-}
-.stat-divider {
-  width: 1rpx;
-  height: 48rpx;
-  background: #f0e7db;
+  gap: $sp-2;
 }
 
-/* 菜单 */
-.menu {
-  background: #fff;
-  border-radius: 24rpx;
-  border: 1rpx solid #efe6d9;
-  margin-top: 20rpx;
-  overflow: hidden;
+.stat-value {
+  @include num($fs-h2, $fw-semibold);
 }
+
+.stat-label {
+  font-family: $font-cn;
+  font-size: $fs-label;
+  color: $ink-500;
+}
+
+.stat-divider {
+  @include hairline-v($border-hairline, 48rpx);
+}
+
+/* ---- 功能入口：文字行 + 发丝分隔 ---- */
+.menu {
+  margin-top: $sp-5;
+  border-top: $border-default;
+}
+
 .menu-item {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 30rpx 28rpx;
-  border-bottom: 1rpx solid #f6efe5;
-}
-.menu-item:last-child {
-  border-bottom: 0;
-}
-.menu-item.highlight .menu-label {
-  color: #a8764f;
-  font-weight: 800;
-}
-.menu-label {
-  font-size: 27rpx;
-  color: #4a3c31;
-  font-weight: 600;
-}
-.menu-arrow {
-  font-size: 32rpx;
-  color: #cbb49c;
+  justify-content: space-between;
+  min-height: $row-min-h;
+  padding: $sp-5 0;
 }
 
-/* 关于 */
-.about {
-  margin-top: 34rpx;
-  padding: 0 6rpx;
+.menu-item + .menu-item {
+  border-top: 1px solid $border-subtle;
 }
+
+.menu-label {
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  color: $ink-900;
+}
+
+/* 未激活时用「下划线 + 更重字重」提请注意，不引入朱砂 */
+.menu-item.highlight .menu-label {
+  font-weight: $fw-semibold;
+  text-decoration: underline;
+  text-underline-offset: 6rpx;
+  text-decoration-thickness: 1px;
+}
+
+.menu-arrow {
+  font-family: $font-en;
+  font-size: $fs-h3;
+  color: $ink-500;
+}
+
+/* ---- 关于 ---- */
+.about {
+  margin-top: $sp-8;
+  padding-top: $sp-5;
+  border-top: $border-default;
+}
+
 .about-title {
   display: block;
-  font-size: 24rpx;
-  font-weight: 800;
-  color: #6c5a4a;
-  margin-bottom: 12rpx;
+  @include label;
+  margin-bottom: $sp-3;
 }
+
 .about-text {
   display: block;
-  font-size: 21rpx;
-  color: #a3937f;
-  line-height: 1.8;
-  margin-bottom: 10rpx;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-loose;
+  color: $ink-600;
+  margin-bottom: $sp-2;
+  max-width: $prose-max;
 }
+
 .version {
   display: block;
-  font-size: 20rpx;
-  color: #c0b1a0;
-  margin-top: 16rpx;
+  @include meta;
+  margin-top: $sp-4;
 }
+
 .loading {
   display: block;
+  @include meta;
   text-align: center;
-  font-size: 21rpx;
-  color: #b3a390;
-  margin-top: 30rpx;
+  margin-top: $sp-6;
 }
-</style>
-
-<style lang="scss" scoped>
-.page { background: #EAF2F7; color: #243447; }
-.page-title, .identity__name, .stat-value, .menu-label { color: #243447; }
-.identity, .stats-row, .menu { background: #FFFFFF; border-color: #D9E4EA; }
-.identity__avatar { background: #8CC6E8; color: #243447; }
-.identity__sub, .stat-label, .about-text, .version { color: #6E8293; }
-.member-card { background: #F4D58D; border-color: #F4D58D; }
-.member-card.active { background: #DCE9F0; border-color: #8CC6E8; }
-.member-badge { color: #243447; background: rgba(255,255,255,.7); }
-.member-badge.on { color: #243447; }
-.member-sub { color: #40586B; }
-.member-arrow, .menu-arrow { color: #6E8293; }
-.meter-track { background: rgba(255,255,255,.8); }
-.meter-fill { background: #F28B62; }
-.meter-text { color: #6E8293; }
-.stat-divider, .menu-item { border-color: #D9E4EA; }
-.menu-item.highlight .menu-label { color: #F28B62; }
-.about-title { color: #F28B62; }
 </style>

@@ -104,19 +104,19 @@ onShow(load)
 .page { min-height: 100vh; padding: 72rpx 40rpx 160rpx; box-sizing: border-box; background: $paper-100; }
 .head { text-align: center; margin-bottom: 56rpx; }
 .head__title { font-family: $font-cn; font-size: 44rpx; font-weight: $fw-semibold; color: $ink-900; }
-.tabs { display: flex; gap: 4rpx; padding: 6rpx; margin-bottom: 24rpx; overflow: hidden; background: #E9DDCE; border-radius: 24rpx; }
-.tab { flex: 1; min-width: 0; padding: 18rpx 4rpx; text-align: center; white-space: nowrap; font-family: $font-cn; font-size: 21rpx; color: $ink-600; border-radius: 18rpx; }
-.tab.active { background: $paper-000; color: $ink-900; font-weight: $fw-semibold; box-shadow: 0 4rpx 12rpx rgba(26,24,21,.06); }
+.tabs { display: flex; gap: 4rpx; padding: 6rpx; margin-bottom: 24rpx; overflow: hidden; background: $paper-200; border-radius: $r-0; }
+.tab { flex: 1; min-width: 0; padding: 18rpx 4rpx; text-align: center; white-space: nowrap; font-family: $font-cn; font-size: 21rpx; color: $ink-600; border-radius: $r-0; }
+.tab.active { background: $paper-000; color: $ink-900; font-weight: $fw-semibold; }
 .stats { display: flex; gap: 16rpx; margin-bottom: 24rpx; }
-.stat { flex: 1; min-width: 0; padding: 34rpx 12rpx; text-align: center; background: $paper-000; border: 1px solid $paper-200; border-radius: 24rpx; }
-.stat__num { display: block; font-family: $font-en; font-size: 46rpx; font-weight: $fw-semibold; color: $ink-900; }
+.stat { flex: 1; min-width: 0; padding: 34rpx 12rpx; text-align: center; background: $paper-000; border: 1px solid $paper-300; border-radius: $r-0; }
+.stat__num { display: block; font-family: $font-en; font-size: 46rpx; font-weight: $fw-semibold; color: $ink-900; font-variant-numeric: tabular-nums; }
 .stat__label { display: block; margin-top: 10rpx; font-family: $font-cn; font-size: 23rpx; color: $ink-600; }
-.card { margin-bottom: 24rpx; padding: 36rpx 32rpx; background: $paper-000; border: 1px solid $paper-200; border-radius: 28rpx; }
+.card { margin-bottom: 24rpx; padding: 36rpx 32rpx; background: $paper-000; border: 1px solid $paper-300; border-radius: $r-0; }
 .card__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 34rpx; }
 .card__title { font-family: $font-cn; font-size: 32rpx; font-weight: $fw-semibold; color: $ink-900; }
-.card__badge { padding: 10rpx 20rpx; font-family: $font-cn; font-size: 22rpx; color: $accent-600; background: $accent-100; border-radius: 999rpx; }
+.card__badge { padding: 8rpx 16rpx; font-family: $font-cn; font-size: 22rpx; color: $ink-600; background: $paper-200; border-radius: $r-1; }
 .card__link { font-family: $font-cn; font-size: 23rpx; color: $ink-600; }
-.chart { display: flex; align-items: flex-end; height: 250rpx; gap: 14rpx; padding: 16rpx 0 0; border-top: 1px solid $paper-200; }
+.chart { display: flex; align-items: flex-end; height: 250rpx; gap: 14rpx; padding: 16rpx 0 0; border-top: 1px solid $paper-300; }
 .chart__col { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
 .chart__value { height: 28rpx; font-family: $font-meta; font-size: 18rpx; color: $ink-600; }
 .chart__track { width: 22rpx; height: 170rpx; display: flex; align-items: flex-end; background: $paper-200; }
@@ -129,20 +129,4 @@ onShow(load)
 .record__score { font-family: $font-meta; font-size: 30rpx; color: $ink-900; }
 .empty__inline { display: block; padding: 46rpx 0 24rpx; text-align: center; font-family: $font-cn; font-size: 24rpx; color: $ink-500; }
 .loading { display: block; text-align: center; color: $ink-500; font-size: 22rpx; }
-</style>
-
-<style lang="scss" scoped>
-.page { background: #EAF2F7; color: #243447; }
-.head__title, .card__title, .record__title { color: #243447; }
-.tabs { background: #DCE9F0; }
-.tab { color: #6E8293; }
-.tab.active { background: #FFFFFF; color: #243447; box-shadow: 0 4rpx 12rpx rgba(36,52,71,.08); }
-.stats .stat, .card { background: #FFFFFF; border-color: #D9E4EA; }
-.stat__num, .record__score { color: #243447; }
-.stat__label, .record__meta, .card__link, .empty__inline, .loading, .chart__value, .chart__date { color: #6E8293; }
-.card__badge { color: #243447; background: #F4D58D; }
-.chart { border-top-color: #D9E4EA; }
-.chart__track { background: #DCE9F0; }
-.chart__bar { background: #8CC6E8; }
-.record { border-top-color: #D9E4EA; }
 </style>

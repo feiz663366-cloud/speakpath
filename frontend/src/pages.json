@@ -76,6 +76,20 @@
       }
     },
     {
+      "path": "pages/english/english",
+      "style": {
+        "navigationBarTitleText": "英语口语",
+        "navigationBarBackgroundColor": "#F5F3EE"
+      }
+    },
+    {
+      "path": "pages/english-report/english-report",
+      "style": {
+        "navigationBarTitleText": "口语复盘",
+        "navigationBarBackgroundColor": "#F5F3EE"
+      }
+    },
+    {
       "path": "pages/english-chat/english-chat",
       "style": {
         "navigationBarTitleText": "英语口语对话",

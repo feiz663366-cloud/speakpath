@@ -101,11 +101,13 @@ const retry = () => {
 
 const nextOne = () => {
   const task = uni.getStorageSync('yanlianPracticeTask') as any
+  // 旧的 practice-read / practice-free 已下线（朗读由 /pages/reading 承接，
+  // 自由表达并入雅思训练页），这里必须指向仍然注册的路由，否则点了没反应。
   if (task?.practice_type === 'reading') {
-    uni.redirectTo({ url: '/pages/practice-read/practice-read' })
+    uni.redirectTo({ url: '/pages/reading/reading' })
     return
   }
-  uni.redirectTo({ url: '/pages/practice-free/practice-free' })
+  uni.redirectTo({ url: '/pages/exam/exam?mode=drill_p2' })
 }
 
 onLoad((options: any) => load(options?.record_id))
