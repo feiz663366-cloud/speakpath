@@ -1,7 +1,7 @@
 {
-  "name": "言练 AI",
+  "name": "言练 Speakwise",
   "appid": "__UNI__YANLIAN001",
-  "description": "AI 表达与英语口语训练",
+  "description": "雅思口语与表达训练",
   "versionName": "1.0.0",
   "versionCode": "100",
   "transformPx": false,

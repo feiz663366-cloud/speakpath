@@ -1,0 +1,15 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <title>言练 Speakwise</title>
+  <rect width="1024" height="1024" rx="224" fill="#EAF2F7"/>
+  <rect x="72" y="72" width="880" height="880" rx="198" fill="#243447"/>
+
+  <!-- original speech bubble mark -->
+  <path d="M192 218C192 163.876 235.876 120 290 120H734C788.124 120 832 163.876 832 218V502C832 556.124 788.124 600 734 600H484L290 772V600H290C235.876 600 192 556.124 192 502V218Z" fill="#8CC6E8"/>
+  <path d="M324 438L450 312L524 386L687 242" stroke="#F28B62" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M612 242H687V317" stroke="#F28B62" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="324" cy="284" r="25" fill="#F4D58D"/>
+
+  <!-- Chinese + English lockup -->
+  <text x="512" y="838" text-anchor="middle" fill="#F4D58D" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="66" font-weight="700" letter-spacing="8">言练</text>
+  <text x="512" y="894" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="27" font-weight="700" letter-spacing="6">SPEAKWISE</text>
+</svg>
