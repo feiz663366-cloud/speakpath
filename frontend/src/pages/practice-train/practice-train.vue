@@ -298,10 +298,10 @@ onUnload(() => {
   </view>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .page {
   min-height: 100vh;
-  background: #fdf8f2;
+  background: $bg-page;
   padding: 22rpx 28rpx 40rpx;
   box-sizing: border-box;
   display: flex;
@@ -315,47 +315,47 @@ onUnload(() => {
 }
 .topbar-back {
   font-size: 52rpx;
-  color: #7a6552;
+  color: $ink-700;
   width: 60rpx;
   line-height: 1;
 }
 .topbar-title {
   font-size: 32rpx;
   font-weight: 800;
-  color: #2f2119;
+  color: $ink-900;
 }
 .topbar-space {
   width: 60rpx;
 }
 .task-card {
   background: #fff;
-  border-radius: 24rpx;
+  border-radius: $r-0;
   padding: 24rpx 24rpx 26rpx;
-  border: 1rpx solid #f2e4d4;
+  border: 1rpx solid $paper-100;
 }
 .task-label {
   display: block;
   font-size: 20rpx;
-  color: #b09a86;
+  color: $ink-500;
   font-weight: 600;
 }
 .task-title {
   display: block;
   font-size: 32rpx;
   font-weight: 800;
-  color: #2b1f16;
+  color: $ink-900;
   line-height: 1.5;
   margin-top: 12rpx;
 }
 .task-outline {
   margin-top: 16rpx;
   padding-top: 16rpx;
-  border-top: 1rpx solid #f7ede2;
+  border-top: 1rpx solid $paper-100;
 }
 .outline-item {
   display: block;
   font-size: 22rpx;
-  color: #8a7361;
+  color: $ink-600;
   line-height: 1.7;
 }
 .stage {
@@ -373,26 +373,26 @@ onUnload(() => {
 .timer {
   font-size: 72rpx;
   font-weight: 800;
-  color: #2f2119;
+  color: $ink-900;
   letter-spacing: 2rpx;
   font-variant-numeric: tabular-nums;
 }
 .timer-target {
   font-size: 21rpx;
-  color: #b09a86;
+  color: $ink-500;
 }
 .progress-track {
   width: 78%;
   height: 8rpx;
-  background: #f0e2d2;
-  border-radius: 8rpx;
+  background: $paper-100;
+  border-radius: $r-1;
   margin-top: 18rpx;
   overflow: hidden;
 }
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #d08a52, #b4582a);
-  border-radius: 8rpx;
+  background: $accent-600;
+  border-radius: $r-1;
   transition: width 0.4s linear;
 }
 .wave {
@@ -406,17 +406,17 @@ onUnload(() => {
 }
 .bar {
   width: 10rpx;
-  border-radius: 8rpx;
-  background: #e8d6c3;
+  border-radius: $r-1;
+  background: $paper-200;
   transition: height 0.12s ease-out;
 }
 .wave.live .bar {
-  background: linear-gradient(180deg, #d07a42, #a8491f);
+  background: $accent-600;
 }
 .stage-hint {
   display: block;
   font-size: 22rpx;
-  color: #a08a77;
+  color: $ink-600;
   margin-top: 12rpx;
   text-align: center;
 }
@@ -424,15 +424,15 @@ onUnload(() => {
   margin-top: 26rpx;
   width: 100%;
   background: #fff;
-  border: 1rpx solid #f2e4d4;
-  border-radius: 18rpx;
+  border: 1rpx solid $paper-100;
+  border-radius: $r-2;
   padding: 20rpx;
   min-height: 110rpx;
 }
 .caption-text {
   display: block;
   font-size: 25rpx;
-  color: #5c4b3d;
+  color: $ink-700;
   line-height: 1.7;
 }
 .action-zone {
@@ -445,36 +445,37 @@ onUnload(() => {
   width: 148rpx;
   height: 148rpx;
   border-radius: 50%;
-  background: linear-gradient(140deg, #c86a35, #9f4620);
+  background: $accent-500;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 16rpx 40rpx rgba(159, 70, 32, 0.32);
+  box-shadow: $shadow-card-lg;
 }
+/* 录音中：同一个色相加深一档（状态靠深浅区分，不引入第二种颜色） */
 .record-btn.recording {
-  background: linear-gradient(140deg, #d9534f, #a8322e);
-  box-shadow: 0 16rpx 40rpx rgba(168, 50, 46, 0.34);
+  background: $accent-700;
+  box-shadow: $shadow-card-lg;
 }
 .record-icon {
   font-size: 46rpx;
-  color: #fff8f0;
+  color: $paper-000;
 }
 .stop-square {
   width: 46rpx;
   height: 46rpx;
-  border-radius: 10rpx;
-  background: #fff8f0;
+  border-radius: $r-1;
+  background: $paper-000;
 }
 .action-label {
   display: block;
   font-size: 23rpx;
-  color: #a08a77;
+  color: $ink-600;
   margin-top: 18rpx;
 }
 .review-zone {
   background: #fff;
-  border-radius: 24rpx;
-  border: 1rpx solid #f2e4d4;
+  border-radius: $r-0;
+  border: 1rpx solid $paper-100;
   padding: 24rpx;
   margin-top: 10rpx;
 }
@@ -487,27 +488,27 @@ onUnload(() => {
 .review-title {
   font-size: 25rpx;
   font-weight: 800;
-  color: #2f2119;
+  color: $ink-900;
 }
 .review-tip {
   font-size: 19rpx;
-  color: #b7a08a;
+  color: $ink-500;
 }
 .review-input {
   width: 100%;
   height: 260rpx;
-  background: #fbf6f0;
-  border-radius: 16rpx;
+  background: $paper-050;
+  border-radius: $r-2;
   padding: 20rpx;
   font-size: 25rpx;
   line-height: 1.75;
-  color: #3a2c21;
+  color: $ink-900;
   box-sizing: border-box;
 }
 .error-text {
   display: block;
   font-size: 21rpx;
-  color: #c0503f;
+  color: $accent-600;
   margin-top: 12rpx;
 }
 .review-actions {
@@ -519,23 +520,23 @@ onUnload(() => {
   width: 180rpx;
   text-align: center;
   padding: 24rpx 0;
-  border-radius: 16rpx;
-  border: 1rpx solid #e6cdb4;
-  color: #8a6f58;
+  border-radius: $r-2;
+  border: 1rpx solid $paper-200;
+  color: $ink-700;
   font-size: 26rpx;
   font-weight: 700;
-  background: #fff8f0;
+  background: $paper-000;
 }
 .primary-btn {
   flex: 1;
   text-align: center;
   padding: 24rpx 0;
-  border-radius: 16rpx;
-  background: linear-gradient(135deg, #c06432, #a34d24);
-  color: #fff8f0;
+  border-radius: $r-2;
+  background: $accent-600;
+  color: $paper-000;
   font-size: 27rpx;
   font-weight: 800;
-  box-shadow: 0 10rpx 24rpx rgba(163, 77, 36, 0.26);
+  box-shadow: $shadow-card-lg;
 }
 .analyzing-zone {
   display: flex;
@@ -551,7 +552,7 @@ onUnload(() => {
   width: 14rpx;
   height: 14rpx;
   border-radius: 50%;
-  background: #c08a62;
+  background: $accent-600;
   animation: bounce 1.1s infinite ease-in-out;
 }
 .dot:nth-child(2) {
@@ -566,7 +567,7 @@ onUnload(() => {
 }
 .analyzing-text {
   font-size: 23rpx;
-  color: #a08a77;
+  color: $ink-600;
   margin-top: 20rpx;
 }
 </style>

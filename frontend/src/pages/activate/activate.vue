@@ -149,50 +149,50 @@ onShow(() => {
   </view>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .page {
   min-height: 100vh;
-  background: #fdf8f2;
+  background: $bg-page;
   padding: 32rpx 30rpx 60rpx;
   box-sizing: border-box;
 }
 
 .hero {
-  background: linear-gradient(140deg, #fff6ec, #f7e7d6);
-  border-radius: 30rpx;
+  background: $paper-050;
+  border-radius: $r-0;
   padding: 40rpx 34rpx 36rpx;
-  border: 1rpx solid #f0dfc9;
+  border: 1rpx solid $paper-200;
 }
 .eyebrow {
   display: block;
   font-size: 20rpx;
   letter-spacing: 2rpx;
-  color: #a8764f;
+  color: $ink-600;
   font-weight: 700;
 }
 .hero-title {
   display: block;
   font-size: 42rpx;
   font-weight: 800;
-  color: #3a2e26;
+  color: $ink-900;
   line-height: 1.4;
   margin: 16rpx 0 10rpx;
 }
 .hero-sub {
   display: block;
   font-size: 23rpx;
-  color: #97795f;
+  color: $ink-600;
   line-height: 1.6;
 }
 
 /* 已激活状态卡 */
 .status-card {
   background: #fff;
-  border-radius: 24rpx;
+  border-radius: $r-0;
   padding: 28rpx 30rpx;
   margin-top: 24rpx;
-  border: 1rpx solid #e7dccd;
-  box-shadow: 0 8rpx 24rpx rgba(122, 90, 58, 0.05);
+  border: 1rpx solid $paper-200;
+  box-shadow: $shadow-card-lg;
 }
 .status-top {
   display: flex;
@@ -202,20 +202,20 @@ onShow(() => {
 .status-badge {
   font-size: 21rpx;
   font-weight: 800;
-  color: #2f7d54;
-  background: #e6f5ec;
+  color: $ink-900;
+  background: $paper-100;
   padding: 7rpx 16rpx;
-  border-radius: 10rpx;
+  border-radius: $r-1;
 }
 .status-days {
   font-size: 22rpx;
-  color: #8a7a68;
+  color: $ink-600;
 }
 .status-expire {
   display: block;
   font-size: 27rpx;
   font-weight: 700;
-  color: #3a2e26;
+  color: $ink-900;
   margin-top: 18rpx;
 }
 .status-action {
@@ -224,26 +224,26 @@ onShow(() => {
   align-items: center;
   margin-top: 22rpx;
   padding-top: 20rpx;
-  border-top: 1rpx solid #f2eade;
+  border-top: 1rpx solid $paper-100;
 }
 .status-action-text {
   font-size: 26rpx;
   font-weight: 700;
-  color: #a8764f;
+  color: $ink-600;
 }
 .status-action-arrow {
   font-size: 32rpx;
-  color: #cbb49c;
+  color: $ink-500;
 }
 
 /* 激活码输入卡 */
 .card {
   background: #fff;
-  border-radius: 24rpx;
+  border-radius: $r-0;
   padding: 30rpx;
   margin-top: 24rpx;
-  border: 1rpx solid #efe6d9;
-  box-shadow: 0 10rpx 28rpx rgba(122, 90, 58, 0.05);
+  border: 1rpx solid $paper-100;
+  box-shadow: $shadow-card-lg;
 }
 .card-head {
   margin-bottom: 24rpx;
@@ -252,33 +252,33 @@ onShow(() => {
   display: block;
   font-size: 29rpx;
   font-weight: 800;
-  color: #3a2e26;
+  color: $ink-900;
 }
 .card-note {
   display: block;
   font-size: 21rpx;
-  color: #a3937f;
+  color: $ink-600;
   margin-top: 8rpx;
 }
 
 .code-box {
   display: flex;
   align-items: center;
-  background: #fbf6ef;
-  border: 2rpx solid #ecdfce;
-  border-radius: 18rpx;
+  background: $paper-050;
+  border: 2rpx solid $paper-200;
+  border-radius: $r-2;
   padding: 0 22rpx;
   height: 104rpx;
   box-sizing: border-box;
 }
 .code-box.filled {
-  border-color: #c79a6d;
-  background: #fffaf3;
+  border-color: $accent-600;
+  background: $paper-000;
 }
 .code-prefix {
   font-size: 32rpx;
   font-weight: 800;
-  color: #b08a63;
+  color: $ink-600;
   letter-spacing: 1rpx;
   margin-right: 6rpx;
 }
@@ -288,12 +288,12 @@ onShow(() => {
   font-size: 34rpx;
   font-weight: 800;
   letter-spacing: 2rpx;
-  color: #3a2e26;
+  color: $ink-900;
   background: transparent;
   border: 0;
 }
 .code-placeholder {
-  color: #d3c4b2;
+  color: $paper-300;
   font-weight: 600;
   letter-spacing: 2rpx;
 }
@@ -302,16 +302,16 @@ onShow(() => {
   margin: 26rpx 0 0;
   height: 92rpx;
   line-height: 92rpx;
-  border-radius: 18rpx;
-  background: #a8764f;
+  border-radius: $r-2;
+  background: $ink-600;
   color: #fff;
   font-size: 29rpx;
   font-weight: 800;
   border: 0;
 }
 .submit.disabled {
-  background: #ddcdba;
-  color: #fff8f0;
+  background: $paper-300;
+  color: $paper-000;
 }
 .submit::after {
   border: 0;
@@ -324,10 +324,10 @@ onShow(() => {
   line-height: 1.6;
 }
 .msg.error {
-  color: #b4483c;
+  color: $accent-600;
 }
 .msg.success {
-  color: #2f7d54;
+  color: $ink-900;
 }
 
 /* 说明 */
@@ -336,21 +336,21 @@ onShow(() => {
 }
 .faq-item {
   background: #fff;
-  border-radius: 20rpx;
+  border-radius: $r-2;
   padding: 24rpx 26rpx;
   margin-bottom: 14rpx;
-  border: 1rpx solid #f1e9dd;
+  border: 1rpx solid $paper-100;
 }
 .faq-q {
   display: block;
   font-size: 25rpx;
   font-weight: 700;
-  color: #4a3c31;
+  color: $ink-900;
 }
 .faq-a {
   display: block;
   font-size: 22rpx;
-  color: #9a8a78;
+  color: $ink-600;
   line-height: 1.7;
   margin-top: 10rpx;
 }
@@ -359,7 +359,7 @@ onShow(() => {
   display: block;
   text-align: center;
   font-size: 21rpx;
-  color: #b3a390;
+  color: $ink-500;
   margin-top: 26rpx;
 }
 </style>

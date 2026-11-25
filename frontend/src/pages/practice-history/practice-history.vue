@@ -178,10 +178,10 @@ onShow(() => {
   </view>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .page {
   min-height: 100vh;
-  background: #fdf8f2;
+  background: $bg-page;
   padding: 22rpx 28rpx 60rpx;
   box-sizing: border-box;
 }
@@ -193,14 +193,14 @@ onShow(() => {
 }
 .topbar-back {
   font-size: 52rpx;
-  color: #7a6552;
+  color: $ink-700;
   width: 60rpx;
   line-height: 1;
 }
 .topbar-title {
   font-size: 32rpx;
   font-weight: 800;
-  color: #2f2119;
+  color: $ink-900;
 }
 .topbar-space {
   width: 60rpx;
@@ -208,8 +208,8 @@ onShow(() => {
 .tabs {
   display: flex;
   gap: 8rpx;
-  background: #f4e7d8;
-  border-radius: 16rpx;
+  background: $paper-100;
+  border-radius: $r-2;
   padding: 6rpx;
   margin-bottom: 22rpx;
 }
@@ -218,15 +218,15 @@ onShow(() => {
   text-align: center;
   padding: 16rpx 0;
   font-size: 25rpx;
-  color: #8a6f58;
-  border-radius: 12rpx;
+  color: $ink-700;
+  border-radius: $r-1;
   font-weight: 600;
 }
 .tab.active {
   background: #fff;
-  color: #2f2119;
+  color: $ink-900;
   font-weight: 800;
-  box-shadow: 0 4rpx 12rpx rgba(150, 100, 60, 0.12);
+  box-shadow: $shadow-card;
 }
 .filters {
   display: flex;
@@ -235,16 +235,16 @@ onShow(() => {
 }
 .filter-chip {
   padding: 12rpx 24rpx;
-  border-radius: 30rpx;
+  border-radius: $r-0;
   background: #fff;
-  border: 1rpx solid #f0dfc9;
+  border: 1rpx solid $paper-200;
   font-size: 22rpx;
-  color: #8a6f58;
+  color: $ink-700;
 }
 .filter-chip.active {
-  background: #b4582a;
-  border-color: #b4582a;
-  color: #fff5ec;
+  background: $accent-600;
+  border-color: $accent-600;
+  color: $paper-050;
   font-weight: 700;
 }
 .record-list {
@@ -256,8 +256,8 @@ onShow(() => {
   display: flex;
   align-items: center;
   background: #fff;
-  border: 1rpx solid #f2e4d4;
-  border-radius: 22rpx;
+  border: 1rpx solid $paper-100;
+  border-radius: $r-0;
   padding: 22rpx 22rpx;
 }
 .record-body {
@@ -266,21 +266,21 @@ onShow(() => {
 .record-type {
   display: block;
   font-size: 19rpx;
-  color: #b4582a;
+  color: $accent-600;
   font-weight: 700;
 }
 .record-title {
   display: block;
   font-size: 26rpx;
   font-weight: 700;
-  color: #2f2119;
+  color: $ink-900;
   line-height: 1.5;
   margin-top: 8rpx;
 }
 .record-meta {
   display: block;
   font-size: 20rpx;
-  color: #b09a86;
+  color: $ink-500;
   margin-top: 8rpx;
 }
 .record-tags {
@@ -290,9 +290,9 @@ onShow(() => {
 }
 .record-tag {
   font-size: 18rpx;
-  color: #9a7a5f;
-  background: #fbf3ea;
-  border-radius: 8rpx;
+  color: $ink-600;
+  background: $paper-050;
+  border-radius: $r-1;
   padding: 5rpx 10rpx;
 }
 .record-score {
@@ -306,29 +306,29 @@ onShow(() => {
   flex-shrink: 0;
 }
 .record-score.high {
-  background: #e9f2e5;
+  background: $paper-100;
 }
 .record-score.mid {
-  background: #fbf0dd;
+  background: $paper-100;
 }
 .record-score.low {
-  background: #fbeee7;
+  background: $paper-050;
 }
 .score-num {
   font-size: 32rpx;
   font-weight: 800;
-  color: #4e7a4a;
+  color: $ink-700;
   line-height: 1;
 }
 .record-score.mid .score-num {
-  color: #b8802f;
+  color: $accent-600;
 }
 .record-score.low .score-num {
-  color: #b4582a;
+  color: $accent-600;
 }
 .score-unit {
   font-size: 17rpx;
-  color: #a08a77;
+  color: $ink-600;
   margin-top: 3rpx;
 }
 .stat-grid {
@@ -339,32 +339,32 @@ onShow(() => {
 .stat-card {
   flex: 1;
   background: #fff;
-  border: 1rpx solid #f2e4d4;
-  border-radius: 20rpx;
+  border: 1rpx solid $paper-100;
+  border-radius: $r-2;
   padding: 24rpx 0;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 .stat-card.highlight {
-  background: linear-gradient(150deg, #fff6ec, #f7e3d0);
-  border-color: #f0dfc9;
+  background: $paper-050;
+  border-color: $paper-200;
 }
 .stat-num {
   font-size: 42rpx;
   font-weight: 800;
-  color: #a4552a;
+  color: $accent-600;
   line-height: 1;
 }
 .stat-name {
   font-size: 20rpx;
-  color: #a08a77;
+  color: $ink-600;
   margin-top: 10rpx;
 }
 .card {
   background: #fff;
-  border: 1rpx solid #f2e4d4;
-  border-radius: 22rpx;
+  border: 1rpx solid $paper-100;
+  border-radius: $r-0;
   padding: 24rpx;
   margin-bottom: 18rpx;
 }
@@ -376,12 +376,12 @@ onShow(() => {
 .card-label {
   display: block;
   font-size: 21rpx;
-  color: #b09a86;
+  color: $ink-500;
   font-weight: 700;
 }
 .card-hint {
   font-size: 19rpx;
-  color: #b7a08a;
+  color: $ink-500;
 }
 .chart {
   display: flex;
@@ -400,7 +400,7 @@ onShow(() => {
 }
 .chart-value {
   font-size: 16rpx;
-  color: #a08a77;
+  color: $ink-600;
   margin-bottom: 6rpx;
 }
 .chart-bar-wrap {
@@ -411,13 +411,13 @@ onShow(() => {
 }
 .chart-bar {
   width: 100%;
-  background: linear-gradient(180deg, #d08a52, #b4582a);
-  border-radius: 8rpx 8rpx 0 0;
+  background: $accent-600;
+  border-radius: $r-1 8rpx 0 0;
   min-height: 8rpx;
 }
 .chart-date {
   font-size: 15rpx;
-  color: #b7a08a;
+  color: $ink-500;
   margin-top: 8rpx;
 }
 .keyword-row {
@@ -430,23 +430,23 @@ onShow(() => {
   display: flex;
   align-items: center;
   gap: 8rpx;
-  background: #fbf3ea;
-  border-radius: 12rpx;
+  background: $paper-050;
+  border-radius: $r-1;
   padding: 10rpx 16rpx;
 }
 .keyword-text {
   font-size: 21rpx;
-  color: #9a7a5f;
+  color: $ink-600;
 }
 .keyword-count {
   font-size: 17rpx;
-  color: #c08a62;
+  color: $accent-600;
   font-weight: 700;
 }
 .card-footnote {
   display: block;
   font-size: 18rpx;
-  color: #b7a08a;
+  color: $ink-500;
   margin-top: 14rpx;
   line-height: 1.6;
 }
@@ -454,7 +454,7 @@ onShow(() => {
   display: flex;
   align-items: center;
   padding: 16rpx 0;
-  border-bottom: 1rpx solid #f7ede2;
+  border-bottom: 1rpx solid $paper-100;
 }
 .mini-record:last-child {
   border-bottom: 0;
@@ -465,18 +465,18 @@ onShow(() => {
 .mini-title {
   display: block;
   font-size: 23rpx;
-  color: #3a2c21;
+  color: $ink-900;
   font-weight: 600;
 }
 .mini-meta {
   display: block;
   font-size: 19rpx;
-  color: #b09a86;
+  color: $ink-500;
   margin-top: 6rpx;
 }
 .mini-score {
   font-size: 23rpx;
-  color: #b4582a;
+  color: $accent-600;
   font-weight: 800;
 }
 .empty {
@@ -487,12 +487,12 @@ onShow(() => {
 }
 .empty-title {
   font-size: 27rpx;
-  color: #7a6552;
+  color: $ink-700;
   font-weight: 700;
 }
 .empty-desc {
   font-size: 21rpx;
-  color: #b09a86;
+  color: $ink-500;
   margin-top: 12rpx;
 }
 </style>

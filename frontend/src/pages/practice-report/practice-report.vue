@@ -14,9 +14,11 @@ const audioDuration = ref(0)
 let audio: UniApp.InnerAudioContext | null = null
 
 const typeLabel = computed(() => (report.value?.practice_type === 'reading' ? '朗读训练' : '自由表达'))
+/** 总分环。内联样式拿不到 SCSS 变量，颜色写成 token 对应的字面量：
+ *  已完成部分 $accent-500（#F28B62），未完成轨道 $paper-200（#DCE9F0）。 */
 const ringStyle = computed(() => {
   const score = report.value?.total_score ?? 0
-  return { background: `conic-gradient(#b4582a ${score * 3.6}deg, #f0e2d2 0deg)` }
+  return { background: `conic-gradient(#F28B62 ${score * 3.6}deg, #DCE9F0 0deg)` }
 })
 const audioUrl = computed(() => buildAudioUrl(report.value?.audio_url))
 
@@ -32,10 +34,14 @@ const progressWidth = computed(() => {
   return Math.min(100, (position.value / total) * 100)
 })
 
+/**
+ * 分数条颜色。这里是**内联样式**，拿不到 SCSS 变量，只能写字面量；
+ * 取值与 tokens.scss 的 v2.0 晴页蓝保持一致：90+ 用深藏青，其余用珊瑚。
+ * 改色板时记得同步这三行（这是全项目唯一允许出现字面量的地方）。
+ */
 const barColor = (score: number) => {
-  if (score >= 90) return 'linear-gradient(90deg,#7ba86a,#5c8e4c)'
-  if (score >= 80) return 'linear-gradient(90deg,#d09a52,#b8802f)'
-  return 'linear-gradient(90deg,#d08060,#b4582a)'
+  if (score >= 90) return '#243447' // $ink-900
+  return '#F28B62' // $accent-500（未达标）
 }
 
 const setupAudio = async () => {
@@ -244,10 +250,10 @@ onUnload(() => {
   </view>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .page {
   min-height: 100vh;
-  background: #fdf8f2;
+  background: $bg-page;
   padding: 22rpx 28rpx 200rpx;
   box-sizing: border-box;
 }
@@ -259,14 +265,14 @@ onUnload(() => {
 }
 .topbar-back {
   font-size: 52rpx;
-  color: #7a6552;
+  color: $ink-700;
   width: 60rpx;
   line-height: 1;
 }
 .topbar-title {
   font-size: 32rpx;
   font-weight: 800;
-  color: #2f2119;
+  color: $ink-900;
 }
 .topbar-space {
   width: 60rpx;
@@ -275,9 +281,9 @@ onUnload(() => {
   padding-top: 6rpx;
 }
 .score-card {
-  background: linear-gradient(150deg, #fff6ec, #f9ecdc);
-  border-radius: 28rpx;
-  border: 1rpx solid #f0dfc9;
+  background: $paper-050;
+  border-radius: $r-0;
+  border: 1rpx solid $paper-200;
   padding: 34rpx 26rpx 28rpx;
   display: flex;
   flex-direction: column;
@@ -290,13 +296,13 @@ onUnload(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10rpx 30rpx rgba(180, 88, 42, 0.12);
+  box-shadow: $shadow-card-lg;
 }
 .score-inner {
   width: 186rpx;
   height: 186rpx;
   border-radius: 50%;
-  background: #fffaf4;
+  background: $paper-000;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -305,47 +311,47 @@ onUnload(() => {
 .score-value {
   font-size: 76rpx;
   font-weight: 800;
-  color: #2f2119;
+  color: $ink-900;
   line-height: 1;
 }
 .score-label {
   font-size: 20rpx;
-  color: #a08a77;
+  color: $ink-600;
   margin-top: 8rpx;
 }
 .score-caption {
   font-size: 23rpx;
-  color: #8a7361;
+  color: $ink-600;
   margin-top: 22rpx;
   font-weight: 700;
 }
 .score-time {
   font-size: 20rpx;
-  color: #b7a08a;
+  color: $ink-500;
   margin-top: 8rpx;
 }
 .overall {
   display: block;
   font-size: 24rpx;
-  color: #6b5748;
+  color: $ink-700;
   line-height: 1.75;
   background: #fff;
-  border: 1rpx solid #f2e4d4;
-  border-radius: 18rpx;
+  border: 1rpx solid $paper-100;
+  border-radius: $r-2;
   padding: 20rpx 22rpx;
   margin-top: 20rpx;
 }
 .card {
   background: #fff;
-  border-radius: 24rpx;
-  border: 1rpx solid #f2e4d4;
+  border-radius: $r-0;
+  border: 1rpx solid $paper-100;
   padding: 24rpx 24rpx 26rpx;
   margin-top: 20rpx;
 }
 .card-label {
   display: block;
   font-size: 21rpx;
-  color: #b09a86;
+  color: $ink-500;
   font-weight: 700;
   margin-bottom: 16rpx;
 }
@@ -358,18 +364,18 @@ onUnload(() => {
   width: 84rpx;
   height: 84rpx;
   border-radius: 50%;
-  background: #b4582a;
+  background: $accent-600;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 8rpx 20rpx rgba(180, 88, 42, 0.24);
+  box-shadow: $shadow-card-lg;
 }
 .play-btn.playing {
-  background: #8a4420;
+  background: $accent-600;
 }
 .play-icon {
-  color: #fff5ec;
+  color: $paper-050;
   font-size: 28rpx;
 }
 .player-body {
@@ -377,14 +383,14 @@ onUnload(() => {
 }
 .player-track {
   height: 8rpx;
-  background: #f2e6d8;
-  border-radius: 8rpx;
+  background: $paper-100;
+  border-radius: $r-1;
   overflow: hidden;
 }
 .player-fill {
   height: 100%;
-  background: linear-gradient(90deg, #d08a52, #b4582a);
-  border-radius: 8rpx;
+  background: $accent-600;
+  border-radius: $r-1;
   transition: width 0.2s linear;
 }
 .player-meta {
@@ -394,13 +400,13 @@ onUnload(() => {
 }
 .player-time {
   font-size: 20rpx;
-  color: #b09a86;
+  color: $ink-500;
   font-variant-numeric: tabular-nums;
 }
 .transcript {
   display: block;
   font-size: 25rpx;
-  color: #4a382a;
+  color: $ink-900;
   line-height: 1.85;
 }
 .metric-row {
@@ -411,9 +417,9 @@ onUnload(() => {
 }
 .metric {
   font-size: 19rpx;
-  color: #8a7361;
-  background: #fbf3ea;
-  border-radius: 8rpx;
+  color: $ink-600;
+  background: $paper-050;
+  border-radius: $r-1;
   padding: 7rpx 12rpx;
 }
 .dim {
@@ -429,29 +435,29 @@ onUnload(() => {
 }
 .dim-name {
   font-size: 23rpx;
-  color: #4a382a;
+  color: $ink-900;
   font-weight: 600;
 }
 .dim-score {
   font-size: 25rpx;
-  color: #b4582a;
+  color: $accent-600;
   font-weight: 800;
 }
 .dim-track {
   height: 12rpx;
-  background: #f4e9dc;
-  border-radius: 8rpx;
+  background: $paper-100;
+  border-radius: $r-1;
   margin-top: 10rpx;
   overflow: hidden;
 }
 .dim-fill {
   height: 100%;
-  border-radius: 8rpx;
+  border-radius: $r-1;
 }
 .dim-comment {
   display: block;
   font-size: 21rpx;
-  color: #9a8574;
+  color: $ink-600;
   line-height: 1.6;
   margin-top: 10rpx;
 }
@@ -464,8 +470,8 @@ onUnload(() => {
   width: 32rpx;
   height: 32rpx;
   border-radius: 50%;
-  background: #f4e7d8;
-  color: #a4653c;
+  background: $paper-100;
+  color: $accent-600;
   font-size: 18rpx;
   font-weight: 700;
   text-align: center;
@@ -474,29 +480,29 @@ onUnload(() => {
   margin-top: 2rpx;
 }
 .bullet-dot.good {
-  background: #e6f1e4;
-  color: #4e7a4a;
+  background: $paper-100;
+  color: $ink-700;
 }
 .bullet-dot.warn {
-  background: #fbe9d8;
-  color: #b4582a;
+  background: $paper-100;
+  color: $accent-600;
 }
 .bullet-text {
   flex: 1;
   font-size: 23rpx;
-  color: #4a382a;
+  color: $ink-900;
   line-height: 1.7;
 }
 .footnote {
   display: block;
   font-size: 19rpx;
-  color: #b7a08a;
+  color: $ink-500;
   line-height: 1.6;
   margin-top: 6rpx;
 }
 .suggest {
-  background: #fbf6f0;
-  border-radius: 16rpx;
+  background: $paper-050;
+  border-radius: $r-2;
   padding: 16rpx 18rpx;
   margin-bottom: 14rpx;
 }
@@ -506,51 +512,51 @@ onUnload(() => {
 .suggest-origin {
   display: block;
   font-size: 22rpx;
-  color: #9a8574;
+  color: $ink-600;
   line-height: 1.6;
 }
 .suggest-arrow {
   display: block;
   font-size: 18rpx;
-  color: #c08a62;
+  color: $accent-600;
   margin: 6rpx 0;
 }
 .suggest-new {
   display: block;
   font-size: 23rpx;
-  color: #2f2119;
+  color: $ink-900;
   font-weight: 600;
   line-height: 1.65;
 }
 .suggest-reason {
   display: block;
   font-size: 19rpx;
-  color: #a08a77;
+  color: $ink-600;
   margin-top: 8rpx;
 }
 .sample {
   display: block;
   font-size: 24rpx;
-  color: #4a382a;
+  color: $ink-900;
   line-height: 1.9;
 }
 .retry-box {
   margin-top: 20rpx;
-  background: #f3f7f0;
-  border: 1rpx solid #dde8d6;
-  border-radius: 20rpx;
+  background: $paper-050;
+  border: 1rpx solid $paper-200;
+  border-radius: $r-2;
   padding: 22rpx;
 }
 .retry-label {
   display: block;
   font-size: 20rpx;
-  color: #6b8a61;
+  color: $ink-600;
   font-weight: 700;
 }
 .retry-text {
   display: block;
   font-size: 23rpx;
-  color: #3f5239;
+  color: $ink-900;
   line-height: 1.7;
   margin-top: 10rpx;
 }
@@ -562,16 +568,16 @@ onUnload(() => {
   display: flex;
   gap: 16rpx;
   padding: 20rpx 28rpx calc(20rpx + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, #fdf8f2 70%, rgba(253, 248, 242, 0));
+  background: $paper-000;
 }
 .ghost-btn {
   width: 240rpx;
   text-align: center;
   padding: 26rpx 0;
-  border-radius: 18rpx;
-  border: 1rpx solid #e6cdb4;
-  background: #fff8f0;
-  color: #8a6f58;
+  border-radius: $r-2;
+  border: 1rpx solid $paper-200;
+  background: $paper-000;
+  color: $ink-700;
   font-size: 26rpx;
   font-weight: 700;
 }
@@ -579,12 +585,12 @@ onUnload(() => {
   flex: 1;
   text-align: center;
   padding: 26rpx 0;
-  border-radius: 18rpx;
-  background: linear-gradient(135deg, #c06432, #a34d24);
-  color: #fff8f0;
+  border-radius: $r-2;
+  background: $accent-600;
+  color: $paper-000;
   font-size: 27rpx;
   font-weight: 800;
-  box-shadow: 0 10rpx 24rpx rgba(163, 77, 36, 0.26);
+  box-shadow: $shadow-card-lg;
 }
 .bottom-space {
   height: 30rpx;
@@ -597,14 +603,14 @@ onUnload(() => {
 }
 .empty-text {
   font-size: 25rpx;
-  color: #a08a77;
+  color: $ink-600;
 }
 .empty-btn {
   margin-top: 24rpx;
   padding: 20rpx 44rpx;
-  background: #b4582a;
-  color: #fff5ec;
-  border-radius: 16rpx;
+  background: $accent-600;
+  color: $paper-050;
+  border-radius: $r-2;
   font-size: 25rpx;
   font-weight: 700;
 }
