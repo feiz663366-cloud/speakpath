@@ -39,7 +39,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.services.asr_service import SAMPLE_RATE, asr_status, create_session, run_vosk
 from app.services.english_service import enrich_english_turn, stream_english_chat
-from app.core.config import settings
+from app.core.config import is_dev_env, settings
 from app.services.auth_service import verify_token
 
 logger = logging.getLogger("yanlian.live")
@@ -250,7 +250,7 @@ class LiveCallSession:
 async def english_live(websocket: WebSocket) -> None:
     await websocket.accept()
     token = websocket.query_params.get("token")
-    if settings.app_env.lower() not in {"development", "dev", "test"}:
+    if not is_dev_env():
         try:
             if not token:
                 raise ValueError("missing token")

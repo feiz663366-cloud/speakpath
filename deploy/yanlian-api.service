@@ -1,0 +1,57 @@
+# 言练 AI 后端 · systemd 服务
+#
+# 安装：
+#   sudo cp yanlian-api.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now yanlian-api
+#   sudo journalctl -u yanlian-api -f      # 看启动日志
+#
+# 关键点：
+#  - 只监听 127.0.0.1，对外一律走 Nginx。绑 0.0.0.0 会让 8000 端口直接暴露公网。
+#  - EnvironmentFile 指向 backend/.env，改配置只需改那个文件再 restart。
+#  - APP_ENV 必须在 .env 里是 production，否则后端启动时会打印「匿名放行开着」的警告，
+#    那意味着任何人都能免激活使用全部功能。
+
+[Unit]
+Description=Yanlian AI API (FastAPI + uvicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=yanlian
+Group=yanlian
+WorkingDirectory=/opt/yanlian/backend
+
+EnvironmentFile=/opt/yanlian/backend/.env
+Environment=PYTHONUNBUFFERED=1
+
+# workers 只能开 1 个：Vosk 模型在进程内常驻，多 worker 会让内存翻倍
+# （中文模型约 300-500MB，1 核 2G 的机器开两个就 OOM）。
+# 并发靠 FastAPI 的异步能力扛，不靠多进程。
+ExecStart=/opt/yanlian/backend/.venv/bin/python -m uvicorn app.main:app \
+    --host 127.0.0.1 \
+    --port 8000 \
+    --workers 1 \
+    --proxy-headers \
+    --forwarded-allow-ips=127.0.0.1
+
+Restart=always
+RestartSec=3
+
+# 启动时加载模型需要时间，给足 30 秒再判失败
+TimeoutStartSec=30
+
+# 日志走 journald，用 journalctl -u yanlian-api 看
+StandardOutput=journal
+StandardError=journal
+
+# 基础加固
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/yanlian/backend/data
+
+[Install]
+WantedBy=multi-user.target

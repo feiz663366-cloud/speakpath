@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from app.core.config import settings
+from app.core.config import is_dev_env, settings
 from app.services import activation_service, asr_cn_service, auth_service, chinese_service
 from app.services.activation_service import require_active_user
 
@@ -264,7 +264,7 @@ async def audio_file(
             raw = auth[7:].strip()
 
     if not raw:
-        if settings.app_env.lower() in {"development", "dev", "test"}:
+        if is_dev_env():
             user_id = "dev-local"
         else:
             raise HTTPException(status_code=401, detail="请先登录")

@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
+from app.core.preflight import run_preflight
 from app.api.routes import router
 from app.api.live_routes import router as live_router
 from app.api.practice_routes import router as practice_router
@@ -15,6 +16,9 @@ from app.services.http_client import close_client
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # 配置自检放最前面：生产环境缺关键配置就抛异常，进程起不来。
+    # 宁可当场起不来，也不要在「APP_ENV=development」的匿名放行下裸奔上线。
+    run_preflight()
     # 建表（含激活码表与 users.vip_expire_at 补列），幂等操作，放启动阶段一次搞定。
     try:
         activation_service.init_activation_db()

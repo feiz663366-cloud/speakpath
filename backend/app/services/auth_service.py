@@ -10,7 +10,7 @@ import uuid
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.core.config import settings
+from app.core.config import is_dev_env, settings
 from app.services.http_client import get_client
 
 _bearer = HTTPBearer(auto_error=False)
@@ -73,7 +73,7 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(_bea
     这里必须显式做一次映射，否则真机登录后所有用到 user["id"] 的接口都会 KeyError 500。
     """
     if credentials is None:
-        if settings.app_env.lower() in {"development", "dev", "test"}:
+        if is_dev_env():
             return {"id": "dev-local", "openid": "dev-local"}
         raise HTTPException(status_code=401, detail="请先登录")
     try:

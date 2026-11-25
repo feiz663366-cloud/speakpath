@@ -5,6 +5,21 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # backend/ 目录的绝对路径。用绝对路径定位 .env，避免从其它目录启动 uvicorn 时读不到配置。
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
+# 被视为「开发环境」的取值。只在这个集合里才允许匿名放行。
+# 刻意采用「白名单判定」：拿一个不在集合里的值（哪怕是拼错的 `prod`）会落到「非开发」分支，
+# 也就是门禁照样把关。反过来若写成 `== "production"`，拼错就会把门禁全关掉。
+DEV_ENV_NAMES = frozenset({"development", "dev", "test"})
+
+
+def is_dev_env(value: str | None = None) -> bool:
+    """当前是否为开发环境。
+
+    调用方不传参时读全局 settings，便于运行时（测试里改环境变量）也拿到最新值。
+    """
+    raw = settings.app_env if value is None else value
+    return (raw or "").strip().lower() in DEV_ENV_NAMES
+
+
 class Settings(BaseSettings):
     app_name: str = "Yanlian AI API"
     app_env: str = "development"
