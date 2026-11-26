@@ -4,6 +4,7 @@ import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { practiceApi } from '../../services/practice-api'
 import { handleActivationError } from '../../services/http'
 import { RecordingCapture, arrayBufferToBase64 } from '../../services/recording-capture'
+import { goBackOrHome } from '../../services/nav'
 
 type Phase = 'idle' | 'recording' | 'reviewing' | 'analyzing'
 
@@ -54,7 +55,7 @@ const initTask = () => {
   const stored = uni.getStorageSync('yanlianPracticeTask')
   if (!stored) {
     uni.showToast({ title: '训练任务已失效，请重新选择', icon: 'none' })
-    setTimeout(() => uni.navigateBack(), 900)
+    setTimeout(() => goBackOrHome(), 900)
     return
   }
   task.value = stored as Task
@@ -205,13 +206,13 @@ const exit = () => {
       content: '录音将不会保存评分',
       success: (res) => {
         if (res.confirm) {
-          stopRecording().then(() => uni.navigateBack())
+          stopRecording().then(() => goBackOrHome())
         }
       },
     })
     return
   }
-  uni.navigateBack()
+  goBackOrHome()
 }
 
 onLoad(() => initTask())

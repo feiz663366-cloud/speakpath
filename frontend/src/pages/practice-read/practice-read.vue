@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
+import { goBackOrHome } from '../../services/nav'
 import {
   practiceApi,
   type Board,
@@ -69,7 +70,7 @@ const back = () => {
     step.value = 'board'
     return
   }
-  uni.navigateBack()
+  goBackOrHome()
 }
 
 /** 用浏览器语音合成示范朗读（H5 可用；小程序端自动隐藏） */

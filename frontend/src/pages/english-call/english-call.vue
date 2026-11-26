@@ -5,6 +5,7 @@ import { LiveClient, type LiveEvent } from '@/services/live-client'
 import { VoiceCapture } from '@/services/voice-capture'
 import { SpeechPlayer } from '@/services/speech-playback'
 import { apiRequest, wechatLogin } from '@/services/api'
+import { goBackOrHome } from '../../services/nav'
 
 type Bubble = {
   role: 'user' | 'assistant'
@@ -323,7 +324,7 @@ async function hangUp(): Promise<void> {
       title: '本次还没有对话',
       content: '至少说一句话才能生成复盘。',
       showCancel: false,
-      success: () => uni.navigateBack(),
+      success: () => goBackOrHome(),
     })
     releasing = false
     return
@@ -371,7 +372,7 @@ function back(): void {
           capture?.stop()
           player?.interrupt()
           client?.close()
-          uni.navigateBack()
+          goBackOrHome()
         }
       },
     })
@@ -381,7 +382,7 @@ function back(): void {
   capture?.stop()
   player?.interrupt()
   client?.close()
-  uni.navigateBack()
+  goBackOrHome()
 }
 
 onLoad((query) => {

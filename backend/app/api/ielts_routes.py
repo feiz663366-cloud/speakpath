@@ -158,6 +158,10 @@ async def scripts(
     """
     data = load_topics()
 
+    # weak 只在「没指定题目」时才去算（要查记录库），但下面每个返回分支都要带上它。
+    # 之前只在 else 里赋值，带 script_id 进入时走到 return 就 UnboundLocalError → 500。
+    weak: str | None = None
+
     if script_id:
         card = _find_cue_card(data, script_id)
         if not card:

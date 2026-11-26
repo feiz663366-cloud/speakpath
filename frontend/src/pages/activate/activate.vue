@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { activationApi, formatExpireCn, type MemberStatus } from '../../services/activation-api'
+import { goBackOrHome } from '../../services/nav'
 
 const body = ref('') // 只存 12 位本体，'YL-' 前缀由界面固定显示
 const submitting = ref(false)
@@ -58,8 +59,7 @@ const submit = async () => {
     uni.showToast({ title: '激活成功', icon: 'success' })
     if (fromGate.value) {
       setTimeout(() => {
-        if (getCurrentPages().length > 1) uni.navigateBack()
-        else uni.reLaunch({ url: '/pages/index/index' })
+        goBackOrHome()
       }, 1200)
     }
   } catch (error) {
@@ -70,8 +70,7 @@ const submit = async () => {
 }
 
 const goPractice = () => {
-  if (getCurrentPages().length > 1) uni.navigateBack()
-  else uni.reLaunch({ url: '/pages/index/index' })
+  goBackOrHome()
 }
 
 onLoad((options) => {

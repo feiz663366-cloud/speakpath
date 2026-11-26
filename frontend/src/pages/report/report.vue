@@ -16,6 +16,7 @@ import { computed, ref } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { handleActivationError } from '../../services/http'
 import { resolvePlayableAudio } from '../../services/audio-play'
+import { goBackOrHome } from '../../services/nav'
 import {
   bandDescriptor,
   fetchIeltsReport,
@@ -210,11 +211,7 @@ const load = async (recordId?: string) => {
 }
 
 /* ---------------------------------------------------------------- 导航 */
-const goBack = () => {
-  const pages = getCurrentPages()
-  if (pages.length > 1) uni.navigateBack()
-  else uni.reLaunch({ url: '/pages/index/index' })
-}
+const goBack = () => goBackOrHome()
 
 // 再次练习：同一题重录（沿用 practice-report 的 redirectTo，避免退回录音态）
 const retry = () => {

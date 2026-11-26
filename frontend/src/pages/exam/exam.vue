@@ -65,6 +65,18 @@ const queue = ref<Slot[]>([])
 const queueIndex = ref(0)
 const phase = ref<Phase>('brief')
 const errorText = ref('')
+/**
+ * 失败发生在哪一步。
+ * 'load' = 题面没取到，重试要去重新取题；'evaluate' = 录音评不上分，重试要重新提交评分。
+ * 之前两种情况共用一个「重试」按钮，题面挂了点重试还是在评分，不可能成功。
+ */
+const errorKind = ref<'load' | 'evaluate'>('evaluate')
+const errorTitle = computed(() => (errorKind.value === 'load' ? '题目没有加载出来' : '评分没有完成'))
+const errorHint = computed(() =>
+  errorKind.value === 'load'
+    ? '题面由服务端下发，加载失败通常是网络问题，重试一次即可。'
+    : '录音已保存在本地，可以稍后重试。',
+)
 const hintText = ref('')
 const showCn = ref(false)
 const showNotes = ref(false)
@@ -526,11 +538,34 @@ const generate = async () => {
     clearInterval(noteTimer)
     if (handleActivationError(error)) return
     phase.value = 'error'
+    errorKind.value = 'evaluate'
     errorText.value = (error as Error).message || '评分失败，请重试'
   }
 }
 
 /* ---------------------------------------------------------------- 异常 */
+const reloadScript = async () => {
+  phase.value = 'brief'
+  errorText.value = ''
+  try {
+    script.value = await fetchExamScript(mode.value, requestedScriptId)
+    queue.value = buildQueue(script.value, mode.value)
+    queueIndex.value = 0
+    phase.value = 'brief'
+  } catch (error) {
+    if (handleActivationError(error)) return
+    phase.value = 'error'
+    errorKind.value = 'load'
+    errorText.value = `题目加载失败：${(error as Error).message || '请检查网络后重试'}`
+  }
+}
+
+/** 失败页的「重试」按失败类型分流：题面没取到就重新取题，评分失败才重新评分 */
+const retryFailed = () => {
+  if (errorKind.value === 'load') void reloadScript()
+  else void generate()
+}
+
 const onMicDeniedRetry = () => {
   phase.value = 'live'
   void startCapture()
@@ -543,16 +578,44 @@ const onMicDeniedText = () => {
   uni.showToast({ title: '本次为文字作答', icon: 'none' })
 }
 
-const leaveWithoutSaving = () => {
-  stopTicker()
-  clearTimers()
-  capture?.stop()
+/**
+ * 收尾运行时资源。每一步单独 try：
+ * 任何一个环节抛错都不能挡住「离开」——用户点了回首页却原地不动，
+ * 是这个页面最难排查的故障（没有任何提示，看起来就是卡死）。
+ */
+const cleanupRuntime = () => {
+  try {
+    stopTicker()
+  } catch {
+    /* 忽略 */
+  }
+  try {
+    clearTimers()
+  } catch {
+    /* 忽略 */
+  }
+  try {
+    capture?.stop()
+  } catch {
+    /* 忽略 */
+  }
   capture = null
-  getSpeech().interrupt()
-  const pages = getCurrentPages()
-  if (pages.length > 1) uni.navigateBack()
-  else uni.reLaunch({ url: '/pages/index/index' })
+  try {
+    getSpeech().interrupt()
+  } catch {
+    /* 忽略：H5 上语音播放在没有 AudioContext 时会抛 */
+  }
 }
+
+const goHome = () => {
+  cleanupRuntime()
+  // 一律 reLaunch，不用 navigateBack：
+  // 从题库、报告页（redirectTo 过来的）进入时页面栈可能只有一层，
+  // navigateBack 会静默失败，用户就永远留在这一页。
+  uni.reLaunch({ url: '/pages/index/index' })
+}
+
+const leaveWithoutSaving = () => goHome()
 
 const saveDraft = () => {
   try {
@@ -572,17 +635,21 @@ const saveDraft = () => {
 
 const askLeave = () => {
   const started = queue.value.some((slot) => slot.status !== 'pending')
-  if (!started) {
+  // 还没开始 / 已经失败：没有值得挽留的东西，直接走
+  if (!started || phase.value === 'error') {
     leaveWithoutSaving()
     return
   }
   uni.showModal({
     title: '要离开吗？',
     content: '已完成的 Part 会保存，24 小时内可以继续。',
-    confirmText: '继续练习',
-    cancelText: '离开并保存',
+    // 按钮语义必须是「确定 = 离开」。
+    // 之前是「确定 = 继续练习」，用户想退出时自然会点确定，结果什么也没发生，
+    // 看起来就是「点了返回没反应、卡死在考场里」。
+    confirmText: '离开',
+    cancelText: '继续练习',
     success: (res) => {
-      if (res.confirm) return
+      if (!res.confirm) return
       saveDraft()
       leaveWithoutSaving()
     },
@@ -613,6 +680,9 @@ const applyDraft = (draft: any): boolean => {
   return true
 }
 
+/** 进页面时带的 script 参数，题面加载失败后重试要用它再取一次同一道题 */
+let requestedScriptId: string | undefined
+
 onLoad(async (options: any) => {
   const raw = String(options?.mode || '')
   if (raw === 'drill_p1' || raw === 'drill_p2' || raw === 'drill_p3') mode.value = raw
@@ -620,13 +690,14 @@ onLoad(async (options: any) => {
 
   // 题面一律向后端要。失败就明确报错——题面是内容资产，
   // 前端兜底一份内置题目等于把题库偷偷搬回代码里，发版才能换题。
-  const requestedScriptId = String(options?.script || '') || undefined
+  requestedScriptId = String(options?.script || '') || undefined
   phase.value = 'brief'
   try {
     script.value = await fetchExamScript(mode.value, requestedScriptId)
   } catch (error) {
     if (handleActivationError(error)) return
     phase.value = 'error'
+    errorKind.value = 'load'
     errorText.value = `题目加载失败：${(error as Error).message || '请检查网络后重试'}`
     return
   }
@@ -666,6 +737,9 @@ onLoad(async (options: any) => {
 })
 
 onBackPress(() => {
+  // 须知页和失败页没有需要挽留的内容，放行系统返回，
+  // 否则浏览器/安卓返回键会被永久吞掉（H5 上表现为「怎么退都退不出去」）。
+  if (phase.value === 'brief' || phase.value === 'error') return false
   askLeave()
   return true
 })
@@ -907,11 +981,11 @@ const statusText = computed(() => {
 
     <!-- ============================ 失败页 ============================ -->
     <view v-else class="error">
-      <text class="error__title">评分没有完成</text>
+      <text class="error__title">{{ errorTitle }}</text>
       <text class="error__text">{{ errorText }}</text>
-      <text class="error__hint">录音已保存在本地，可以稍后重试。</text>
+      <text class="error__hint">{{ errorHint }}</text>
       <view class="error__cta">
-        <yl-button kind="primary" block @press="generate">重试</yl-button>
+        <yl-button kind="primary" block @press="retryFailed">重试</yl-button>
         <view class="error__gap" />
         <yl-button kind="text" block @press="leaveWithoutSaving">先回首页</yl-button>
       </view>
