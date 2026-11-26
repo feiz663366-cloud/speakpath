@@ -1,5 +1,7 @@
 import base64
 import json
+from collections import OrderedDict
+
 from app.core.config import settings
 
 
@@ -48,11 +50,101 @@ def transcribe_english_audio(audio_bytes: bytes, audio_format: str = "mp3") -> s
 
 
 def synthesize_english_audio(text: str, level: str = "beginner") -> str:
-    """Return Tencent TTS MP3 audio as base64. Secret credentials stay server-side."""
-    if not (settings.tencent_secret_id and settings.tencent_secret_key):
-        raise RuntimeError("尚未配置腾讯云语音服务凭证。请查看 docs/VOICE_SETUP.md。")
-    if len(text) > 450:
+    """把英文文本合成 MP3，返回 base64。
+
+    音源优先级：
+    1. **Edge TTS（默认）** —— 微软 Edge 的在线神经语音，免费、无需 Key，
+       音质接近真人；用 **英式口音**（en-GB-*），因为雅思口语考官就是英音。
+       浏览器自带的 speechSynthesis 是逐词拼接的机械音，用户一听就知道是假的，
+       用它读题会直接毁掉「模拟考场」的可信度，所以只在网络全挂时才降级。
+    2. 腾讯云 TTS（配了密钥时的备选）。
+    """
+    if not text or not text.strip():
+        raise ValueError("缺少要朗读的文本")
+    if len(text) > 1200:
         raise ValueError("单次语音播报文本过长，请缩短后重试。")
+
+    cached = _cache_get(text, level)
+    if cached:
+        return cached
+
+    try:
+        audio = _edge_synthesize(text, level)
+    except Exception as edge_error:  # noqa: BLE001
+        # Edge 走不通（断网、被墙、微软接口抖动）才去试腾讯云，两家都挂就明确报错，
+        # 不返回静音音频——用户听到「有声音但没内容」比直接失败更难排查。
+        if settings.tencent_secret_id and settings.tencent_secret_key:
+            audio = _tencent_synthesize(text, level)
+        else:
+            raise RuntimeError(
+                f"语音合成失败：{edge_error}. "
+                "请检查服务器能否访问外网；或在 .env 配置腾讯云 TTS 作为备选。"
+            ) from edge_error
+
+    _cache_put(text, level, audio)
+    return audio
+
+
+# Edge TTS 合成一次要 1–3 秒，而题目文本会反复朗读（重听、回放、同一道题多次练习）。
+# 缓存后重听是 0 延迟，也省掉重复的外网请求。
+_TTS_CACHE: "OrderedDict[tuple[str, str], str]" = OrderedDict()
+_TTS_CACHE_MAX = 128
+
+
+def _cache_get(text: str, level: str) -> str | None:
+    key = (text, level)
+    if key in _TTS_CACHE:
+        _TTS_CACHE.move_to_end(key)
+        return _TTS_CACHE[key]
+    return None
+
+
+def _cache_put(text: str, level: str, audio: str) -> None:
+    _TTS_CACHE[(text, level)] = audio
+    _TTS_CACHE.move_to_end((text, level))
+    while len(_TTS_CACHE) > _TTS_CACHE_MAX:
+        _TTS_CACHE.popitem(last=False)
+
+
+# 雅思口语考官是英式口音，所以默认英音而不是美音。
+# 同一套题里男女声随机切换会让人以为换了考官，因此固定一个音色。
+EDGE_TTS_VOICE = "en-GB-RyanNeural"
+# 语速按难度档调：初级听得清比听得好听重要
+EDGE_TTS_RATE = {
+    "beginner": "-14%",
+    "elementary": "-8%",
+    "intermediate": "+0%",
+    "advanced": "+6%",
+}
+
+
+def _edge_synthesize(text: str, level: str) -> str:
+    import asyncio
+
+    try:
+        import edge_tts
+    except ImportError as exc:
+        raise RuntimeError("缺少 edge-tts，请执行 pip install -r requirements.txt") from exc
+
+    rate = EDGE_TTS_RATE.get(level, "-10%")
+
+    async def _run() -> bytes:
+        communicate = edge_tts.Communicate(text, EDGE_TTS_VOICE, rate=rate)
+        buffer = bytearray()
+        async for chunk in communicate.stream():
+            if chunk.get("type") == "audio":
+                buffer.extend(chunk["data"])
+        return bytes(buffer)
+
+    # edge-tts 自身没有超时控制，外网抖动时可能挂很久，这里硬性截断
+    audio = asyncio.run(asyncio.wait_for(_run(), timeout=25))
+    if not audio:
+        raise RuntimeError("Edge TTS 没有返回音频")
+    return base64.b64encode(audio).decode("ascii")
+
+
+def _tencent_synthesize(text: str, level: str) -> str:
+    """腾讯云 TTS（备选）。需要 .env 配置 TENCENT_SECRET_ID / KEY。"""
     try:
         from tencentcloud.common import credential
         from tencentcloud.common.profile.client_profile import ClientProfile

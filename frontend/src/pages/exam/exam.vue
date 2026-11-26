@@ -23,6 +23,7 @@ import { handleActivationError } from '../../services/http'
 import { RecordingCapture, arrayBufferToBase64 } from '../../services/recording-capture'
 import { SpeechPlayer } from '../../services/speech-playback'
 import { emptyScript, fetchExamScript, type ExamScript } from '../../services/exam-scripts'
+import { prefetchEnglishSpeech } from '../../services/api'
 
 /* ---------------------------------------------------------------- 类型 */
 type Mode = 'mock' | 'drill_p1' | 'drill_p2' | 'drill_p3'
@@ -201,6 +202,10 @@ const buildQueue = (src: ExamScript, m: Mode): Slot[] => {
     )
   }
   if (m === 'mock' || m === 'drill_p3') pushQuestions(3, src.part3)
+
+  // 题干预热：神经语音一次合成要 2–4 秒，提前把前几题的音频合成好，
+  // 用户点播放时后端命中缓存，基本立刻出声。只热前 4 题，再多是无谓的外网请求。
+  out.slice(0, 4).forEach((slot) => prefetchEnglishSpeech(slot.en, 'elementary'))
   return out
 }
 
@@ -212,8 +217,11 @@ const speakPrompt = () => {
   player.interrupt()
   player.enqueue(slot.en)
   // TTS 播完 300ms 自动进入作答（IA §4.1 M2）；播报失败静默降级，1s 后照样进
+  // 远端合成要 2–4 秒（预热命中则几乎无感），所以这里加一个硬上限：
+  // 合成接口卡死时不能让考生一直盯着题面等。
+  const startedAt = Date.now()
   const wait = () => {
-    if (player.speaking) {
+    if (player.speaking && Date.now() - startedAt < 15000) {
       later(wait, 200)
       return
     }

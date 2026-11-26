@@ -7,3 +7,8 @@ python-multipart>=0.0.9,<1.0
 # 腾讯云全量 Python SDK：同时包含 asr(v20190614) 与 tts(v20190823) 模块。
 # 注意：PyPI 上并不存在 tencentcloud-sdk-python-asr 这个包，必须使用全量包。
 tencentcloud-sdk-python>=3.0.1300
+
+# 英文朗读的默认音源：微软 Edge 神经语音，免费、无需 Key，英式口音（en-GB-*）。
+# 浏览器自带的 speechSynthesis 是逐词拼接的机械音，读题会毁掉「模拟考场」的可信度。
+# 走不通时自动回退到上面的腾讯云 TTS（需在 .env 配 TENCENT_SECRET_ID/KEY）。
+edge-tts>=7.0.0

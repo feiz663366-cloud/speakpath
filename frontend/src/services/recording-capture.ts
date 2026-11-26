@@ -77,6 +77,10 @@ export class RecordingCapture {
   private context: AudioContext | null = null
   private source: MediaStreamAudioSourceNode | null = null
   private node: AudioWorkletNode | null = null
+  /** 增益为 0 的中转节点，只为把音频图接到 destination（见 start 里的说明） */
+  private sink: GainNode | null = null
+  /** AudioWorklet 不可用时的退路（iOS Safari 旧版 / 部分微信内核） */
+  private scriptNode: ScriptProcessorNode | null = null
   private handlers: RecordingHandlers
   private pending: Float32Array[] = []
   private pendingSamples = 0
@@ -129,24 +133,101 @@ export class RecordingCapture {
       throw new Error(`麦克风启动失败：${(error as Error)?.message || name || '未知原因'}`)
     }
 
-    const Ctx = window.AudioContext || (window as any).webkitAudioContext
-    this.context = new Ctx({ sampleRate: 16000 })
+    this.context = this.createContext()
     if (this.context.state === 'suspended') await this.context.resume()
+    this.source = this.context.createMediaStreamSource(this.stream)
 
+    // 关键：Web Audio 的音频图是「从 destination 反向拉取」的。
+    // 如果 worklet / scriptProcessor 没有任何路径通向 destination，
+    // 浏览器就不会去驱动它，process() 一次都不执行——
+    // 表现就是「麦克风明明有声音，代码里却一帧都收不到」（用户看到的提示
+    // 是「没有听到声音，请检查麦克风」）。接一个 gain=0 的中转节点即可：
+    // 音频图被驱动了，但增益为 0，不会把自己的声音放出来造成回声。
+    this.sink = this.context.createGain()
+    this.sink.gain.value = 0
+    this.sink.connect(this.context.destination)
+
+    // 先置位再接节点：ScriptProcessor 的第一次回调可能在 connect 之后立刻触发，
+    // 晚置位会丢掉开头几帧（用户刚张嘴的第一个字）。
+    this.running = true
+
+    const canUseWorklet =
+      typeof this.context.audioWorklet !== 'undefined' && typeof AudioWorkletNode !== 'undefined'
+    if (canUseWorklet) {
+      try {
+        await this.startWorklet()
+      } catch {
+        // 某些内核声称支持 audioWorklet 但 addModule 会失败，退到 ScriptProcessor
+        this.stopWorkletNodes()
+        this.startScriptProcessor()
+      }
+    } else {
+      this.startScriptProcessor()
+    }
+  }
+
+  private createContext(): AudioContext {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    try {
+      // 指定 16k 可以省掉重采样。但部分浏览器（尤其 iOS Safari）会直接抛
+      // NotSupportedError，所以失败就退回默认采样率，交给 handleFrame 重采样。
+      return new Ctx({ sampleRate: 16000 })
+    } catch {
+      return new Ctx()
+    }
+  }
+
+  private async startWorklet(): Promise<void> {
+    const context = this.context as AudioContext
     const blob = new Blob([WORKLET_CODE], { type: 'application/javascript' })
     this.workletUrl = URL.createObjectURL(blob)
-    await this.context.audioWorklet.addModule(this.workletUrl)
+    await context.audioWorklet.addModule(this.workletUrl)
 
-    this.source = this.context.createMediaStreamSource(this.stream)
-    this.node = new AudioWorkletNode(this.context, 'yanlian-rec', {
+    this.node = new AudioWorkletNode(context, 'yanlian-rec', {
       numberOfInputs: 1,
       numberOfOutputs: 1,
       channelCount: 1,
     })
-    this.node.port.onmessage = (event: MessageEvent) => this.handleFrame(event.data as { pcm: ArrayBuffer; rms: number })
-    this.source.connect(this.node)
-    // 不连接到 destination，避免自己的声音被放出来产生回声
-    this.running = true
+    this.node.port.onmessage = (event: MessageEvent) =>
+      this.handleFrame(event.data as { pcm: ArrayBuffer; rms: number })
+    ;(this.source as MediaStreamAudioSourceNode).connect(this.node)
+    this.node.connect(this.sink as GainNode)
+  }
+
+  /** AudioWorklet 的退路。ScriptProcessor 已废弃但兼容性最好，先保证能录上。 */
+  private startScriptProcessor(): void {
+    const context = this.context as AudioContext
+    const source = this.source as MediaStreamAudioSourceNode
+    const bufferSize = 4096
+    const node = context.createScriptProcessor(bufferSize, 1, 1)
+    node.onaudioprocess = (event: AudioProcessingEvent) => {
+      const input = event.inputBuffer.getChannelData(0)
+      const copy = new Float32Array(input.length)
+      copy.set(input)
+      let sum = 0
+      for (let i = 0; i < copy.length; i += 1) sum += copy[i] * copy[i]
+      this.handleFrame({
+        pcm: copy.buffer,
+        rms: Math.sqrt(sum / copy.length),
+      })
+    }
+    source.connect(node)
+    node.connect(this.sink as GainNode)
+    this.scriptNode = node
+  }
+
+  private stopWorkletNodes(): void {
+    try {
+      this.node?.port.close()
+      this.node?.disconnect()
+    } catch {
+      /* 忽略 */
+    }
+    this.node = null
+    if (this.workletUrl) {
+      URL.revokeObjectURL(this.workletUrl)
+      this.workletUrl = null
+    }
   }
 
   private handleFrame(frame: { pcm: ArrayBuffer; rms: number }): void {
@@ -298,6 +379,11 @@ export class RecordingCapture {
       this.node?.port.close()
       this.source?.disconnect()
       this.node?.disconnect()
+      if (this.scriptNode) {
+        this.scriptNode.onaudioprocess = null
+        this.scriptNode.disconnect()
+      }
+      this.sink?.disconnect()
       this.stream?.getTracks().forEach((track) => track.stop())
       await this.context?.close()
     } catch {
@@ -309,6 +395,8 @@ export class RecordingCapture {
     }
     this.context = null
     this.node = null
+    this.scriptNode = null
+    this.sink = null
     this.source = null
     this.stream = null
   }

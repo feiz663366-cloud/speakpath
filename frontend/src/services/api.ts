@@ -113,9 +113,13 @@ export function uploadEnglishAudio(filePath: string, format = 'mp3'): Promise<{ 
 
 export function synthesizeEnglishSpeech(text: string, level: string): Promise<{ audio_base64: string; codec: string }> {
   return new Promise((resolve, reject) => {
+    // 和 requestCore 一样带上令牌：开发环境后端匿名放行，漏掉这行在本地测不出来，
+    // 上线后音频接口直接 401，表现是「字幕有、声音没有」。
+    const token = (uni.getStorageSync(TOKEN_KEY) as string) || ''
     uni.request({
       url: `${API_BASE_URL}/speech/synthesize-english`,
       method: 'POST',
+      header: token ? { Authorization: `Bearer ${token}` } : {},
       data: { text, level },
       timeout: 90000,
       success: (res) => {
@@ -129,4 +133,17 @@ export function synthesizeEnglishSpeech(text: string, level: string): Promise<{ 
       fail: (error) => reject(new Error(error.errMsg || '语音合成请求失败')),
     })
   })
+}
+
+/**
+ * 预热语音：把接下来要朗读的题干提前合成好。
+ *
+ * 为什么需要：神经语音（Edge TTS）一次合成要 2–4 秒，而"考官读题"是用户点进来
+ * 第一件事。预热后后端命中缓存，点播放基本立刻出声；代价只是几次后台请求。
+ * 失败一律吞掉——预热只是优化，不能影响主流程。
+ */
+export function prefetchEnglishSpeech(text: string, level: string): void {
+  const trimmed = (text || '').trim()
+  if (!trimmed) return
+  void synthesizeEnglishSpeech(trimmed, level).catch(() => undefined)
 }

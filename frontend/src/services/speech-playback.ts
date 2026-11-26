@@ -4,21 +4,24 @@
  * 设计目标：
  * 1. 逐句入队、逐句朗读 —— 服务端说到第一句就开始播，不必等整段生成完
  * 2. 可被瞬间打断 —— interrupt() 立刻静音并清空队列，延迟在 10ms 量级
- * 3. 优先零网络路径 —— H5 走浏览器本地语音合成（Windows 上是 SAPI 音色），
- *    比云端 TTS 少了 1 秒以上的网络往返，这是"通话感"的关键
- * 4. 任何环境都不断流 —— 没有可用音色时降级为"按字数估算时长"的静默模式，
+ * 3. 音色优先走服务端 —— 后端用 Edge TTS 的英式神经语音（en-GB-RyanNeural），
+ *    是真人录音级的音色；浏览器内置的 speechSynthesis 在 Windows 上是 SAPI 逐词
+ *    拼接出来的电子音，用户听感非常"机械"，只作兜底，不作首选。
+ * 4. 任何环境都不断流 —— 远端和本地都不可用时降级为"按字数估算时长"的静默模式，
  *    字幕照常推进，队列不会卡死
  *
  * 平台差异：
- * - H5：`window.speechSynthesis`（微信小程序**没有这个 API**）
- * - 小程序：小程序侧没有本地合成能力，只能请求后端 TTS 拿 MP3，再交给
- *   `InnerAudioContext` 播放。所以后端提供了 `GET /speech/tts` 直接返回音频流
- *   —— 小程序的播放器只能吃 URL，不能带请求头。
- * - 后端未配置腾讯云语音凭证时，远端合成返回 503，这里自动转入静默模式并
- *   通过 onUnavailable 通知页面（只通知一次，不反复弹窗）。
+ * - H5：远端合成拿到 base64 → 拼 `data:audio/mpeg;base64,...` 交给 `HTMLAudioElement`
+ *   播放（不落盘，<audio> 不需要 CORS）。兜底才是 `window.speechSynthesis`。
+ * - 小程序：小程序侧没有本地合成能力，只能请求后端 TTS 拿 MP3，写入本地临时文件后
+ *   交给 `InnerAudioContext` 播放（小程序播放器只能吃路径，不能带请求头）。
+ *
+ * 鉴权：两条链路都必须带 Authorization。开发环境后端会匿名放行，所以这里漏加
+ * 请求头在本地永远测不出来，上线后直接 401 —— 必须显式带上。
  */
 
-import { API_BASE_URL } from './api'
+import { API_BASE_URL } from './env'
+import { readToken } from './account'
 
 export type SpeechHandlers = {
   onSpeakingChange?: (speaking: boolean) => void
@@ -27,7 +30,7 @@ export type SpeechHandlers = {
   onUnavailable?: (reason: string) => void
 }
 
-type Backend = 'browser' | 'remote' | 'silent'
+type Backend = 'remote' | 'browser' | 'silent'
 
 /** 小程序 InnerAudioContext 的最小接口（uni 的类型定义跨端不一致，自己收窄） */
 type AudioContextLike = {
@@ -44,21 +47,36 @@ type AudioContextLike = {
   onCanplay?: (cb: () => void) => void
 }
 
-function detectBackend(): Backend {
-  if (
+/** 浏览器本地语音合成是否可用（只当兜底，音色偏电子） */
+function hasBrowserSynthesis(): boolean {
+  return (
     typeof window !== 'undefined' &&
     'speechSynthesis' in window &&
     typeof SpeechSynthesisUtterance !== 'undefined'
-  ) {
-    return 'browser'
-  }
-  if (typeof uni !== 'undefined' && typeof (uni as unknown as Record<string, unknown>).createInnerAudioContext === 'function') {
-    return 'remote'
-  }
+  )
+}
+
+/** uni 的音频播放能力（H5 与小程序都有；纯浏览器环境可能没有） */
+function hasUniAudio(): boolean {
+  return (
+    typeof uni !== 'undefined' &&
+    typeof (uni as unknown as Record<string, unknown>).createInnerAudioContext === 'function'
+  )
+}
+
+/** 能不能直接用 <audio> 播 data URI —— 只有真正的浏览器环境才行 */
+function hasHtmlAudio(): boolean {
+  return typeof window !== 'undefined' && typeof Audio !== 'undefined'
+}
+
+function detectBackend(): Backend {
+  // 首选远端神经语音：只要网络和后端在，音色就是雅思听力的水准
+  if (hasUniAudio()) return 'remote'
+  if (hasBrowserSynthesis()) return 'browser'
   return 'silent'
 }
 
-/** 语速 → 后端 TTS 的 level（后端按 level 调语速，取值 -1 / -0.5 / 0 / 0.3） */
+/** 语速 → 后端 TTS 的 level（后端按 level 调语速） */
 function levelOfRate(rate: number): string {
   if (rate <= 0.85) return 'beginner'
   if (rate <= 0.95) return 'elementary'
@@ -78,17 +96,19 @@ export class SpeechPlayer {
   private backend: Backend
   private browserVoice: SpeechSynthesisVoice | null = null
   private audio: AudioContextLike | null = null
+  /** H5 的播放器（data URI 直接喂给它，不落盘） */
+  private audioEl: HTMLAudioElement | null = null
   /** 小程序端当前正在播放的临时音频文件，播完/打断后要删掉 */
   private tempFile: string | null = null
   private unavailableNotified = false
-  /** 远端合成连续失败次数，超过阈值就不再尝试（避免每句都等一次超时） */
+  /** 远端合成连续失败次数，超过阈值就本句改用浏览器音色（避免每句都等一次超时） */
   private remoteFailures = 0
   private disposed = false
 
   constructor(handlers: SpeechHandlers = {}) {
     this.handlers = handlers
     this.backend = detectBackend()
-    if (this.backend === 'browser') {
+    if (hasBrowserSynthesis()) {
       this.pickVoice()
       try {
         window.speechSynthesis.onvoiceschanged = () => this.pickVoice()
@@ -104,8 +124,8 @@ export class SpeechPlayer {
 
   /** 当前环境是否真的能出声（false 表示只能看字幕） */
   get hasLocalVoice(): boolean {
+    if (this.backend === 'remote') return this.remoteFailures < 2 || !!this.browserVoice
     if (this.backend === 'browser') return !!this.browserVoice
-    if (this.backend === 'remote') return this.remoteFailures === 0
     return false
   }
 
@@ -127,11 +147,13 @@ export class SpeechPlayer {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
     const voices = window.speechSynthesis.getVoices() || []
     if (!voices.length) return
+    // 兜底也尽量挑英式/接近雅思口音的音色，但这里只影响"远端挂了"的场景
     const preferred = [
-      'Microsoft Zira',
-      'Microsoft Aria',
-      'Microsoft Jenny',
-      'Google US English',
+      'Google UK English Male',
+      'Microsoft Ryan',
+      'Microsoft George',
+      'Google UK English Female',
+      'Microsoft Hazel',
       'Samantha',
     ]
     for (const name of preferred) {
@@ -142,6 +164,7 @@ export class SpeechPlayer {
       }
     }
     this.browserVoice =
+      voices.find((item) => item.lang === 'en-GB') ||
       voices.find((item) => item.lang === 'en-US') ||
       voices.find((item) => item.lang?.startsWith('en')) ||
       null
@@ -161,7 +184,7 @@ export class SpeechPlayer {
     this.generation += 1
     this.queue = []
     this.clearWatchdog()
-    if (this.backend === 'browser' && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel()
       } catch {
@@ -177,7 +200,7 @@ export class SpeechPlayer {
   dispose(): void {
     this.interrupt()
     this.disposed = true
-    if (this.backend === 'browser' && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.onvoiceschanged = null
       } catch {
@@ -215,12 +238,13 @@ export class SpeechPlayer {
       }
     }
 
-    if (this.backend === 'browser') {
-      this.speakBrowser(text, estimatedMs, finish)
-      return
-    }
+    // 远端优先；连续失败 2 次后本句改用浏览器音色，保证"至少能出声"
     if (this.backend === 'remote' && this.remoteFailures < 2) {
       this.speakRemote(text, estimatedMs, finish)
+      return
+    }
+    if (hasBrowserSynthesis()) {
+      this.speakBrowser(text, estimatedMs, finish)
       return
     }
     // 静默模式：按估算时长推进队列，保证流水线不中断
@@ -231,13 +255,13 @@ export class SpeechPlayer {
     try {
       window.speechSynthesis.cancel()
       const utterance = new SpeechSynthesisUtterance(text)
-      utterance.lang = 'en-US'
+      utterance.lang = this.browserVoice?.lang || 'en-GB'
       utterance.rate = this.rate
       utterance.pitch = 1
       if (this.browserVoice) utterance.voice = this.browserVoice
       utterance.onend = finish
       utterance.onerror = finish
-      // 看门狗：某些环境（无音色/标签页切后台）onend 不触发，避免队列卡死
+      // 看门狗：某些无音色/标签页切后台时 onend 不触发，避免队列卡死
       this.watchdog = setTimeout(finish, estimatedMs * 1.8 + 1500)
       window.speechSynthesis.speak(utterance)
     } catch {
@@ -255,28 +279,28 @@ export class SpeechPlayer {
       finish()
     }
 
-    // 网络 + 合成 + 落盘 + 起播，耗时会明显超过播放时长，看门狗给足冗余
+    // 网络 + 合成 + 起播，耗时会明显超过播放时长，看门狗给足冗余
     this.watchdog = setTimeout(done, estimatedMs * 1.8 + 8000)
     void this.playRemote(text, done)
   }
 
   /**
-   * 小程序播放链路：POST 拿 base64 → 写入本地临时文件 → InnerAudioContext 播本地路径 → 播完删文件。
-   *
-   * 为什么不直接把网络地址丢给播放器：音频播放走的是媒体通道，域名校验行为随基础库
-   * 版本有差异，而 `uni.request` 的域名白名单是确定的（只要配了 request 合法域名就能用）。
-   * 项目里英文对话页已有同样的成熟做法，这里保持同一条路径，减少踩坑面。
+   * 远端播放的总入口：先拿 base64，再按平台分流。
+   * - 浏览器：拼 data URI 交给 `<audio>`，零落盘、零 CORS
+   * - 小程序：写本地临时文件，再交给 InnerAudioContext
    */
   private async playRemote(text: string, done: () => void): Promise<void> {
     // 合成期间用户可能已经打断（generation 递增），此时不能再出声
     const gen = this.generation
     const aborted = () => this.disposed || gen !== this.generation
     try {
+      const token = readToken()
       const result = await new Promise<{ audio_base64?: string; codec?: string; detail?: string }>(
         (resolve, reject) => {
           uni.request({
             url: `${API_BASE_URL}/speech/synthesize-english`,
             method: 'POST',
+            header: token ? { Authorization: `Bearer ${token}` } : {},
             data: { text, level: this.level },
             timeout: 20000,
             success: (res) => {
@@ -298,6 +322,11 @@ export class SpeechPlayer {
         return
       }
 
+      if (hasHtmlAudio()) {
+        await this.playWebAudio(base64, done, aborted)
+        return
+      }
+
       const filePath = await this.writeTempAudio(base64)
       if (aborted()) {
         this.removeTempAudio(filePath)
@@ -312,26 +341,48 @@ export class SpeechPlayer {
       audio.volume = 1
       audio.onEnded(done)
       audio.onError(() => {
-        this.remoteFailures += 1
-        if (this.remoteFailures >= 2 && !this.unavailableNotified) {
-          this.unavailableNotified = true
-          this.backend = 'silent'
-          this.handlers.onUnavailable?.('当前环境无法播放语音，本次只显示文字。')
-        }
+        this.markRemoteFailure('当前环境无法播放语音，本次只显示文字。')
         done()
       })
       audio.src = filePath
       audio.play()
     } catch (error) {
-      // 最常见的原因是后端没配腾讯云 TTS（返回 503）。不弹窗打断对话，只降级。
-      this.remoteFailures += 1
-      if (this.remoteFailures >= 2 && !this.unavailableNotified) {
-        this.unavailableNotified = true
-        this.backend = 'silent'
-        this.handlers.onUnavailable?.('语音播报未开启，AI 回复将以文字显示。')
-      }
+      this.markRemoteFailure('语音播报未开启，AI 回复将以文字显示。')
       done()
     }
+  }
+
+  /** H5 播放：base64 → data URI → HTMLAudioElement */
+  private playWebAudio(base64: string, done: () => void, aborted: () => boolean): Promise<void> {
+    return new Promise<void>((resolve) => {
+      if (aborted()) {
+        resolve()
+        done()
+        return
+      }
+      const audio = new Audio(`data:audio/mpeg;base64,${base64}`)
+      this.audioEl = audio
+      let settled = false
+      const settle = (failed: boolean, reason?: string) => {
+        if (settled) return
+        settled = true
+        if (this.audioEl === audio) this.audioEl = null
+        if (failed && reason) this.markRemoteFailure(reason)
+        resolve()
+        done()
+      }
+      audio.onended = () => settle(false)
+      audio.onerror = () => settle(true, '语音播报未能播放，本次只显示文字。')
+      audio.play().catch((error: Error) => {
+        // 浏览器自动播放策略拦截：这不是后端的问题，不要计成远端失败，
+        // 否则用户点一下页面就能好的事，会被误判成"后端挂了"再也不用好音色。
+        if (error?.name === 'NotAllowedError') {
+          settle(true, '浏览器拦截了自动播放，请先点一下页面再试。')
+          return
+        }
+        settle(true, '语音播报未能播放，本次只显示文字。')
+      })
+    })
   }
 
   /** 把 base64 音频写成小程序本地临时文件，返回文件路径 */
@@ -371,6 +422,16 @@ export class SpeechPlayer {
     if (this.tempFile === filePath) this.tempFile = null
   }
 
+  /** 记录一次远端失败；连续 2 次后本句起改用浏览器音色，并只提示一次 */
+  private markRemoteFailure(reason: string): void {
+    this.remoteFailures += 1
+    if (this.remoteFailures >= 2 && !this.unavailableNotified) {
+      this.unavailableNotified = true
+      if (!hasBrowserSynthesis()) this.backend = 'silent'
+      this.handlers.onUnavailable?.(reason)
+    }
+  }
+
   private stopRemoteAudio(): void {
     const audio = this.audio
     this.audio = null
@@ -382,6 +443,19 @@ export class SpeechPlayer {
       }
       try {
         audio.destroy()
+      } catch {
+        /* ignore */
+      }
+    }
+    const el = this.audioEl
+    this.audioEl = null
+    if (el) {
+      try {
+        el.onended = null
+        el.onerror = null
+        el.pause()
+        el.removeAttribute('src')
+        el.load()
       } catch {
         /* ignore */
       }
