@@ -96,7 +96,7 @@ onShow(() => {
       <view class="identity__avatar">♙</view>
       <view class="identity__body">
         <text class="identity__name">微信用户</text>
-        <text class="identity__sub">言练 AI 练习账户</text>
+        <text class="identity__sub">Speakpath 言练 练习账户</text>
       </view>
     </view>
     <!-- 会员状态卡 -->
@@ -163,7 +163,7 @@ onShow(() => {
     <view class="about">
       <text class="about-title">ABOUT</text>
       <text class="about-text">
-        言练 AI 是雅思口语与英语朗读训练工具。通过模拟真实考场流程、三维 band 评估与逐句改写，帮助你提升流利度、词汇与语法表现。
+        Speakpath 言练 是一款口语练习工具。提供跟读朗读与自由表达两类练习，录音可回放对比，练习结果自动存档，方便回顾自己的进步。
       </text>
       <text class="about-text">
         练习录音仅用于本次识别与评分，评分完成后保存在你的训练记录中，不在其他场景使用。

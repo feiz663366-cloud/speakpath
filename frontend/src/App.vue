@@ -2,13 +2,13 @@
 // uni-app 应用入口：App.vue 不能写 <template>，只提供应用级生命周期与全局样式。
 export default {
   onLaunch() {
-    console.log('[言练AI] App launch')
+    console.log('[Speakpath] App launch')
   },
   onShow() {
-    console.log('[言练AI] App show')
+    console.log('[Speakpath] App show')
   },
   onHide() {
-    console.log('[言练AI] App hide')
+    console.log('[Speakpath] App hide')
   },
 }
 </script>

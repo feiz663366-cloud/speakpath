@@ -1,7 +1,7 @@
 {
-  "name": "言练 SpeakPath",
+  "name": "Speakpath 言练",
   "appid": "__UNI__YANLIAN001",
-  "description": "雅思口语与表达训练",
+  "description": "口语练习工具",
   "versionName": "1.0.0",
   "versionCode": "100",
   "transformPx": false,
@@ -10,11 +10,11 @@
     "usingComponents": true
   },
   "h5": {
-    "title": "言练 SpeakPath",
+    "title": "Speakpath 言练",
     "router": { "mode": "hash" }
   },
   "mp-weixin": {
-    "appid": "",
+    "appid": "wx441c050073f4264a",
     "usingComponents": true,
     "lazyCodeLoading": "requiredComponents",
     "setting": {

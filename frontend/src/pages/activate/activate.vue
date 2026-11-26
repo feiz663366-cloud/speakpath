@@ -133,7 +133,7 @@ onShow(() => {
     <view class="faq">
       <view class="faq-item">
         <text class="faq-q">激活码从哪里来？</text>
-        <text class="faq-a">激活码由言练 AI 官方发放，一张码对应一个账号，激活后与当前微信绑定。</text>
+        <text class="faq-a">激活码由开发者直接发放，一张码对应一个账号，激活后与当前微信绑定。</text>
       </view>
       <view class="faq-item">
         <text class="faq-q">换手机还能用吗？</text>
