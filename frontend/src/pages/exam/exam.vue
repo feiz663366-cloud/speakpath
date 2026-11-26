@@ -781,11 +781,27 @@ const onOutlineInput = (index: number, event: any) => {
 const notesText = computed(() => outline.value.filter(Boolean))
 
 /* ---------------------------------------------------------------- 文案 */
-const briefLines = computed(() =>
-  isMock.value
-    ? ['Part 1 问答（约 4 分钟）', 'Part 2 独白（3 分钟，含 1 分钟准备）', 'Part 3 讨论（约 4 分钟）']
-    : ['1 分钟准备，2 分钟独白', '准备好后可以随时开始', '中途不建议中断'],
-)
+/**
+ * 开考页的说明行。
+ * 快练要按实际 Part 说 —— 之前不分 Part 一律写「1 分钟准备，2 分钟独白」，
+ * 进来做 Part 1 的人会以为自己走错了页面。
+ */
+const briefLines = computed(() => {
+  if (isMock.value) {
+    return ['Part 1 问答（约 4 分钟）', 'Part 2 独白（3 分钟，含 1 分钟准备）', 'Part 3 讨论（约 4 分钟）']
+  }
+  const first = queue.value[0]
+  if (!first) return ['准备好后可以随时开始', '中途不建议中断']
+  if (first.part === 2) {
+    return ['1 分钟准备，2 分钟独白', '准备好后可以随时开始', '中途不建议中断']
+  }
+  const label = first.part === 3 ? 'Part 3 深入讨论' : 'Part 1 问答'
+  return [
+    `${label} · ${queue.value.length} 个问题`,
+    `每题约 ${Math.round(first.limitSec)} 秒作答`,
+    '中途不建议中断',
+  ]
+})
 
 const statusText = computed(() => {
   if (phase.value !== 'live') return ''
