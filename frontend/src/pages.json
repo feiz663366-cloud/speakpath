@@ -118,6 +118,13 @@
         "navigationStyle": "custom",
         "navigationBarBackgroundColor": "#243447"
       }
+    },
+    {
+      "path": "pages/login/login",
+      "style": {
+        "navigationBarTitleText": "登录",
+        "navigationBarBackgroundColor": "#EAF2F7"
+      }
     }
   ],
   "globalStyle": {

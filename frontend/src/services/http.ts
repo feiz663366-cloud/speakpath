@@ -13,6 +13,7 @@
  * - 需要拿到 HTTP 状态码，才能区分「未激活」和「普通业务错误」
  */
 import { API_BASE_URL, wechatLogin } from './api'
+import { NEED_CODE_LOGIN, clearToken, goLogin, isWeb } from './account'
 
 /** 后端约定：未激活时返回 403 + detail=NEED_ACTIVATION */
 export const NEED_ACTIVATION = 'NEED_ACTIVATION'
@@ -34,6 +35,11 @@ export function isNeedActivation(error: unknown): boolean {
   return error instanceof ApiError && error.code === NEED_ACTIVATION
 }
 
+/** 页面 catch 里用它判断：这个错误是不是「网页版还没登录」（此时已自动送去登录页） */
+export function isNeedLogin(error: unknown): boolean {
+  return error instanceof ApiError && error.code === NEED_CODE_LOGIN
+}
+
 type Options = {
   path: string
   method?: 'GET' | 'POST' | 'PUT'
@@ -51,7 +57,14 @@ export async function authRequest<T>(options: Options): Promise<T> {
     try {
       token = await wechatLogin()
     } catch (error) {
-      throw new ApiError((error as Error)?.message || '微信登录失败，请稍后重试', 0, 'LOGIN_FAILED')
+      const message = (error as Error)?.message || ''
+      if (message === NEED_CODE_LOGIN) {
+        // 网页版未登录：不是错误，是还没输激活码。送去登录页再抛一个可识别的错误，
+        // 让页面上的 catch 安静退出，不弹「网络请求失败」。
+        goLogin()
+        throw new ApiError('请先输入激活码', 401, NEED_CODE_LOGIN)
+      }
+      throw new ApiError(message || '微信登录失败，请稍后重试', 0, 'LOGIN_FAILED')
     }
   }
 
@@ -74,6 +87,14 @@ export async function authRequest<T>(options: Options): Promise<T> {
         const detail = (res.data as { detail?: unknown })?.detail
         if (detail === NEED_ACTIVATION) {
           reject(new ApiError('尚未激活', 403, NEED_ACTIVATION))
+          return
+        }
+        // 网页版令牌过期（有效期默认 30 天）：清掉本地令牌送回登录页，
+        // 否则用户会卡在「每个页面都报请求失败」但不知道要重新登录。
+        if (status === 401 && isWeb()) {
+          clearToken()
+          goLogin()
+          reject(new ApiError('登录已过期，请重新输入激活码', 401, NEED_CODE_LOGIN))
           return
         }
         reject(

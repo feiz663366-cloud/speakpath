@@ -7,9 +7,17 @@
 - 激活码一次一用，兑换用 `WHERE status='unused'` 做条件更新，并发下不会一码多用
 - 码体去掉 0/O/1/I/L 等易混字符（用户会手抄、会看截图转发）
 - 同一用户连续输错达上限后短暂锁定，防在线爆破
+
+网页版（H5）多一层：**码 + 口令**
+- 网页版没有微信 openid，无法用 wx.login 认人，所以「码」直接当账号用
+- 用户首次激活时自设 4–8 位数字口令，之后任何设备输「码 + 口令」即可回到同一账号
+- 不绑定设备：绑定设备会让「换手机 / 清缓存」变成需要人工解绑的客服工单，
+  而它换来的安全性很有限——口令才是真正的第二因素
+- 转发码无口令进不去；码 + 口令一起转发挡不住，这是刻意接受的取舍（见 docs）
 """
 from __future__ import annotations
 
+import hashlib
 import secrets
 import sqlite3
 from datetime import datetime, timedelta
@@ -52,13 +60,21 @@ def init_activation_db() -> None:
                 bound_openid TEXT,
                 created_at TEXT NOT NULL,
                 used_at TEXT,
-                note TEXT
+                note TEXT,
+                pin_hash TEXT,
+                activated_via TEXT
             )
             """
         )
         conn.execute("CREATE INDEX IF NOT EXISTS idx_codes_status ON activation_codes(status)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_codes_batch ON activation_codes(batch)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_codes_user ON activation_codes(bound_user_id)")
+        # 老库补列：CREATE TABLE IF NOT EXISTS 不会给已存在的表加字段
+        code_cols = {row[1] for row in conn.execute("PRAGMA table_info(activation_codes)").fetchall()}
+        if "pin_hash" not in code_cols:
+            conn.execute("ALTER TABLE activation_codes ADD COLUMN pin_hash TEXT")
+        if "activated_via" not in code_cols:
+            conn.execute("ALTER TABLE activation_codes ADD COLUMN activated_via TEXT")
         columns = {row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
         if "vip_expire_at" not in columns:
             conn.execute("ALTER TABLE users ADD COLUMN vip_expire_at TEXT")
@@ -276,6 +292,199 @@ def redeem(code_input: str, user_id: str, openid: str) -> dict:
         "is_permanent": status_after["is_permanent"],
         "days_left": status_after["days_left"],
     }
+
+
+# ----------------------------------------------------------------------------
+# 网页版：激活码即账号（码 + 口令）
+# ----------------------------------------------------------------------------
+PIN_MIN_LEN = 4
+PIN_MAX_LEN = 8
+MAX_FAIL_PER_CODE = 5
+
+# 进程内失败计数：code -> (次数, 首次失败时间)
+# 与 _fail_state 分开：防止有人用同一批错码把别人的正常登录也锁掉
+_code_fail_state: dict[str, tuple[int, datetime]] = {}
+
+
+def derive_web_identity(code: str) -> tuple[str, str]:
+    """从激活码确定性派生网页版用户身份。
+
+    为什么不用随机 uuid：客户换手机、清缓存、换浏览器后必须能回到**同一个账号**
+    （否则训练记录就丢了）。身份只能由「他手里那张码」推出来，不能由设备推。
+    """
+    digest = hashlib.sha256(("web:" + code).encode()).hexdigest()
+    return f"web_{digest[:16]}", "web:" + code
+
+
+def _pin_hash(code: str, pin: str) -> str:
+    """口令哈希。用码本身当 salt。
+
+    4 位数字只有 1 万种组合，赤裸的 sha256 一秒就能查表破出来；
+    混入码之后，攻击者必须先知道是哪张码，成本就和「直接猜码」拉平了。
+    """
+    return hashlib.sha256(f"{code}:{pin}".encode()).hexdigest()
+
+
+def _normalize_pin(pin_input: str) -> str:
+    pin = "".join(ch for ch in (pin_input or "") if ch.isdigit())
+    if not (PIN_MIN_LEN <= len(pin) <= PIN_MAX_LEN):
+        raise HTTPException(
+            status_code=400,
+            detail=f"口令需为 {PIN_MIN_LEN}–{PIN_MAX_LEN} 位数字",
+        )
+    return pin
+
+
+def _check_code_lock(code: str) -> None:
+    state = _code_fail_state.get(code)
+    if not state:
+        return
+    count, first_at = state
+    elapsed = (datetime.now(CST) - first_at).total_seconds()
+    if elapsed > LOCK_SECONDS:
+        _code_fail_state.pop(code, None)
+        return
+    if count >= MAX_FAIL_PER_CODE:
+        remain = int(LOCK_SECONDS - elapsed)
+        raise HTTPException(
+            status_code=429,
+            detail=f"口令错误次数过多，请 {max(1, remain // 60)} 分钟后再试",
+        )
+
+
+def _record_code_fail(code: str) -> None:
+    count, first_at = _code_fail_state.get(code, (0, datetime.now(CST)))
+    _code_fail_state[code] = (count + 1, first_at)
+
+
+def code_state(code_input: str) -> dict:
+    """给前端判断该显示哪一步：首次设口令 / 输口令 / 码无效。
+
+    公开接口。会暴露「码是否存在」，所以前端在 404 时只提示「码有误」，
+    不区分「格式对但不存在」，避免被用来批量探测。
+    """
+    code = normalize_code(code_input)
+    if not code or not code.startswith(CODE_PREFIX):
+        raise HTTPException(status_code=400, detail="激活码格式不对，形如 YL-XXXX-XXXX-XXXX")
+
+    init_activation_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute(
+            "SELECT plan_name, status, pin_hash FROM activation_codes WHERE code = ?", (code,)
+        ).fetchone()
+
+    if not row:
+        raise HTTPException(status_code=404, detail="激活码有误，请核对后重试")
+
+    plan_name, status, pin_hash = row
+    if status == "revoked":
+        raise HTTPException(status_code=403, detail="该激活码已被停用，请联系卖家")
+
+    if status == "unused":
+        return {"code": code, "state": "fresh", "plan_name": plan_name}
+    if pin_hash:
+        return {"code": code, "state": "ready", "plan_name": plan_name}
+    # 在小程序期内兑换过的老码：绑的是微信身份，没有口令，网页版认不了
+    return {"code": code, "state": "legacy", "plan_name": plan_name}
+
+
+def activate_web(code_input: str, pin_input: str) -> dict:
+    """网页版首次激活：校验码 → 设口令 → 绑定派生身份 → 写入有效期。"""
+    code = normalize_code(code_input)
+    pin = _normalize_pin(pin_input)
+    if not code:
+        raise HTTPException(status_code=400, detail="请输入激活码")
+
+    _check_code_lock(code)
+    init_activation_db()
+    user_id, openid = derive_web_identity(code)
+    ensure_user_row(user_id, openid)
+    now_str = _now()
+    now_dt = datetime.now(CST)
+
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute(
+            "SELECT plan_days, plan_name, status, pin_hash FROM activation_codes WHERE code = ?",
+            (code,),
+        ).fetchone()
+        if not row:
+            _record_code_fail(code)
+            raise HTTPException(status_code=404, detail="激活码有误，请核对后重试")
+
+        plan_days, plan_name, status, pin_hash = row
+        if status == "revoked":
+            raise HTTPException(status_code=403, detail="该激活码已被停用，请联系卖家")
+        if status != "unused":
+            if pin_hash:
+                raise HTTPException(status_code=409, detail="这张码已经设过口令了，直接输入口令登录")
+            raise HTTPException(status_code=409, detail="该激活码已被使用")
+
+        # 条件更新：并发下只有一次能抢到
+        updated = conn.execute(
+            "UPDATE activation_codes"
+            " SET status='used', pin_hash=?, bound_user_id=?, bound_openid=?,"
+            "     used_at=?, activated_via='web'"
+            " WHERE code=? AND status='unused'",
+            (_pin_hash(code, pin), user_id, openid, now_str, code),
+        ).rowcount
+        if updated != 1:
+            raise HTTPException(status_code=409, detail="该激活码已被使用")
+
+        user_row = conn.execute("SELECT vip_expire_at FROM users WHERE id = ?", (user_id,)).fetchone()
+        current_dt = _parse_dt(user_row[0] if user_row else None)
+        if plan_days == 0:
+            new_raw = PERMANENT_EXPIRE_AT
+        else:
+            base = current_dt if (current_dt and current_dt > now_dt) else now_dt
+            new_raw = (base + timedelta(days=plan_days)).strftime("%Y-%m-%d %H:%M:%S")
+
+        conn.execute("UPDATE users SET vip_expire_at = ? WHERE id = ?", (new_raw, user_id))
+        conn.commit()
+
+    _code_fail_state.pop(code, None)
+    return {"user_id": user_id, "openid": openid, "plan_name": plan_name, **get_status(user_id)}
+
+
+def login_web(code_input: str, pin_input: str) -> dict:
+    """网页版再次登录：码 + 口令 → 同一个账号。
+
+    这里**不绑定设备**：换手机直接重新登录即可，无需解绑。
+    """
+    code = normalize_code(code_input)
+    pin = _normalize_pin(pin_input)
+    if not code:
+        raise HTTPException(status_code=400, detail="请输入激活码")
+
+    _check_code_lock(code)
+    init_activation_db()
+
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute(
+            "SELECT status, pin_hash, bound_user_id, bound_openid FROM activation_codes WHERE code = ?",
+            (code,),
+        ).fetchone()
+
+    if not row:
+        _record_code_fail(code)
+        raise HTTPException(status_code=404, detail="激活码或口令不正确")
+
+    status, pin_hash, bound_user_id, bound_openid = row
+    if status == "revoked":
+        raise HTTPException(status_code=403, detail="该激活码已被停用，请联系卖家")
+    if not pin_hash:
+        # 不留「这张码存在但没口令」的细分提示，避免变成探测工具
+        _record_code_fail(code)
+        raise HTTPException(status_code=401, detail="激活码或口令不正确")
+
+    if not secrets.compare_digest(pin_hash, _pin_hash(code, pin)):
+        _record_code_fail(code)
+        raise HTTPException(status_code=401, detail="激活码或口令不正确")
+
+    _code_fail_state.pop(code, None)
+    user_id, openid = derive_web_identity(code)
+    uid = bound_user_id or user_id
+    ensure_user_row(uid, bound_openid or openid)
+    return {"user_id": uid, "openid": bound_openid or openid, **get_status(uid)}
 
 
 # ----------------------------------------------------------------------------
