@@ -18,7 +18,7 @@ $pyExe = Join-Path $root 'backend\.venv\Scripts\python.exe'
 $nodeModules = Join-Path $root 'frontend\node_modules'
 $backendDir = Join-Path $root 'backend'
 $frontendDir = Join-Path $root 'frontend'
-$homeUrl = 'http://localhost:5173/#/pages/practice/practice'
+$homeUrl = 'http://localhost:5173/#/pages/index/index'
 
 $doBackend = ($Only -eq 'all' -or $Only -eq 'backend')
 $doFrontend = ($Only -eq 'all' -or $Only -eq 'frontend')

@@ -18,6 +18,7 @@
  */
 import { computed, ref } from 'vue'
 import { onBackPress, onLoad, onUnload } from '@dcloudio/uni-app'
+import { CHINESE_CONTENT_ENABLED } from '../../config/features'
 import { handleActivationError } from '../../services/http'
 import { RecordingCapture, arrayBufferToBase64 } from '../../services/recording-capture'
 import {
@@ -41,7 +42,8 @@ const errorText = ref('')
 const options = ref<ReadingOptions | null>(null)
 const optionsFailed = ref(false)
 
-const language = ref<ReadingLanguage>('zh')
+/** 中文内容下架后固定英文朗读；开关打开时仍默认中文 */
+const language = ref<ReadingLanguage>(CHINESE_CONTENT_ENABLED ? 'zh' : 'en')
 const level = ref<ReadingLevel>('b1')
 const topic = ref('daily')
 const length = ref<ReadingLength>('medium')
@@ -428,7 +430,7 @@ onUnload(() => {
     <view v-if="phase === 'params'" class="params">
       <text class="params__lead">选几项，生成一篇适合朗读的短文。不选也能直接生成。</text>
 
-      <view class="field">
+      <view class="field" v-if="CHINESE_CONTENT_ENABLED">
         <text class="field__label">语言</text>
         <view class="segs">
           <view

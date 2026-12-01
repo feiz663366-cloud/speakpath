@@ -16,11 +16,9 @@
       }
     },
     {
-      "path": "pages/growth/growth",
+      "path": "pages/listening/listening",
       "style": {
-        "navigationBarTitleText": "成长",
-        "navigationStyle": "custom",
-        "navigationBarBackgroundColor": "#EAF2F7"
+        "navigationBarTitleText": "听力"
       }
     },
     {
@@ -33,24 +31,10 @@
       }
     },
     {
-      "path": "pages/practice-train/practice-train",
-      "style": {
-        "navigationBarTitleText": "练习中",
-        "navigationBarBackgroundColor": "#EAF2F7"
-      }
-    },
-    {
       "path": "pages/report/report",
       "style": {
         "navigationBarTitleText": "训练报告",
         "navigationStyle": "custom",
-        "navigationBarBackgroundColor": "#EAF2F7"
-      }
-    },
-    {
-      "path": "pages/practice-report/practice-report",
-      "style": {
-        "navigationBarTitleText": "训练分析",
         "navigationBarBackgroundColor": "#EAF2F7"
       }
     },

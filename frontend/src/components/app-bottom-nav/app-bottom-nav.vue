@@ -1,10 +1,21 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ active?: 'train' | 'growth' | 'mine' }>(), { active: 'train' })
+import { CHINESE_CONTENT_ENABLED } from '../../config/features'
 
-const go = (key: 'train' | 'growth' | 'mine') => {
+withDefaults(defineProps<{ active?: 'train' | 'growth' | 'records' | 'mine' }>(), { active: 'train' })
+
+/** 中间项：中文内容在线时是「成长」，下架后是「记录」（雅思训练记录） */
+const midKey = CHINESE_CONTENT_ENABLED ? 'growth' : 'records'
+const midLabel = CHINESE_CONTENT_ENABLED ? '成长' : '记录'
+
+const go = (key: 'train' | 'mine') => {
   if (key === 'train') uni.reLaunch({ url: '/pages/index/index' })
-  if (key === 'growth') uni.reLaunch({ url: '/pages/growth/growth' })
   if (key === 'mine') uni.reLaunch({ url: '/pages/profile/profile' })
+}
+
+/** 中间项单独出入：开关决定去中文成长页还是雅思记录列表 */
+const goMid = () => {
+  if (CHINESE_CONTENT_ENABLED) uni.reLaunch({ url: '/pages/growth/growth' })
+  else uni.reLaunch({ url: '/pages/practice-history/practice-history' })
 }
 </script>
 
@@ -14,9 +25,9 @@ const go = (key: 'train' | 'growth' | 'mine') => {
       <text class="nav__icon">⌂</text>
       <text class="nav__label">训练</text>
     </view>
-    <view class="nav__item" :class="{ 'nav__item--active': active === 'growth' }" @click="go('growth')">
+    <view class="nav__item" :class="{ 'nav__item--active': active === midKey }" @click="goMid">
       <text class="nav__icon nav__icon--chart">⌁</text>
-      <text class="nav__label">成长</text>
+      <text class="nav__label">{{ midLabel }}</text>
     </view>
     <view class="nav__item" :class="{ 'nav__item--active': active === 'mine' }" @click="go('mine')">
       <text class="nav__icon nav__icon--person">♙</text>

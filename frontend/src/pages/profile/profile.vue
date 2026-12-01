@@ -4,6 +4,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { activationApi, formatExpireCn, type MemberStatus } from '../../services/activation-api'
 import { practiceApi, type GrowthStats } from '../../services/practice-api'
 import { ieltsApi } from '../../services/ielts-api'
+import { CHINESE_CONTENT_ENABLED } from '../../config/features'
 
 const status = ref<MemberStatus | null>(null)
 const stats = ref<GrowthStats | null>(null)
@@ -28,20 +29,25 @@ const memberSub = computed(() => {
   return `全部训练已解锁 · 有效期至 ${formatExpireCn(status.value.vip_expire_at)}`
 })
 
-/** 累计训练 = 中文训练次数 + 雅思次数（两条产品线都算练习） */
+/** 累计训练 = 中文训练次数（开关打开时才计入）+ 雅思次数 */
 const totalCount = computed(
-  () => (activated.value ? (stats.value?.total_count ?? 0) : 0) + ieltsCount.value,
+  () =>
+    (CHINESE_CONTENT_ENABLED && activated.value ? (stats.value?.total_count ?? 0) : 0) + ieltsCount.value,
 )
-/** 最近 band 是这条产品的主指标；没有雅思记录时退回中文训练的平均分 */
+/** 最近 band 是这条产品的主指标；中文内容还在时，没有雅思记录才退回中文训练的平均分 */
 const headlineScore = computed(() => {
   if (latestBand.value != null) return latestBand.value.toFixed(1)
-  if (activated.value && stats.value?.avg_score) return String(stats.value.avg_score)
+  if (CHINESE_CONTENT_ENABLED && activated.value && stats.value?.avg_score) return String(stats.value.avg_score)
   return '—'
 })
-const headlineLabel = computed(() => (latestBand.value != null ? '最近 band' : '平均分'))
+const headlineLabel = computed(() =>
+  latestBand.value == null && CHINESE_CONTENT_ENABLED ? '平均分' : '最近 band',
+)
 const totalMinutes = computed(
   () =>
-    (activated.value ? Math.round((stats.value?.total_duration_sec ?? 0) / 60) : 0) + ieltsMinutes.value,
+    (CHINESE_CONTENT_ENABLED && activated.value
+      ? Math.round((stats.value?.total_duration_sec ?? 0) / 60)
+      : 0) + ieltsMinutes.value,
 )
 
 const load = async () => {
@@ -51,8 +57,8 @@ const load = async () => {
   } catch {
     status.value = null
   }
-  // 训练统计需要激活权限，未激活会 403，这里静默忽略
-  if (activated.value) {
+  // 中文训练统计需要激活权限，未激活会 403；中文内容下架后整段不请求
+  if (CHINESE_CONTENT_ENABLED && activated.value) {
     try {
       stats.value = await practiceApi.stats('all')
     } catch {
@@ -77,8 +83,13 @@ const load = async () => {
 }
 
 const goActivate = () => uni.navigateTo({ url: '/pages/activate/activate' })
+/** 训练记录：中文内容下架后不再区分 tab，直接进雅思记录列表 */
 const goHistory = (tab: 'history' | 'growth') =>
-  uni.navigateTo({ url: `/pages/practice-history/practice-history?tab=${tab}` })
+  uni.navigateTo({
+    url: CHINESE_CONTENT_ENABLED
+      ? `/pages/practice-history/practice-history?tab=${tab}`
+      : '/pages/practice-history/practice-history',
+  })
 /** 首页是训练中枢（雅思 / 朗读 / 英语），旧的中文训练枢纽页已下线，不要再跳 /pages/practice/practice */
 const goPractice = () => uni.reLaunch({ url: '/pages/index/index' })
 const goTopics = () => uni.navigateTo({ url: '/pages/topics/topics' })
@@ -142,7 +153,7 @@ onShow(() => {
         <text class="menu-label">训练记录</text>
         <text class="menu-arrow">›</text>
       </view>
-      <view class="menu-item" @click="goHistory('growth')">
+      <view class="menu-item" v-if="CHINESE_CONTENT_ENABLED" @click="goHistory('growth')">
         <text class="menu-label">成长记录</text>
         <text class="menu-arrow">›</text>
       </view>

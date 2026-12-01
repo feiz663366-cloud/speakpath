@@ -2,17 +2,19 @@
 /**
  * 首页 · Cover 骨架（IA §7.1）
  *
- * 一屏只有一个实心墨色块：底部固定主按钮。目录列表是文字行，不是按钮。
- * 全屏只有一处双规则线（分数对照块），且**零朱砂**——首页不是批改场景。
+ * 一屏只回答两件事：离考试还有多久 / 现在练什么。
+ * 上半屏是分数头部（考试倒计时 + band 行），下半屏是四个英文模式入口。
+ * 中文训练内容已整体下架（见 config/features.ts），首页只剩英语。
+ * 全屏零暖色大块面，朱砂只做卡片左缘小面积标记——首页不是批改场景。
  *
  * 数据来源（2026-11 已全部接真实后端）：
  * - 考试日期 / 目标分 ← /ielts/prefs（本地缓存先渲染，后端异步覆盖）
  * - 当前分与最近练习 ← /ielts/records
- * - 今日建议题面 ← /ielts/scripts（后端按「最近最弱维度 + 日期」挑题）
  * 拿不到就显示空状态，不编数字。
  */
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
+import { HOME_MODES, type HomeMode } from '../../config/features'
 import {
   daysToExam,
   ieltsApi,
@@ -21,16 +23,8 @@ import {
   quotaView,
   savePrefs,
   syncPrefs,
-  type DimensionKey,
-  type DrillMode,
   type QuotaSnapshot,
 } from '../../services/ielts-api'
-
-const DIMENSION_LABEL: Record<DimensionKey, string> = {
-  fc: '流利连贯',
-  lr: '词汇',
-  gra: '语法',
-}
 
 const sbHeight = ref(0)
 try {
@@ -45,11 +39,6 @@ const examDate = ref('')
 const targetBand = ref<number | null>(null)
 const currentBand = ref<number | null>(null)
 const quotaSnapshot = ref<QuotaSnapshot | null>(null)
-const lastAt = ref('')
-const todayTitle = ref('今天练 Part 2')
-const todayReason = ref('先做一次快练，约 4 分钟')
-const todayScriptId = ref<string | undefined>()
-const topicCount = ref(0)
 
 const examDays = computed(() => daysToExam(examDate.value))
 const quota = computed(() => quotaView(quotaSnapshot.value, 'drill_p2'))
@@ -99,7 +88,7 @@ const load = async () => {
   examDate.value = cached.exam_date || ''
   targetBand.value = cached.target_band ?? null
 
-  // 偏好、额度、记录、今日脚本互不依赖，并行拉
+  // 偏好、额度、记录互不依赖，并行拉
   void syncPrefs().then((prefs) => {
     examDate.value = prefs.exam_date || ''
     targetBand.value = prefs.target_band ?? null
@@ -114,39 +103,14 @@ const load = async () => {
       /* 未登录/未激活时拿不到额度，首页照常显示，不弹错误 */
     })
 
-  // 题库数量：公开接口，顺便验证后端在线
-  void ieltsApi
-    .topics()
-    .then((library) => {
-      topicCount.value = library.families.reduce((sum, family) => sum + family.part2_count, 0)
-    })
-    .catch(() => {
-      topicCount.value = 0
-    })
-
   try {
     const res = await ieltsApi.records(1)
     const latest = res.items?.[0]
     if (latest) {
       currentBand.value = latest.band ?? null
-      lastAt.value = (latest.created_at || '').slice(5, 10)
     }
   } catch {
     currentBand.value = null
-  }
-
-  try {
-    const script = await ieltsApi.script({ mode: 'drill_p2' })
-    todayTitle.value = script.title || script.topic || '今天练 Part 2'
-    todayScriptId.value = script.script_id
-    const weak = script.weak_dimension
-    if (weak) {
-      todayReason.value = `最近最弱是${DIMENSION_LABEL[weak]}${script.family_cn ? ` · ${script.family_cn}` : ''}`
-    } else if (lastAt.value) {
-      todayReason.value = `上次练习 ${lastAt.value}`
-    }
-  } catch {
-    // 拿不到脚本就用默认文案，不影响开始练习
   }
 
   if (__ENABLE_PREVIEW__ && preview.value) {
@@ -154,7 +118,6 @@ const load = async () => {
     // __ENABLE_PREVIEW__ 是构建期字面量，默认构建下整块被摇掉
     currentBand.value = 6.5
     targetBand.value = 7.0
-    lastAt.value = '03-14'
   }
 }
 
@@ -165,24 +128,13 @@ const onPickDate = (e: any) => {
   void savePrefs({ exam_date: value })
 }
 
-/**
- * 模考与快练都进同一个页面，由 mode 驱动阶段脚本（IA §5.1「同一状态机」）。
- * script 参数来自「今日建议」或题库页点选，带上它就是练指定的那道题。
- */
-const startPractice = (mode: DrillMode, scriptId?: string) => {
-  const query = [`mode=${mode}`]
-  if (scriptId) query.push(`script=${encodeURIComponent(scriptId)}`)
-  uni.navigateTo({ url: `/pages/exam/exam?${query.join('&')}` })
+/** 模式入口：query 只拼有内容的键，没有 query 就不挂问号 */
+const openMode = (mode: HomeMode) => {
+  const query = Object.entries(mode.query || {})
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&')
+  uni.navigateTo({ url: query ? `${mode.url}?${query}` : mode.url })
 }
-
-/** 朗读打分（0–100 连续量，与雅思 band 是两套量纲，不给来源标签） */
-const startReading = () => uni.navigateTo({ url: '/pages/reading/reading' })
-
-/** 英语口语（文字对话 + 实时通话两条入口都在 english 页里选） */
-const startEnglish = () => uni.navigateTo({ url: '/pages/english/english' })
-
-const goRecords = () => uni.navigateTo({ url: '/pages/practice-history/practice-history' })
-const goTopics = () => uni.navigateTo({ url: '/pages/topics/topics' })
 
 onLoad((options: any) => {
   // 构建开关 + 显式参数双条件，缺一不可（见 ielts-api.ts 的 PREVIEW_ENABLED 说明）
@@ -209,49 +161,29 @@ onShow(() => void load())
       </view>
 
       <text class="h1">训练</text>
+      <text class="lede">四种练法都在练英语：开口说、按题答、随手聊、听清楚。</text>
       <text v-if="scoreLine" class="cover__score">{{ scoreLine }}</text>
 
-      <view class="focus-card" @click="startPractice('drill_p2', todayScriptId)">
-        <text class="focus-card__eyebrow">TODAY · 4 MIN</text>
-        <text class="focus-card__title">{{ todayTitle }}</text>
-        <text class="focus-card__body">{{ todayReason }}</text>
-        <text class="focus-card__action">开始 →</text>
+      <view class="mode-head">
+        <text class="mode-head__label">PRACTICE MODE</text>
+        <text class="mode-head__hint">选一个开始</text>
       </view>
 
-      <view class="menu-head">
-        <text class="menu-head__title">练习菜单</text>
-        <text class="menu-head__index">INDEX ↓</text>
-      </view>
-
-      <view class="rows">
-        <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="startPractice('drill_p2')">
-          <text class="row__title">单 Part 快练</text>
-          <text class="row__value">PART 2</text>
-          <view class="row__chevron" />
-          <view class="row__rule" />
-        </view>
-        <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="startPractice('mock')">
-          <text class="row__title">完整模考</text>
-          <text class="row__value">12 MIN</text>
-          <view class="row__chevron" />
-          <view class="row__rule" />
-        </view>
-        <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="startReading">
-          <text class="row__title">朗读打分</text>
-          <text class="row__value">0–100</text>
-          <view class="row__chevron" />
-          <view class="row__rule" />
-        </view>
-        <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="startEnglish">
-          <text class="row__title">英语口语</text>
-          <text class="row__value">EN</text>
-          <view class="row__chevron" />
-          <view class="row__rule" />
-        </view>
-        <view class="row" hover-class="row--pressed" :hover-stay-time="80" @click="goTopics">
-          <text class="row__title">题库</text>
-          <text class="row__value">{{ topicCount ? `${topicCount} 题` : '—' }}</text>
-          <view class="row__chevron" />
+      <view class="modes">
+        <view
+          v-for="mode in HOME_MODES"
+          :key="mode.key"
+          class="mode"
+          hover-class="mode--pressed"
+          :hover-stay-time="80"
+          @click="openMode(mode)"
+        >
+          <view class="mode__rule" />
+          <text class="mode__mark">{{ mode.mark }}</text>
+          <view class="mode__body">
+            <text class="mode__label">{{ mode.label }}</text>
+            <text class="mode__desc">{{ mode.desc }}</text>
+          </view>
         </view>
       </view>
 
@@ -338,91 +270,6 @@ onShow(() => void load())
   color: $ink-600;
 }
 
-/* ---- 今日建议 ---- */
-.today {
-  margin-top: $sp-2;
-  padding-bottom: $sp-8;
-}
-
-.today__label {
-  display: block;
-  @include label;
-  margin-bottom: $sp-3;
-}
-
-.today__title {
-  display: block;
-  font-family: $font-cn;
-  font-size: $fs-h3;
-  font-weight: $fw-semibold;
-  line-height: $lh-h3;
-  color: $ink-900;
-}
-
-.today__reason {
-  display: block;
-  margin-top: $sp-2;
-  font-family: $font-cn;
-  font-size: $fs-body-sm;
-  line-height: $lh-body;
-  color: $ink-600;
-}
-
-/* ---- 目录列表 ---- */
-.rows__rule {
-  @include hairline($border-hairline);
-}
-
-.rows {
-  display: block;
-}
-
-.row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: $row-min-h;
-  padding: $sp-5 0;
-}
-
-.row--pressed {
-  background-color: $paper-200;
-}
-
-.row__title {
-  flex: 1;
-  font-family: $font-cn;
-  font-size: $fs-body;
-  font-weight: $fw-regular;
-  color: $ink-900;
-  @include ellipsis;
-}
-
-.row__value {
-  @include meta;
-  flex-shrink: 0;
-  margin-left: $sp-4;
-  font-variant-numeric: tabular-nums;
-}
-
-.row__chevron {
-  flex-shrink: 0;
-  width: 16rpx;
-  height: 16rpx;
-  margin-left: $sp-3;
-  border-right: 1px solid $ink-500;
-  border-bottom: 1px solid $ink-500;
-  transform: rotate(-45deg); /* 只有右+下描边、-45° 才是 V 形 */
-}
-
-.row__rule {
-  @include hairline($border-subtle);
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-}
-
 /* ---- 页脚 ---- */
 .foot {
   display: block;
@@ -457,75 +304,84 @@ onShow(() => void load())
 </style>
 
 <style lang="scss" scoped>
-/* 今日建议块：纸白 + 1px 描边，直角，无阴影（§5.1「可点击整块的卡片」）。
-   首页零朱砂——这里只做「今天练什么」的引导，不是批改场景。 */
-.focus-card {
-  display: block;
-  margin-top: $sp-7;
-  padding: $sp-6;
-  background: $paper-050;
+/* 模式卡：纸白 + 1px 描边，直角，无阴影。
+   朱砂只出现在两处小面积：卡片左缘 2rpx 竖线 + 单字标记（不是整块填色）。 */
+.mode-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: $sp-8;
+  margin-bottom: $sp-5;
+}
+
+.mode-head__label {
+  @include label;
+}
+
+.mode-head__hint {
+  @include meta;
+}
+
+.modes {
+  display: flex;
+  flex-direction: column;
+  gap: $sp-4;
+}
+
+.mode {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  padding: $sp-5 $sp-6;
+  background: $paper-000;
   border: $border-default;
   border-radius: $r-0;
 }
 
-.focus-card__eyebrow {
-  display: block;
-  @include label;
+.mode--pressed {
+  background-color: $paper-200;
 }
 
-.focus-card__title {
-  display: block;
-  margin-top: $sp-4;
+.mode__rule {
+  position: absolute;
+  left: 0;
+  top: $sp-5;
+  bottom: $sp-5;
+  width: 2rpx;
+  background: $accent-600;
+}
+
+.mode__mark {
+  flex-shrink: 0;
+  width: 64rpx;
   font-family: $font-cn;
   font-size: $fs-h3;
   font-weight: $fw-semibold;
   line-height: $lh-h3;
-  color: $ink-900;
-  max-width: $prose-max;
+  color: $accent-600;
 }
 
-.focus-card__body {
+.mode__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.mode__label {
   display: block;
-  margin-top: $sp-3;
+  font-family: $font-cn;
+  font-size: $fs-body;
+  font-weight: $fw-semibold;
+  line-height: $lh-h3;
+  color: $ink-900;
+}
+
+.mode__desc {
+  display: block;
+  margin-top: $sp-2;
   font-family: $font-cn;
   font-size: $fs-body-sm;
   line-height: $lh-body;
   color: $ink-600;
   max-width: $prose-max;
-}
-
-.focus-card__action {
-  display: block;
-  margin-top: $sp-4;
-  text-align: right;
-  font-family: $font-cn;
-  font-size: $fs-caption;
-  font-weight: $fw-semibold;
-  color: $ink-900;
-}
-
-/* ---- 菜单小标题 ---- */
-.menu-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-top: $sp-8;
-  margin-bottom: $sp-2;
-}
-
-.menu-head__title {
-  font-family: $font-cn;
-  font-size: $fs-h3;
-  font-weight: $fw-semibold;
-  color: $ink-900;
-}
-
-.menu-head__index {
-  @include meta;
-}
-
-/* 练习清单顶部分节线（普通分区，不是双规则线） */
-.rows {
-  border-top: $border-default;
 }
 </style>
