@@ -139,13 +139,13 @@ const open = ref(false)
 
 .ca__k {
   font-family: $font-cn;
-  font-size: 24rpx;
+  font-size: $fs-body-sm;
   color: $ink-600;
 }
 
 .ca__v {
   font-family: $font-meta;
-  font-size: 24rpx;
+  font-size: $fs-body-sm;
   letter-spacing: $ls-meta;
   font-variant-numeric: tabular-nums;
   color: $ink-900;

@@ -84,13 +84,33 @@ function levelOfRate(rate: number): string {
   return 'advanced'
 }
 
+/**
+ * 正常语速档。**预热和播放必须用同一个 level，否则缓存永远不命中。**
+ *
+ * 后端缓存键是 `(text, level)` 二元组。历史上页面自己传 level 去预热，
+ * 一旦与播放档不一致，预热就是白跑——
+ * 冷启动那 2–4 秒照样要等，而且不报错，只在真机上表现为「第一句特别慢」。
+ * 所以默认档只在这里定义一次，页面不再手写字面量。
+ */
+export const DEFAULT_SPEECH_LEVEL = 'intermediate'
+
 export class SpeechPlayer {
   private queue: string[] = []
   private active = false
   private generation = 0
   private handlers: SpeechHandlers
-  private rate = 0.95
-  private level = 'elementary'
+  /**
+   * 默认语速必须是「正常」，不是「放慢」。
+   *
+   * 原来这里是 0.95，而 levelOfRate(0.95) 恰好落在 elementary 档，后端按 -8% 朗读——
+   * 也就是说考官一直在用**放慢的**语速读题，而它同时又是「示范答案」的音源（读者按
+   * 这个速度模仿）。两件事都错：真题考官是正常语速，Part 3 尤其快；放慢练习会给
+   * 人「我听得懂考官」的错觉，进考场第一句就崩。
+   *
+   * 需要放慢的地方自己显式调 setRate —— 慢是特例，不该是默认。
+   */
+  private rate = 1.0
+  private level = DEFAULT_SPEECH_LEVEL
   private watchdog: ReturnType<typeof setTimeout> | null = null
   private spokenCount = 0
   private backend: Backend
@@ -141,6 +161,21 @@ export class SpeechPlayer {
   /** 直接指定后端 TTS 的 level（优先于由语速推导） */
   setLevel(level: string): void {
     if (level) this.level = level
+  }
+
+  /**
+   * 预热：让后端先把这段文本合成好，点播放时不用等。
+   *
+   * **必须走这个方法，不要在外面自己拼 level。** 后端缓存键是 `(text, level)`，
+   * 播放时用的是 `this.level`；只要预热传了别的档，缓存就 100% 不命中，
+   * 表现为「第一句特别慢」而不报任何错。把 level 收进来，这类错配就写不出来。
+   */
+  warm(texts: string[]): void {
+    for (const text of texts) {
+      const trimmed = (text || '').trim()
+      if (!trimmed) continue
+      void this.requestAudio(trimmed, this.level).catch(() => undefined)
+    }
   }
 
   private pickVoice(): void {
@@ -289,34 +324,37 @@ export class SpeechPlayer {
    * - 浏览器：拼 data URI 交给 `<audio>`，零落盘、零 CORS
    * - 小程序：写本地临时文件，再交给 InnerAudioContext
    */
+  /** 请求一段音频（base64）。预热与播放共用同一个入口，level 由调用方保证一致。 */
+  private requestAudio(text: string, level: string): Promise<string> {
+    const token = readToken()
+    return new Promise<string>((resolve, reject) => {
+      uni.request({
+        url: `${API_BASE_URL}/speech/synthesize-english`,
+        method: 'POST',
+        header: token ? { Authorization: `Bearer ${token}` } : {},
+        data: { text, level },
+        timeout: 20000,
+        success: (res) => {
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            const base64 = (res.data as { audio_base64?: string })?.audio_base64
+            if (base64) resolve(base64)
+            else reject(new Error('语音合成没有返回音频'))
+            return
+          }
+          const detail = (res.data as { detail?: string })?.detail
+          reject(new Error(detail || `语音合成失败（${res.statusCode}）`))
+        },
+        fail: (err) => reject(new Error(err?.errMsg || '语音合成请求失败')),
+      })
+    })
+  }
+
   private async playRemote(text: string, done: () => void): Promise<void> {
     // 合成期间用户可能已经打断（generation 递增），此时不能再出声
     const gen = this.generation
     const aborted = () => this.disposed || gen !== this.generation
     try {
-      const token = readToken()
-      const result = await new Promise<{ audio_base64?: string; codec?: string; detail?: string }>(
-        (resolve, reject) => {
-          uni.request({
-            url: `${API_BASE_URL}/speech/synthesize-english`,
-            method: 'POST',
-            header: token ? { Authorization: `Bearer ${token}` } : {},
-            data: { text, level: this.level },
-            timeout: 20000,
-            success: (res) => {
-              if (res.statusCode >= 200 && res.statusCode < 300) {
-                resolve(res.data as { audio_base64?: string })
-                return
-              }
-              const detail = (res.data as { detail?: string })?.detail
-              reject(new Error(detail || `语音合成失败（${res.statusCode}）`))
-            },
-            fail: (err) => reject(new Error(err?.errMsg || '语音合成请求失败')),
-          })
-        },
-      )
-      const base64 = result?.audio_base64
-      if (!base64) throw new Error('语音合成没有返回音频')
+      const base64 = await this.requestAudio(text, this.level)
       if (aborted()) {
         done()
         return

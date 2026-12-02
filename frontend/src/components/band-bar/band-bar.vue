@@ -98,7 +98,6 @@ const ariaText = computed(() => {
   @include num($fs-h3, $fw-medium);
   flex-shrink: 0;
   margin-left: $sp-4;
-  font-size: 32rpx;
 }
 
 .bb__cn {

@@ -68,7 +68,7 @@ const goMid = () => {
   font-family: Arial, sans-serif;
   font-size: 46rpx;
   line-height: 42rpx;
-  font-weight: 400;
+  font-weight: $fw-regular;
 }
 
 .nav__icon--chart { font-size: 54rpx; line-height: 36rpx; }
@@ -77,7 +77,7 @@ const goMid = () => {
 .nav__label {
   margin-top: 8rpx;
   font-family: $font-cn;
-  font-size: 22rpx;
+  font-size: $fs-caption;
   line-height: 1;
   font-weight: $fw-semibold;
 }

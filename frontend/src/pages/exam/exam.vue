@@ -23,7 +23,6 @@ import { handleActivationError } from '../../services/http'
 import { RecordingCapture, arrayBufferToBase64 } from '../../services/recording-capture'
 import { SpeechPlayer } from '../../services/speech-playback'
 import { emptyScript, fetchExamScript, type ExamScript } from '../../services/exam-scripts'
-import { prefetchEnglishSpeech } from '../../services/api'
 
 /* ---------------------------------------------------------------- 类型 */
 type Mode = 'mock' | 'drill_p1' | 'drill_p2' | 'drill_p3'
@@ -203,9 +202,15 @@ const buildQueue = (src: ExamScript, m: Mode): Slot[] => {
   }
   if (m === 'mock' || m === 'drill_p3') pushQuestions(3, src.part3)
 
-  // 题干预热：神经语音一次合成要 2–4 秒，提前把前几题的音频合成好，
-  // 用户点播放时后端命中缓存，基本立刻出声。只热前 4 题，再多是无谓的外网请求。
-  out.slice(0, 4).forEach((slot) => prefetchEnglishSpeech(slot.en, 'elementary'))
+  // 题干预热：神经语音一次合成要 2–4 秒，提前合成好，用户点播放时后端命中缓存。
+  //
+  // 预热必须与播放同档，否则后端 (text, level) 缓存键不命中，冷启动照样等 2–4 秒；
+  // 走 warm() 而不是自己拼 level，档位只存在播放器里，外面想传错都传不了。
+  //
+  // 整场全热，不要截成前 4 条：mock 队列的顺序是 Part 1 四题 → Part 2 的 cue card
+  // → Part 3 三题，cue card 正好排在第 5 个，而它是全场最长、合成最慢、用户会盯着
+  // 等出声的那一条。截前 4 条恰好把它漏在外面——省下的请求是最不值钱的，漏掉的是最贵的。
+  getSpeech().warm(out.map((slot) => slot.en))
   return out
 }
 

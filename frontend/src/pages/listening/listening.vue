@@ -114,12 +114,21 @@
 import { computed, ref } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { fetchExamScript } from '../../services/exam-scripts'
-import { prefetchEnglishSpeech } from '../../services/api'
 import { SpeechPlayer } from '../../services/speech-playback'
 import { goHome } from '../../services/nav'
 
 /** 每句最多重听次数 */
 const MAX_PLAY = 3
+
+/**
+ * 听写是全产品唯一刻意放慢的地方 —— 逐词听写需要能分辨词尾。
+ *
+ * 用 setRate 而不是 setLevel：setLevel 只改后端合成的档位（Edge -8%），
+ * 而浏览器兜底路径读的是 `utterance.rate`，那个值来自 this.rate。
+ * 只调 setLevel 会让「远端正常 / 远端挂了两倍速」这种切换出现——
+ * 而远端掛掉恰好是这个页面最不该变速的时刻。setRate 同时定档，两条路才同速。
+ */
+const LISTEN_RATE = 0.95
 
 type DiffWord = { text: string; ok: boolean }
 
@@ -209,6 +218,8 @@ const getPlayer = (): SpeechPlayer => {
     player = new SpeechPlayer({
       onSpeakingChange: (value) => (speaking.value = value),
     })
+    // 听写专用慢档：同时决定远端合成档与浏览器兜底语速
+    player.setRate(LISTEN_RATE)
   }
   return player
 }
@@ -270,8 +281,9 @@ const load = async () => {
     plays.value = 0
     outcomes.value = {}
     phase.value = 'ready'
-    // 预热：远端神经语音冷启动要 2~4 秒，先合成好，点播放才不卡
-    list.forEach((item) => prefetchEnglishSpeech(item.en, 'elementary'))
+    // 预热：远端神经语音冷启动要 2~4 秒，先合成好，点播放才不卡。
+    // 走播放器的 warm()，档位与播放天然一致，不会出现「预热了但没命中」。
+    getPlayer().warm(list.map((item) => item.en))
   } catch (error) {
     phase.value = 'error'
     errorText.value = (error as Error).message || '加载失败'

@@ -231,7 +231,7 @@ onShow(() => {
   background: $paper-200;
   color: $ink-600;
   font-family: Arial, sans-serif;
-  font-size: 48rpx;
+  font-size: $fs-h1;
   line-height: 1;
 }
 

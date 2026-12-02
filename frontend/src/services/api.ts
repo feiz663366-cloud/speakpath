@@ -135,15 +135,3 @@ export function synthesizeEnglishSpeech(text: string, level: string): Promise<{ 
   })
 }
 
-/**
- * 预热语音：把接下来要朗读的题干提前合成好。
- *
- * 为什么需要：神经语音（Edge TTS）一次合成要 2–4 秒，而"考官读题"是用户点进来
- * 第一件事。预热后后端命中缓存，点播放基本立刻出声；代价只是几次后台请求。
- * 失败一律吞掉——预热只是优化，不能影响主流程。
- */
-export function prefetchEnglishSpeech(text: string, level: string): void {
-  const trimmed = (text || '').trim()
-  if (!trimmed) return
-  void synthesizeEnglishSpeech(trimmed, level).catch(() => undefined)
-}
