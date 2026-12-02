@@ -211,6 +211,47 @@ export function fmtClock(seconds?: number | null): string {
 }
 
 /* ------------------------------------------------------------------ *
+ * 2b. 示范答案的两道闸（词数 / 中文）
+ *
+ * 正则与后端 `ielts_service.count_english_words` / `has_cjk` **逐字相同**。
+ * 前端再实现一份不是重复造轮子：报告页还要渲染**历史归档**记录，
+ * 那是加闸之前写进库的，后端不会回头清洗。两处不一致会变成
+ * 「后端说合格、前端说不行」的鬼打墙，所以改一处必须同时改另一处。
+ * ------------------------------------------------------------------ */
+
+const WORD_RE = /[A-Za-z0-9]+(?:['\u2019-][A-Za-z0-9]+)*/g
+const CJK_RE = /[\u4e00-\u9fff]/
+
+/** 英文词数。中文汉字不计入——与后端同一口径，不能拿中文字数当英文词数。 */
+export function countEnglishWords(text?: string | null): number {
+  if (!text) return 0
+  return text.match(WORD_RE)?.length ?? 0
+}
+
+/** 文本里是否出现中文。英文场景出现中文，说明链路或模型选错了。 */
+export function hasCJK(text?: string | null): boolean {
+  return CJK_RE.test(text || '')
+}
+
+/**
+ * 示范答案的合法长度（英文词），按 mode 分开。与后端 `SAMPLE_WORDS` 同一组数字。
+ * 这是闸不是目标：目标长度按 mode 写在评分 prompt 里（`_SAMPLE_HINT`），
+ * 这里定义的是「短到没示范 / 长到教错人」的两条边界。
+ */
+const SAMPLE_WORDS: Record<string, [number, number]> = {
+  drill_p1: [25, 100],
+  drill_p3: [25, 140],
+  drill_p2: [90, 400],
+  mock: [90, 400],
+}
+const SAMPLE_WORDS_DEFAULT: [number, number] = [25, 400]
+
+/** 按 mode 取示范答案的期望词数区间。mode 未知时用最宽松区间，不误杀。 */
+export function sampleWordRange(mode?: string | null): [number, number] {
+  return SAMPLE_WORDS[String(mode || '')] || SAMPLE_WORDS_DEFAULT
+}
+
+/* ------------------------------------------------------------------ *
  * 3. 接口层
  * ------------------------------------------------------------------ */
 

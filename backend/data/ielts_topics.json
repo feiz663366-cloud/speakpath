@@ -1,0 +1,648 @@
+{
+  "_comment": "雅思口语题库。手写而非模型生成：题库是产品的内容资产，需要稳定可复现，不能让每次请求都换一套题。cue_card 的每一项对应官方 Part 2 的四条提示；challenge 标注这张卡主要压哪几个维度，用于按用户弱点选题。",
+  "version": "ielts-topics-v1",
+  "prep_sec": 60,
+  "speak_sec": 120,
+  "families": [
+    {
+      "key": "places",
+      "name_en": "Places & Spaces",
+      "name_cn": "地点与空间",
+      "part1": [
+        {
+          "id": "p1-places-home",
+          "topic": "Your home",
+          "questions": [
+            "Do you live in a house or an apartment?",
+            "Which room do you spend the most time in?",
+            "Is there anything you would like to change about your home?",
+            "What makes a home comfortable, in your opinion?"
+          ]
+        },
+        {
+          "id": "p1-places-city",
+          "topic": "Your city",
+          "questions": [
+            "How long have you lived in your city?",
+            "What do you like most about it?",
+            "Has it changed much in recent years?",
+            "Would you like to live somewhere else in the future?"
+          ]
+        }
+      ],
+      "part2": [
+        {
+          "id": "p2-places-cafe",
+          "title": "Describe a place you like to spend time in",
+          "cue_card": [
+            "where it is",
+            "how often you go there",
+            "what you do there",
+            "and explain why you like spending time there"
+          ],
+          "challenge": ["fc", "lr"]
+        },
+        {
+          "id": "p2-places-childhood",
+          "title": "Describe a place you visited as a child that you still remember",
+          "cue_card": [
+            "where it was",
+            "who took you there",
+            "what you did there",
+            "and explain why it stayed in your memory"
+          ],
+          "challenge": ["lr", "gra"]
+        },
+        {
+          "id": "p2-places-crowded",
+          "title": "Describe a crowded place you have been to",
+          "cue_card": [
+            "where it was",
+            "when you went there",
+            "who you were with",
+            "and explain how you felt about the crowd"
+          ],
+          "challenge": ["fc", "gra"]
+        }
+      ],
+      "part3": [
+        {
+          "id": "p3-places-urban",
+          "asks": [
+            "Why do so many young people move to big cities?",
+            "What problems can rapid urban growth cause?",
+            "Should governments limit the size of cities?"
+          ]
+        },
+        {
+          "id": "p3-places-public",
+          "asks": [
+            "What makes a public space successful?",
+            "Are there enough public spaces in your city?",
+            "How do public spaces affect the way people behave?"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "people",
+      "name_en": "People & Relationships",
+      "name_cn": "人物与关系",
+      "part1": [
+        {
+          "id": "p1-people-friends",
+          "topic": "Friends",
+          "questions": [
+            "Do you prefer a few close friends or many casual ones?",
+            "How did you meet your best friend?",
+            "Do you keep in touch with friends from school?",
+            "What do you usually do together?"
+          ]
+        },
+        {
+          "id": "p1-people-neighbours",
+          "topic": "Neighbours",
+          "questions": [
+            "Do you know your neighbours well?",
+            "How often do you talk to them?",
+            "What makes someone a good neighbour?",
+            "Has a neighbour ever helped you?"
+          ]
+        }
+      ],
+      "part2": [
+        {
+          "id": "p2-people-influential",
+          "title": "Describe a person who has influenced you",
+          "cue_card": [
+            "who this person is",
+            "how you know them",
+            "what they have done",
+            "and explain how they influenced you"
+          ],
+          "challenge": ["lr", "gra"]
+        },
+        {
+          "id": "p2-people-skilled",
+          "title": "Describe someone you know who is very good at their job",
+          "cue_card": [
+            "who they are",
+            "what they do",
+            "how long you have known them",
+            "and explain why you think they are good at it"
+          ],
+          "challenge": ["lr", "fc"]
+        },
+        {
+          "id": "p2-people-older",
+          "title": "Describe an older person you enjoy talking to",
+          "cue_card": [
+            "who they are",
+            "how often you meet",
+            "what you usually talk about",
+            "and explain why you enjoy these conversations"
+          ],
+          "challenge": ["fc", "gra"]
+        }
+      ],
+      "part3": [
+        {
+          "id": "p3-people-family",
+          "asks": [
+            "How have family roles changed in your country?",
+            "Is it harder to raise children now than in the past?",
+            "Do you think grandparents should help raise grandchildren?"
+          ]
+        },
+        {
+          "id": "p3-people-work",
+          "asks": [
+            "What makes someone a good colleague?",
+            "Should personality matter more than skills when hiring?",
+            "How can a manager motivate a team?"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "objects",
+      "name_en": "Objects & Possessions",
+      "name_cn": "物品与拥有",
+      "part1": [
+        {
+          "id": "p1-objects-phones",
+          "topic": "Mobile phones",
+          "questions": [
+            "How often do you use your phone?",
+            "What do you mainly use it for?",
+            "Could you live without a mobile phone for a week?",
+            "Do people spend too much time on phones?"
+          ]
+        },
+        {
+          "id": "p1-objects-clothes",
+          "topic": "Clothes",
+          "questions": [
+            "Do you care about fashion?",
+            "Where do you usually buy clothes?",
+            "Do you keep clothes you never wear?",
+            "Do people dress differently now than ten years ago?"
+          ]
+        }
+      ],
+      "part2": [
+        {
+          "id": "p2-objects-gift",
+          "title": "Describe a gift you received that you really liked",
+          "cue_card": [
+            "what it was",
+            "who gave it to you",
+            "when you received it",
+            "and explain why you liked it so much"
+          ],
+          "challenge": ["lr", "fc"]
+        },
+        {
+          "id": "p2-objects-technology",
+          "title": "Describe a piece of technology you find useful",
+          "cue_card": [
+            "what it is",
+            "when you started using it",
+            "how often you use it",
+            "and explain why you find it useful"
+          ],
+          "challenge": ["lr", "gra"]
+        },
+        {
+          "id": "p2-objects-old-thing",
+          "title": "Describe something old that your family has kept",
+          "cue_card": [
+            "what it is",
+            "how long your family has had it",
+            "where it is kept",
+            "and explain why it has been kept for so long"
+          ],
+          "challenge": ["fc", "gra"]
+        }
+      ],
+      "part3": [
+        {
+          "id": "p3-objects-consumerism",
+          "asks": [
+            "Why do people buy things they do not need?",
+            "Is it a problem that products are designed to become outdated?",
+            "Should advertising to children be restricted?"
+          ]
+        },
+        {
+          "id": "p3-objects-repair",
+          "asks": [
+            "Do people repair things more or less than before?",
+            "What would make repair more common?",
+            "Is it better to buy one expensive item or several cheap ones?"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "events",
+      "name_en": "Events & Experiences",
+      "name_cn": "事件与经历",
+      "part1": [
+        {
+          "id": "p1-events-weekend",
+          "topic": "Weekends",
+          "questions": [
+            "What do you usually do at the weekend?",
+            "Do you prefer staying at home or going out?",
+            "Has your weekend routine changed recently?",
+            "What would your ideal weekend look like?"
+          ]
+        },
+        {
+          "id": "p1-events-celebrations",
+          "topic": "Celebrations",
+          "questions": [
+            "Which celebration is most important in your country?",
+            "How do people usually celebrate it?",
+            "Do you prefer small gatherings or big parties?",
+            "Has the way people celebrate changed over time?"
+          ]
+        }
+      ],
+      "part2": [
+        {
+          "id": "p2-events-decision",
+          "title": "Describe an important decision you had to make",
+          "cue_card": [
+            "what the decision was",
+            "what the options were",
+            "who you talked to about it",
+            "and explain why it was important to you"
+          ],
+          "challenge": ["gra", "fc"]
+        },
+        {
+          "id": "p2-events-difficult",
+          "title": "Describe a time when you had to do something difficult",
+          "cue_card": [
+            "what you had to do",
+            "when it was",
+            "how you managed it",
+            "and explain how you felt afterwards"
+          ],
+          "challenge": ["fc", "gra"]
+        },
+        {
+          "id": "p2-events-good-news",
+          "title": "Describe a piece of good news you received recently",
+          "cue_card": [
+            "what the news was",
+            "who told you",
+            "how you reacted",
+            "and explain why it was good news for you"
+          ],
+          "challenge": ["lr", "fc"]
+        }
+      ],
+      "part3": [
+        {
+          "id": "p3-events-decisions",
+          "asks": [
+            "Why do people find big decisions difficult?",
+            "Should young people ask parents for advice on major decisions?",
+            "Do people regret decisions more often as they get older?"
+          ]
+        },
+        {
+          "id": "p3-events-festivals",
+          "asks": [
+            "Why do societies need public celebrations?",
+            "Are traditional festivals losing their meaning?",
+            "Should governments spend money on festivals or on public services?"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "media",
+      "name_en": "Media & Entertainment",
+      "name_cn": "媒体与娱乐",
+      "part1": [
+        {
+          "id": "p1-media-music",
+          "topic": "Music",
+          "questions": [
+            "What kind of music do you listen to?",
+            "When do you usually listen to music?",
+            "Have your musical tastes changed?",
+            "Would you like to learn an instrument?"
+          ]
+        },
+        {
+          "id": "p1-media-films",
+          "topic": "Films",
+          "questions": [
+            "How often do you watch films?",
+            "Do you prefer watching at home or at the cinema?",
+            "What kind of films do you avoid?",
+            "Have you ever watched the same film more than once?"
+          ]
+        }
+      ],
+      "part2": [
+        {
+          "id": "p2-media-film",
+          "title": "Describe a film you enjoyed watching",
+          "cue_card": [
+            "what the film was about",
+            "when and where you watched it",
+            "who you watched it with",
+            "and explain why you enjoyed it"
+          ],
+          "challenge": ["lr", "fc"]
+        },
+        {
+          "id": "p2-media-book",
+          "title": "Describe a book you found interesting",
+          "cue_card": [
+            "what the book was about",
+            "how you found out about it",
+            "how long it took you to read",
+            "and explain why you found it interesting"
+          ],
+          "challenge": ["lr", "gra"]
+        },
+        {
+          "id": "p2-media-online",
+          "title": "Describe a website or app you use often",
+          "cue_card": [
+            "what it is",
+            "how you discovered it",
+            "what you use it for",
+            "and explain why it is useful to you"
+          ],
+          "challenge": ["fc", "gra"]
+        }
+      ],
+      "part3": [
+        {
+          "id": "p3-media-news",
+          "asks": [
+            "How do most people get their news today?",
+            "Should social media companies be responsible for false information?",
+            "Are traditional newspapers likely to disappear?"
+          ]
+        },
+        {
+          "id": "p3-media-screen",
+          "asks": [
+            "Do children spend too much time in front of a screen?",
+            "What effect does streaming have on the film industry?",
+            "Is it easier or harder to concentrate now than in the past?"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "study",
+      "name_en": "Study & Work",
+      "name_cn": "学习与工作",
+      "part1": [
+        {
+          "id": "p1-study-subject",
+          "topic": "Your studies",
+          "questions": [
+            "What are you studying at the moment?",
+            "Why did you choose this subject?",
+            "What is the most difficult part of it?",
+            "Do you plan to work in this field?"
+          ]
+        },
+        {
+          "id": "p1-study-routine",
+          "topic": "Daily routine",
+          "questions": [
+            "Are you a morning person or an evening person?",
+            "Has your routine changed in the last year?",
+            "Do you plan your day in advance?",
+            "What part of the day do you find most productive?"
+          ]
+        }
+      ],
+      "part2": [
+        {
+          "id": "p2-study-skill",
+          "title": "Describe a skill you would like to learn",
+          "cue_card": [
+            "what the skill is",
+            "why you want to learn it",
+            "how you would learn it",
+            "and explain how it would change your life"
+          ],
+          "challenge": ["lr", "gra"]
+        },
+        {
+          "id": "p2-study-teacher",
+          "title": "Describe a teacher or trainer you remember well",
+          "cue_card": [
+            "who they were",
+            "what they taught",
+            "what made them memorable",
+            "and explain how they affected you"
+          ],
+          "challenge": ["fc", "lr"]
+        },
+        {
+          "id": "p2-study-project",
+          "title": "Describe a piece of work you are proud of",
+          "cue_card": [
+            "what it was",
+            "when you did it",
+            "what difficulties you faced",
+            "and explain why you are proud of it"
+          ],
+          "challenge": ["gra", "fc"]
+        }
+      ],
+      "part3": [
+        {
+          "id": "p3-study-education",
+          "asks": [
+            "Should university education be free for everyone?",
+            "Are exams the best way to measure ability?",
+            "What skills should schools teach that they do not teach now?"
+          ]
+        },
+        {
+          "id": "p3-study-career",
+          "asks": [
+            "Why do people change careers more often now?",
+            "Is job satisfaction more important than salary?",
+            "How will automation change the jobs people do?"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "tech",
+      "name_en": "Technology & Change",
+      "name_cn": "科技与变化",
+      "part1": [
+        {
+          "id": "p1-tech-internet",
+          "topic": "The internet",
+          "questions": [
+            "How much time do you spend online each day?",
+            "What would you miss most without the internet?",
+            "Do you remember life before smartphones?",
+            "Is the internet making people less social?"
+          ]
+        },
+        {
+          "id": "p1-tech-shopping",
+          "topic": "Shopping online",
+          "questions": [
+            "Do you buy things online often?",
+            "What do you prefer to buy in person?",
+            "What do you check before buying online?",
+            "Has online shopping changed your city's shops?"
+          ]
+        }
+      ],
+      "part2": [
+        {
+          "id": "p2-tech-change",
+          "title": "Describe a change that improved your daily life",
+          "cue_card": [
+            "what the change was",
+            "when it happened",
+            "who or what caused it",
+            "and explain how it improved your life"
+          ],
+          "challenge": ["gra", "lr"]
+        },
+        {
+          "id": "p2-tech-device",
+          "title": "Describe a device you use every day",
+          "cue_card": [
+            "what it is",
+            "when you got it",
+            "how you would manage without it",
+            "and explain why it matters to you"
+          ],
+          "challenge": ["fc", "lr"]
+        },
+        {
+          "id": "p2-tech-new-thing",
+          "title": "Describe something you learned to use recently",
+          "cue_card": [
+            "what it was",
+            "how you learned it",
+            "whether it was difficult",
+            "and explain how you feel about it now"
+          ],
+          "challenge": ["gra", "fc"]
+        }
+      ],
+      "part3": [
+        {
+          "id": "p3-tech-ai",
+          "asks": [
+            "How is artificial intelligence likely to affect everyday work?",
+            "Should there be limits on what AI is allowed to do?",
+            "Do people trust technology too easily?"
+          ]
+        },
+        {
+          "id": "p3-tech-privacy",
+          "asks": [
+            "How much personal data should companies be allowed to collect?",
+            "Is privacy possible in the modern world?",
+            "Who should be responsible for protecting users online?"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "society",
+      "name_en": "Society & Opinions",
+      "name_cn": "社会与观点",
+      "part1": [
+        {
+          "id": "p1-society-transport",
+          "topic": "Getting around",
+          "questions": [
+            "How do you usually travel to work or school?",
+            "Is public transport good in your area?",
+            "Would you like to cycle more?",
+            "What would improve transport in your city?"
+          ]
+        },
+        {
+          "id": "p1-society-health",
+          "topic": "Health",
+          "questions": [
+            "Do you do anything to stay healthy?",
+            "Do people in your country exercise enough?",
+            "Is healthy food easy to find where you live?",
+            "What would make people healthier?"
+          ]
+        }
+      ],
+      "part2": [
+        {
+          "id": "p2-society-rule",
+          "title": "Describe a rule you think is important",
+          "cue_card": [
+            "what the rule is",
+            "where it applies",
+            "who it affects",
+            "and explain why you think it is important"
+          ],
+          "challenge": ["gra", "lr"]
+        },
+        {
+          "id": "p2-society-problem",
+          "title": "Describe a problem in your local area",
+          "cue_card": [
+            "what the problem is",
+            "how long it has existed",
+            "who it affects",
+            "and explain what could be done about it"
+          ],
+          "challenge": ["lr", "fc"]
+        },
+        {
+          "id": "p2-society-volunteer",
+          "title": "Describe a time you helped someone",
+          "cue_card": [
+            "who you helped",
+            "what you did",
+            "why you decided to help",
+            "and explain how it made you feel"
+          ],
+          "challenge": ["fc", "gra"]
+        }
+      ],
+      "part3": [
+        {
+          "id": "p3-society-equality",
+          "asks": [
+            "Should governments do more to reduce inequality?",
+            "Is it possible to have equality of opportunity?",
+            "How does education affect social mobility?"
+          ]
+        },
+        {
+          "id": "p3-society-environment",
+          "asks": [
+            "Who should pay for environmental damage?",
+            "Are individual actions enough to solve environmental problems?",
+            "Why do people ignore environmental warnings?"
+          ]
+        }
+      ]
+    }
+  ]
+}

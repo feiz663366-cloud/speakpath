@@ -39,6 +39,12 @@ export type ExamCueCard = {
 export type ExamScript = {
   /** 对应后端 script_id */
   id: string
+  /**
+   * 这次练的题面（人可读的一句话）。评分时原样上送，报告页顶部那一行就是它。
+   * 不能拿 part2.title 顶替：Part 1 / Part 3 的题面在 questions / asks 里，
+   * part2 是空的，顶替的结果是报告顶部显示一个 slug 或者干脆没有。
+   */
+  topic: string
   topicFamily: string
   familyCn?: string
   /** Part 1（drill_p2 / drill_p3 模式下为空数组） */
@@ -62,6 +68,7 @@ function emptyCueCard(): ExamCueCard {
 export function emptyScript(): ExamScript {
   return {
     id: '',
+    topic: '',
     topicFamily: '',
     part1: [],
     part2: emptyCueCard(),
@@ -103,6 +110,8 @@ export async function fetchExamScript(mode: IeltsMode, scriptId?: string): Promi
   const data = await ieltsApi.script({ mode, scriptId })
   const base: ExamScript = {
     id: data.script_id,
+    // 后端按模式给的题面：Part 1 / 3 在 topic 或首条问题上，Part 2 在 title 上
+    topic: data.topic || data.title || '',
     topicFamily: data.family_key || '',
     familyCn: data.family_cn,
     part1: [],

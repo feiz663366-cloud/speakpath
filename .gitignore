@@ -18,7 +18,10 @@ backend/models/*.zip
 backend/models/vosk-model-*/
 
 # 训练记录与录音（本地产物，不入库）
-backend/data/
+backend/data/*
+# 例外：题库是**内容资产**，必须入库。
+# 之前整目录被忽略，clone 下来没有题目，/ielts/topics 直接 503。
+!backend/data/ielts_topics.json
 
 # 启动器运行日志（每次启动覆盖，不入库）
 launcher.log

@@ -18,7 +18,7 @@
  */
 import { computed, ref } from 'vue'
 import { onBackPress, onHide, onLoad, onUnload } from '@dcloudio/uni-app'
-import { ieltsApi, fmtClock, REPORT_CACHE_KEY, type SessionPartInput } from '../../services/ielts-api'
+import { ieltsApi, fmtClock, REPORT_CACHE_KEY, type QuotaSnapshot, type SessionPartInput } from '../../services/ielts-api'
 import { handleActivationError } from '../../services/http'
 import { RecordingCapture, arrayBufferToBase64 } from '../../services/recording-capture'
 import { SpeechPlayer } from '../../services/speech-playback'
@@ -28,6 +28,7 @@ import { emptyScript, fetchExamScript, type ExamScript } from '../../services/ex
 type Mode = 'mock' | 'drill_p1' | 'drill_p2' | 'drill_p3'
 type Phase =
   | 'brief'
+  | 'quota'
   | 'prompt'
   | 'prep'
   | 'live'
@@ -89,6 +90,26 @@ const elapsedMs = ref(0)
 const prepLeft = ref(60)
 const caption = ref('')
 const analyzingNote = ref('')
+
+/**
+ * 额度闸的第三态（'none' 之外的两态）。
+ * 免费诊断每人 1 次、免费快练 2 次（用户 2026-12-02 拍板维持这个额度），
+ * 但拦住的位置从「评分返回 403」挪到了「进入考场之前」——
+ * 让人认真说完 9 分钟再告诉他不行，是这一页最贵的一处浪费。
+ */
+type GateState = 'none' | 'mock' | 'drill'
+const gateState = ref<GateState>('none')
+
+const gateTitle = computed(() => (gateState.value === 'mock' ? '诊断需激活' : '体验次数已用完'))
+const gateLines = computed(() => {
+  if (gateState.value === 'mock') {
+    return [
+      '免费诊断每人 1 次，这一次已经用完了。',
+      '激活后可以继续完整模考，并解锁全部训练。',
+    ]
+  }
+  return ['免费快练的次数已经用完。', '激活后可以继续快练，以及完整模考。']
+})
 
 const sbHeight = ref(0)
 try {
@@ -525,7 +546,10 @@ const generate = async () => {
   try {
     const result = await ieltsApi.evaluate({
       mode: mode.value,
-      topic: script.value.part2.title || script.value.id,
+      // 报告顶部那一行「这次练的是哪道题」就是它。逐模式取：
+      // Part 2/模考的题面在 cue card 标题上，Part 1/3 在 topic / 首条问题上，
+      // 以前一律取 part2.title，Part 1 的报告里就退化成 script id 这种 slug。
+      topic: script.value.topic || script.value.part2.title || script.value.id,
       script_id: script.value.id || undefined,
       sessions: recordedSessions,
       // 始终以页面上的最终文本为准：校对步骤允许用户改错字，
@@ -696,10 +720,43 @@ const applyDraft = (draft: any): boolean => {
 /** 进页面时带的 script 参数，题面加载失败后重试要用它再取一次同一道题 */
 let requestedScriptId: string | undefined
 
+/**
+ * 进考场前的额度预检。返回 true 表示已拦下（页面切到 quota 闸门）。
+ *
+ * 判断依据只有后端 `/ielts/quota`，前端不自己数记录：
+ * 额度是按库里真实记录数扣的，前端手里的数字可能是上一份的。
+ *
+ * 读额度失败一律放行：多一次白练是体验问题，把付费用户挡在外面是收入问题。
+ * 真正的兜底还在 `/ielts/evaluate` 的 403 上（这道闸只是让它很少被触发）。
+ */
+const checkQuota = async (): Promise<boolean> => {
+  let snapshot: QuotaSnapshot | null = null
+  try {
+    snapshot = await ieltsApi.quota()
+  } catch {
+    return false
+  }
+  if (!snapshot || snapshot.unlimited) return false
+
+  const isMockMode = mode.value === 'mock'
+  const left = (isMockMode ? snapshot.mock_left : snapshot.drill_left) ?? 0
+  if (left > 0) return false
+
+  gateState.value = isMockMode ? 'mock' : 'drill'
+  phase.value = 'quota'
+  return true
+}
+
+/** 闸门上的「去激活」：带 from=gate，激活成功后激活页会自动把人送回上一页 */
+const goActivate = () => uni.navigateTo({ url: '/pages/activate/activate?from=gate' })
+
 onLoad(async (options: any) => {
   const raw = String(options?.mode || '')
   if (raw === 'drill_p1' || raw === 'drill_p2' || raw === 'drill_p3') mode.value = raw
   else mode.value = 'mock'
+
+  // 先查额度再取题面：额度不够连题都不用给人看，否则「看到题面却进不去」更难受
+  if (await checkQuota()) return
 
   // 题面一律向后端要。失败就明确报错——题面是内容资产，
   // 前端兜底一份内置题目等于把题库偷偷搬回代码里，发版才能换题。
@@ -750,9 +807,9 @@ onLoad(async (options: any) => {
 })
 
 onBackPress(() => {
-  // 须知页和失败页没有需要挽留的内容，放行系统返回，
+  // 须知页、额度闸门和失败页没有需要挽留的内容，放行系统返回，
   // 否则浏览器/安卓返回键会被永久吞掉（H5 上表现为「怎么退都退不出去」）。
-  if (phase.value === 'brief' || phase.value === 'error') return false
+  if (phase.value === 'brief' || phase.value === 'quota' || phase.value === 'error') return false
   askLeave()
   return true
 })
@@ -879,6 +936,20 @@ const statusText = computed(() => {
 
       <view class="brief__cta">
         <yl-button kind="primary" block @press="enterPrompt">开始</yl-button>
+      </view>
+    </view>
+
+    <!-- ==================== 额度闸门：进入前拦住，不是练完才 403 ==================== -->
+    <view v-else-if="phase === 'quota'" class="gate">
+      <text class="gate__label">IELTS SPEAKING · {{ modeLabel }}</text>
+      <text class="gate__title">{{ gateTitle }}</text>
+      <view class="gate__lines">
+        <text v-for="line in gateLines" :key="line" class="gate__line">{{ line }}</text>
+      </view>
+      <view class="gate__cta">
+        <yl-button kind="primary" block @press="goActivate">去激活</yl-button>
+        <view class="gate__gap" />
+        <yl-button kind="text" block @press="leaveWithoutSaving">先回首页</yl-button>
       </view>
     </view>
 
@@ -1165,6 +1236,49 @@ const statusText = computed(() => {
 }
 
 .brief__cta {
+  margin-top: $sp-8;
+}
+
+/* ---------------- 额度闸门 ---------------- */
+/* 与须知卡同一几何（白卡 + $r-0 + $shadow-card），因为它是须知页的替代态：
+   同一个位置、同样的信息密度，只是主按钮从「开始」换成「去激活」。
+   标题用「诊断需激活」——这是第三态文案，不用「余额不足」这类站内支付措辞。 */
+.gate {
+  margin: $page-top $page-x 0;
+  padding: $sp-6;
+  background: $paper-000;
+  border-radius: $r-0;
+  box-shadow: $shadow-card;
+}
+
+.gate__label {
+  @include label;
+  display: block;
+}
+
+.gate__title {
+  display: block;
+  margin-top: $sp-3;
+  font-family: $font-cn;
+  font-size: $fs-h2;
+  font-weight: $fw-semibold;
+  line-height: 1.4;
+  color: $ink-900;
+}
+
+.gate__lines {
+  margin-top: $sp-6;
+}
+
+.gate__line {
+  display: block;
+  @include prose($fs-body-sm);
+  line-height: $lh-body;
+  color: $ink-700;
+  margin-bottom: $sp-2;
+}
+
+.gate__cta {
   margin-top: $sp-8;
 }
 
@@ -1681,6 +1795,7 @@ const statusText = computed(() => {
 }
 
 .denied__gap,
+.gate__gap,
 .error__gap {
   height: $sp-4;
 }

@@ -344,7 +344,7 @@ _USER_TEMPLATE = """题型：{mode_label}
   ],
   "highlights": ["做得好的地方"],
   "improvements": ["下一步最该改的一件事"],
-  "sample_answer": "一段符合该题目的 band 7 示范答案，120 词左右",
+  "sample_answer": "一段符合该题目的 band 7 示范答案：{sample_hint}",
   "next_task": "下一次练习的具体建议，一句话"
 }}"""
 
@@ -354,6 +354,16 @@ _MODE_LABELS = {
     "drill_p2": "Part 2 长独白（cue card）",
     "drill_p3": "Part 3 深入讨论",
 }
+
+# 示范答案的长度要求，必须与 SAMPLE_WORDS 的闸门区间相容：
+# 只写「120 词左右」时，Part 1 会拿到一段两分钟的独白——那是教错人，不是示范。
+_SAMPLE_HINT = {
+    "drill_p1": "3–5 句、40–70 词，Part 1 的答案要短，不要写成独白",
+    "drill_p3": "4–6 句、60–100 词，给出观点加一个理由",
+    "drill_p2": "120 词左右，按 cue card 的四条提示推进",
+    "mock": "120 词左右，按 cue card 的四条提示推进",
+}
+_SAMPLE_HINT_DEFAULT = "80 词左右"
 
 
 def _evidence_supported(quote: str, transcript: str) -> bool:
@@ -426,15 +436,16 @@ def _validate_dimensions(raw, transcript: str) -> tuple[list[dict], list[str]]:
     return result, problems
 
 
-async def _call_model(transcript: str, mode_label: str, topic: str, measured: dict, *, strict: bool) -> dict:
+async def _call_model(transcript: str, mode: str, topic: str, measured: dict, *, strict: bool) -> dict:
     if not settings.deepseek_api_key:
         raise RuntimeError("尚未配置 DEEPSEEK_API_KEY，雅思评分不可用")
 
     user_content = _USER_TEMPLATE.format(
-        mode_label=mode_label,
+        mode_label=_MODE_LABELS.get(mode, mode),
         topic=topic or "（未提供题目）",
         transcript=transcript,
         measured=json.dumps(measured, ensure_ascii=False),
+        sample_hint=_SAMPLE_HINT.get(mode, _SAMPLE_HINT_DEFAULT),
     )
     if strict:
         user_content += (
@@ -478,7 +489,6 @@ async def assess_dimensions(
 
     抛错而不是编一个值，是因为成绩单的可信度是这个产品的全部价值。
     """
-    mode_label = _MODE_LABELS.get(mode, mode)
     measured = measured or {}
     # 只把模型**参考得上**的客观数字给它，且明确告诉它这些不可改。
     visible = {
@@ -487,12 +497,12 @@ async def assess_dimensions(
         if measured.get(key) is not None
     }
 
-    first = await _call_model(transcript, mode_label, topic, visible, strict=False)
+    first = await _call_model(transcript, mode, topic, visible, strict=False)
     dimensions, problems = _validate_dimensions(first.get("dimensions"), transcript)
     if not problems:
         return {**first, "dimensions": dimensions, "retried": False}
 
-    second = await _call_model(transcript, mode_label, topic, visible, strict=True)
+    second = await _call_model(transcript, mode, topic, visible, strict=True)
     dimensions, problems = _validate_dimensions(second.get("dimensions"), transcript)
     if problems:
         raise RuntimeError(
@@ -537,6 +547,68 @@ def _str_list(value, limit: int = 5) -> list[str]:
     return [str(item).strip() for item in value if str(item).strip()][:limit]
 
 
+# 示范答案的合法长度（英文词），按 mode 分开。
+# Part 1 / Part 3 是两到四句的短答，Part 2 与模考是一段长独白。
+# 这是**闸**不是目标：目标长度写在 prompt 里（见 _SAMPLE_HINT，与这里必须相容），
+# 这里定义的是「短到没示范 / 长到教错人」的两条边界。
+SAMPLE_WORDS: dict[str, tuple[int, int]] = {
+    "drill_p1": (25, 100),
+    "drill_p3": (25, 140),
+    "drill_p2": (90, 400),
+    "mock": (90, 400),
+}
+SAMPLE_WORDS_DEFAULT = (25, 400)
+
+
+def _clean_sample_answer(raw, mode: str) -> str | None:
+    """示范答案的两道闸，任一不过就返回 None（前端整块不渲染）。
+
+    1. 语言闸：出现汉字说明模型把答案写成了中文（或翻了中文再翻回来），
+       考生拿到手是一段没法跟读的文本，比没有更糟。
+    2. 长度闸：Part 1 给一段 200 词的「示范」会让人以为 Part 1 要讲两分钟；
+       Part 2 给 40 词则等于没示范。按 mode 定长，越界一律丢弃。
+    """
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    if has_cjk(text):
+        return None
+    low, high = SAMPLE_WORDS.get(mode, SAMPLE_WORDS_DEFAULT)
+    if not (low <= count_english_words(text) <= high):
+        return None
+    return text
+
+
+# 当前模式 → 下一次该练的模式。
+# 模考是「诊断」，诊断完要落回具体的一道题上，所以模考之后推荐 Part 2 快练
+# （练的就是这次那张 cue card，见 next_task.script_id）。
+# 其余模式原样返回：这一轮要消掉的是「硬编码跳 drill_p2」，不是重新设计路径。
+_NEXT_MODE = {
+    "mock": "drill_p2",
+    "drill_p1": "drill_p1",
+    "drill_p2": "drill_p2",
+    "drill_p3": "drill_p3",
+}
+NEXT_MODE_DEFAULT = "drill_p1"
+
+
+def next_task_payload(text, mode: str, script_id: str | None) -> dict | None:
+    """「下次练什么」的可执行契约：文案 + 模式 + 具体题目。
+
+    以前只回 {"text": str}，前端只能硬编码跳 drill_p2：做完 Part 1 的人点
+    「就练这个」被送去练 Part 2，而那段文案讲的是 Part 1 的事。
+    mode / script_id 只能由后端给——只有后端知道这次用的是哪张卡。
+    """
+    body = str(text or "").strip()
+    if not body:
+        return None
+    return {
+        "text": body,
+        "mode": _NEXT_MODE.get(mode, NEXT_MODE_DEFAULT),
+        "script_id": script_id or None,
+    }
+
+
 def build_report(
     *,
     transcript: str,
@@ -550,6 +622,7 @@ def build_report(
     duration_sec: float = 0.0,
     text_mode: bool = False,
     record_id: str | None = None,
+    script_id: str | None = None,
 ) -> dict:
     """把校验过的分维结果 + 客观测量拼成前端契约（IeltsReport）。"""
     dimensions = assessed["dimensions"]
@@ -592,10 +665,8 @@ def build_report(
         "corrections": _map_corrections(assessed.get("corrections")),
         "highlights": _str_list(assessed.get("highlights")),
         "improvements": _str_list(assessed.get("improvements")),
-        "sample_answer": str(assessed.get("sample_answer") or "").strip() or None,
-        "next_task": (
-            {"text": str(assessed["next_task"]).strip()} if assessed.get("next_task") else None
-        ),
+        "sample_answer": _clean_sample_answer(assessed.get("sample_answer"), mode),
+        "next_task": next_task_payload(assessed.get("next_task"), mode, script_id),
         "meta": meta,
     }
 

@@ -1,7 +1,7 @@
 # Speakpath 言练 · 交接文档
 
-> 生成时间：2026-12-02（GMT+8）　｜　对应 commit：`c6253ee`
-> 工作区状态：**干净**（`git status` 无输出）。后端 45 条测试全过；H5 与微信小程序两端构建均通过。
+> 生成时间：2026-12-02（GMT+8）　｜　基线 commit：`c6253ee`（A 档落地后见 git log 顶部）
+> 工作区状态：**干净**（`git status` 无输出）。后端 57 条测试（原 45 条基线 + A 档新增 12 条）；H5 与微信小程序两端构建均通过。
 >
 > ⚠️ **状态是会过期的，命令不会。动手前先跑这两条，以它们的输出为准：**
 > ```bash
@@ -19,7 +19,24 @@
 
 ## 0. 一句话交接
 
-**雅思口语工具的主体功能已经能跑通（模考 / Part 快练 / 报告 / 激活码 / 听力 / 网页登录），现在的核心问题不是「缺功能」，而是「像一套通用英语练习器，不像雅思」——报告不给出可学的东西、题目天天重复、题库里有语法错误、额度拦在练完之后。下一阶段的主线是把报告的「可学性」补上，并把额度拦在开始之前。**
+**雅思口语工具的主体功能已经能跑通（模考 / Part 快练 / 报告 / 激活码 / 听力 / 网页登录）。A 档五条（报告可学性 / next_task 契约 / 题目行 / 题库语法 / 额度前置）已落地，见下表。剩下的是 B 档：题目天天重复（选题种子只有日期）、引文不可定位、Part 2 没有范文、英文段落错用中文字体。**
+
+### 0.0 A 档五条已完成 —— 不要再重做
+
+| # | 做了什么 | 验收凭据 |
+|---|---|---|
+| A1 | 报告补渲染 `highlights` / `improvements` / `sample_answer` / `evidence`；示范答案两道闸（`has_cjk` 语言闸 + 按 mode 定长闸），不合规整块不渲染 | `report.vue` 的 `highlights` / `improvements` / `sampleAnswer` + `band-bar.evidence`；Playwright 8 项断言 |
+| A2 | `next_task` 契约扩成 `{text, mode, script_id}`；`/ielts/scripts` 按 mode 段位解析 `script_id`（Part 1/3 的 id 不再 404） | `ielts_service.next_task_payload()`、`ielts_routes._find_script()`；实测「就练这个」跳 mode=drill_p1 + script=p1-places-home |
+| A3 | 报告顶部补 `THIS TASK` 一行；评分上送前按模式取题面（Part 1/3 曾退化成 slug） | `report.vue` `.task`、`exam-scripts.ts` 的 `ExamScript.topic` |
+| A4 | `ielts_topics.json` 修 `Is traditional newspapers` → `Are ...`；24 张 cue card 通读，另修 1 处 `a piece of work or study` 搭配错误 | `tests/test_ielts_content.py::test_topics_agreement_regression` |
+| A5 | 进考场前查 `/ielts/quota`，mock 用完进「诊断需激活」闸门（一屏解释 + 「去激活」→ 激活页 `?from=gate`）；后端 403 保留为兜底 | `exam.vue` `checkQuota()` + `phase='quota'`；Playwright 断言闸门 4 项 + drill 不误伤 2 项 |
+
+**A 档顺带修掉的两个仓库缺陷（容易再犯）**
+
+1. `.gitignore` 原本 `backend/data/` 整目录忽略 —— **题库文件从未入过版本管理**，clone 下来 `/ielts/topics` 直接 503。已改为 `backend/data/*` + `!backend/data/ielts_topics.json`（记录库与录音仍忽略）。
+2. 评分 prompt 里 `sample_answer` 对所有模式都写「120 词左右」，Part 1 会拿到一段两分钟的独白。已改为按 mode 给长度（`_SAMPLE_HINT`），与 `SAMPLE_WORDS` 闸门区间必须相容。
+
+**A 档没做的事（有意留白）**：首页没有 mock 入口（4 张卡是 talk/qa/chat/listen，`mode=mock` 只能经深链进入）。加第 5 张卡会打断 `e2e_home_modes.mjs` 的 4 卡断言，且属于产品决策，留给 B 档或单独一拍。
 
 ---
 
@@ -159,29 +176,29 @@ frontend/pages.zh.bak.json
 
 | # | 事实 | 位置 | 状态 |
 |---|---|---|---|
-| 1 | 报告底部「就练这个 →」**硬编码跳 `drill_p2`**，而后端 `next_task` 只回 `{text}` 字符串，没有 `mode` / `script_id`，前端只能猜 | `report.vue:245` ← `ielts_service.py:596-598` | **未修** |
+| 1 | 报告底部「就练这个 →」**硬编码跳 `drill_p2`**，而后端 `next_task` 只回 `{text}` 字符串，没有 `mode` / `script_id`，前端只能猜 | `report.vue:245` ← `ielts_service.py:596-598` @ `c6253ee` | **已修**（A2） |
 | 2 | `totalLabel` 曾对所有非 mock 记录返回 `'PART 2 · ESTIMATE'`，而首页唯一入口是 `drill_p1` → 免费用户第一份报告标题就是错的 | `report.vue:62-65` | **已修**（`e0430dd`，改查表 `PART_OF`） |
-| 3 | `sample_answer` / `improvements` / `highlights` / `evidence` 在 `report.vue` **零处渲染**（`grep -c` = 0），但**旧页 `practice-report.vue:189/198/228` 是渲染的** → 这是**回退**不是遗漏 | `report.vue` vs `practice-report.vue` | **未修** |
-| 4 | `ielts_topics.json:394` `"Is traditional newspapers likely to disappear?"` 主谓不一致 —— **考官英文本身是错的**，而考生会把它当范文语料 | `backend/data/ielts_topics.json:394` | **未修** |
+| 3 | `sample_answer` / `improvements` / `highlights` / `evidence` 在 `report.vue` **零处渲染**（`grep -c` = 0），但**旧页 `practice-report.vue:189/198/228` 是渲染的** → 这是**回退**不是遗漏 | `report.vue` vs `practice-report.vue` | **已修**（A1，走回旧页结构） |
+| 4 | `ielts_topics.json:394` `"Is traditional newspapers likely to disappear?"` 主谓不一致 —— **考官英文本身是错的**，而考生会把它当范文语料 | `backend/data/ielts_topics.json:394` | **已修**（A4，另修 24 张卡通读发现的 1 处搭配错误） |
 | 5 | 选题种子只含日期：`random.Random(f"{user['id']}-{_now()[:10]}-{mode}-{family}")` → **同一天练 5 次拿到同样 4 道题** | `ielts_routes.py:171` | **未修** |
 | 6 | 模考文案曾承诺「全程约 12 分钟」，实际只有 8 分钟（4×45 + 120 + 3×60 = 480s，含准备 540s = 9 分钟） | `exam.vue` `mockMinutes` | **已修**（`e0430dd`，时长改为按实际队列累加） |
 
 ### 5.2 另外两个结构性问题（不需要行号也能感受到）
 
-- **额度完全拦在结束之后**：`exam.vue` 没有任何额度预检，后端闸在 `/ielts/evaluate`（`ielts_routes.py:361-365`）。用户认真说完 9 分钟、点了提交，才撞 403。这违反既有原则「免费次数拦在开始前」。**修法很便宜**：`GET /api/v1/ielts/quota`（`ielts_routes.py:528`）已经存在，返回 `mock_left` / `drill_left`，进考试页时先查一次即可。
-- **报告只有分数，没有可以学走的东西**：`corrections`（逐句批改）渲染了，但「你哪里说得好」「该怎么改」「示范答案」全是空的。用户读完知道自己 6.0，但不知道下一步做什么——这是「死板感」最大的来源，比任何视觉问题都重。
+- **额度完全拦在结束之后**（**已修**，A5）：`exam.vue` 曾没有任何额度预检，后端闸在 `/ielts/evaluate`（`ielts_routes.py:361-365`）。用户认真说完 9 分钟、点了提交，才撞 403。现在进页面先查 `GET /api/v1/ielts/quota`（`ielts_routes.py:528`），mock 用完直接进「诊断需激活」闸门；403 只作兜底。
+- **报告只有分数，没有可以学走的东西**（**已修**，A1）：`corrections`（逐句批改）原本是唯一能学的内容，「你哪里说得好」「该怎么改」「示范答案」全是空的。用户读完知道自己 6.0，但不知道下一步做什么——这是「死板感」最大的来源，比任何视觉问题都重。
 
 ### 5.3 处方 11 条，分三档
 
-**A 档：不做完，产品就不成立（约 1.5 天）**
+**A 档：不做完，产品就不成立（约 1.5 天）—— 五条已全部落地，见 §0.0**
 
-| # | 动作 | 解决什么问题 |
-|---|---|---|
-| A1 | 报告补渲染 `highlights` / `improvements` / `sample_answer` / `evidence` | 报告从「分数单」变成「可学的材料」。这是本阶段最高优先级 |
-| A2 | `next_task` 从 `{text}` 扩成 `{text, mode, script_id}`，「就练这个」按它跳 | 消掉硬编码 `drill_p2`，让推荐真的可执行 |
-| A3 | 报告顶部补 `topic` 一行（这次考的是哪道题） | 现在的报告看不出练了什么题，无法回看、无法对比 |
-| A4 | 修 `ielts_topics.json:394` 的语法错误，并**通读一遍 24 张 cue card** | 考官英语必须比考生好，否则整份材料的可信度崩掉 |
-| A5 | 额度前置拦截（首页/考试页进入前查 `/ielts/quota`） | 不再让用户白练 9 分钟；mock 额度维持终身 1 次但**改成进入前拦住**（用户已拍板方案 A：加第三态「诊断需激活」，用完点 mock 直接落激活页） |
+| # | 动作 | 解决什么问题 | 状态 |
+|---|---|---|---|
+| A1 | 报告补渲染 `highlights` / `improvements` / `sample_answer` / `evidence` | 报告从「分数单」变成「可学的材料」。这是本阶段最高优先级 | **已完成** |
+| A2 | `next_task` 从 `{text}` 扩成 `{text, mode, script_id}`，「就练这个」按它跳 | 消掉硬编码 `drill_p2`，让推荐真的可执行 | **已完成** |
+| A3 | 报告顶部补 `topic` 一行（这次考的是哪道题） | 现在的报告看不出练了什么题，无法回看、无法对比 | **已完成** |
+| A4 | 修 `ielts_topics.json:394` 的语法错误，并**通读一遍 24 张 cue card** | 考官英语必须比考生好，否则整份材料的可信度崩掉 | **已完成** |
+| A5 | 额度前置拦截（考试页进入前查 `/ielts/quota`） | 不再让用户白练 9 分钟；mock 额度维持终身 1 次但**改成进入前拦住**（用户已拍板方案 A：加第三态「诊断需激活」） | **已完成**（mock 用完 → 闸门 → 去激活；后端 403 兜底保留） |
 
 **B 档：决定「像不像雅思」（约 2 天）**
 
@@ -218,7 +235,7 @@ frontend/pages.zh.bak.json
 
 | 顺序 | 事项 | 验收方式 |
 |---|---|---|
-| 1 | **A 档 A1–A5**（报告可学性 + next_task 契约 + topic 行 + 题库语法 + 额度前置） | 免费账号跑一次 Part 1 快练：报告里必须看到至少 1 条 highlight、1 条 improvement、1 段 sample_answer；「就练这个」跳到的 mode 与报告 mode 一致；同一天连练 3 次拿到不同题；额度用完点 mock 直接落激活页而不是说完才 403 |
+| 1 | ~~**A 档 A1–A5**~~ **已完成**（见 §0.0） | 实测凭据：Part 1 快练报告含 2 条 highlight / 1 条 improvement / 66 词 sample_answer / 每维 2–3 条引文；「就练这个」跳 mode=drill_p1&script=p1-places-home；mock 用完进「诊断需激活」闸门而不是说完才 403 |
 | 2 | **B 档 B1–B5** | 演示答案能被朗读且语速正常；报告引文能 grep 到转写原文；英文段落用的是 `$font-en` |
 | 3 | **C 档** | 按需 |
 
@@ -259,6 +276,10 @@ cd frontend && npm run dev:h5
 | `e2e_entries_after_zh_off.mjs` | 中文下架后无中文入口暴露，7 项断言 |
 | `e2e_mic_and_tts.mjs` | 麦克风抓音 + 考官 TTS 链路 |
 | `_check_mock_brief.mjs` | 模考开考页的时长与题量自洽（分 Part 合计 = 总时长） |
+| `e2e_report_learnable.mjs` | 报告可学材料（题目行 / 亮点 / 改进 / 示范答案 / 引文）+「就练这个」按 next_task 跳 + 额度闸门，18 项断言 |
+
+**A 档验收的三个配套脚本**（都在 `_verify/`，被 gitignore，重跑要重新生成数据）：
+`gen_report_p1.py`（真实评分 → `out/report_p1.json`）、`make_gate_user.py`（造一个 mock 额度用完的账号 → `out/gate_user.json`）、`cleanup_gate_user.py`（删掉那个账号的记录）。
 
 **起 Playwright 的四个必备动作**（少一个就跑不起来）：
 
@@ -299,6 +320,10 @@ token = issue_token(user_id, openid)   # secret = 'change-me-in-production'
 | **`AudioWorklet` / `speechSynthesis` / `WebSocket` 是浏览器专有** | 小程序端静默失效 | 小程序走 `wx.getRecorderManager` / `uni.createInnerAudioContext` / `uni.connectSocket`。三端差异是主要 bug 来源 |
 | **Web Audio 节点不接 destination 就不被驱动** | 麦克风「有声音但抓不到」 | AudioWorkletNode 必须接一个 `gain=0` 的 sink |
 | **`detectBackend()` 看到 `speechSynthesis` 就选本地** | 考官发音像机器人（Windows SAPI 逐词拼接） | 远端优先 |
+| **uni-app H5 的 `setStorageSync` 对对象包了一层 `{"type","data"}`** | Playwright 直接往 `localStorage` 塞裸 JSON，页面读回空值 → 报告页显示空状态，但选元素断言还能命中（自动等待的错觉） | 注入对象型缓存要写成 `JSON.stringify({type:'object', data})`；字符串（令牌）仍是裸值 |
+| **`yl-button` 的 `kind="text"` 根元素是 `<text class="yl-btn-text">`** | 用 `.yl-btn` 找「就练这个」永远 0 命中；点内层 `<text>` 会被 `uni-button` 拦掉指针事件 | text 形态用 `.yl-btn-text`，其余形态点 `.yl-btn--primary` 这类根元素 |
+| **`backend/data/` 整目录被 gitignore** | 题库 `ielts_topics.json` 从未入库，clone 后 `/ielts/topics` 503；改题库的提交看起来「没有改动」 | 已用 `backend/data/*` + `!backend/data/ielts_topics.json` 修正；以后往 `backend/data/` 放**内容资产**（题库、范文）必须同样加例外 |
+| **断言在加载态取样** | 报告页 `loading` 与正文共用一个容器，`.report__inner` 一存在就读 innerText 会拿到空正文 | 等正文元素（如 `.task__text`）出现 + `.loading` detached 再取样 |
 
 ---
 

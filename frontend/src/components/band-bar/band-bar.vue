@@ -21,9 +21,13 @@ const props = withDefaults(
     target?: number | null
     /** AI 评语，走引文块 */
     comment?: string
+    /** 该维度的原文引文（后端已逐条校验过确实出自本次转写） */
+    evidence?: string[]
   }>(),
-  { labelEn: '', labelCn: '', band: null, target: null, comment: '' },
+  { labelEn: '', labelCn: '', band: null, target: null, comment: '', evidence: () => [] },
 )
+
+const evidenceList = computed(() => (props.evidence || []).map((q) => String(q).trim()).filter(Boolean))
 
 const clamp = (b: number) => Math.min(9, Math.max(1, b))
 const pos = (b: number) => ((clamp(b) - 1) / 8) * 100
@@ -69,6 +73,12 @@ const ariaText = computed(() => {
 
     <view v-if="comment" class="bb__comment">
       <yl-quote :text="comment" />
+    </view>
+
+    <!-- 证据：AI 评语说的是「你的哪句话」。引文是英文原文，所以走英文栈 + 细线，
+         与上面中文评语的 3rpx 墨色竖线区分开（这里是引文，不是评语） -->
+    <view v-if="evidenceList.length" class="bb__ev">
+      <text v-for="(q, i) in evidenceList" :key="i" class="bb__ev-txt">“{{ q }}”</text>
     </view>
   </view>
 </template>
@@ -197,6 +207,26 @@ const ariaText = computed(() => {
 
 .bb__comment {
   margin-top: $sp-4;
+}
+
+/* 证据引文：1px 描边 + 英文栈。不用 quote-block 的 3rpx 墨线，
+   是因为那条线在本页的含义是「这是 AI 写的」，而这里是考生自己说过的原话。 */
+.bb__ev {
+  margin-top: $sp-3;
+  padding-left: $sp-5;
+  border-left: 1px solid $paper-300;
+}
+
+.bb__ev-txt {
+  display: block;
+  font-family: $font-en;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-600;
+}
+
+.bb__ev-txt + .bb__ev-txt {
+  margin-top: $sp-2;
 }
 
 .sr-only {

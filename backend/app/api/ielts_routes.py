@@ -48,11 +48,22 @@ def load_topics() -> dict:
     return _topics_cache
 
 
-def _find_cue_card(topics: dict, script_id: str) -> dict | None:
+_PART_KEY = {"mock": "part2", "drill_p1": "part1", "drill_p2": "part2", "drill_p3": "part3"}
+
+
+def _find_script(topics: dict, script_id: str, mode: str) -> dict | None:
+    """按 id 在自己那一段里找题。
+
+    必须按 mode 定位：part1 / part2 / part3 三段的字段结构不同
+    （questions / cue_card / asks），跨段取到同名字段会拼出一份空题面。
+    历史实现只在 part2 里找，于是报告页把 next_task.script_id（可能是 p1-* / p3-*）
+    甩回来时一律 404——「就练这个」点了报错，比硬编码跳错更难看。
+    """
+    key = _PART_KEY.get(mode, "part2")
     for family in topics.get("families", []):
-        for card in family.get("part2", []):
-            if card.get("id") == script_id:
-                return {**card, "family_key": family["key"], "family_cn": family["name_cn"]}
+        for item in family.get(key, []):
+            if item.get("id") == script_id:
+                return {**item, "family_key": family["key"], "family_cn": family["name_cn"]}
     return None
 
 
@@ -163,7 +174,7 @@ async def scripts(
     weak: str | None = None
 
     if script_id:
-        card = _find_cue_card(data, script_id)
+        card = _find_script(data, script_id, mode)
         if not card:
             raise HTTPException(status_code=404, detail="题目不存在")
     else:
@@ -422,6 +433,8 @@ async def evaluate(request: EvaluateRequest, user: dict = Depends(current_user))
         part2=part2,
         duration_sec=duration,
         text_mode=request.text_mode,
+        # next_task 要能带着「练哪一道题」回前端，所以这次用的 script_id 必须传进去
+        script_id=request.script_id,
     )
 
     record_id = None

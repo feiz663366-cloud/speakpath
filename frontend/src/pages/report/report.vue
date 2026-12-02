@@ -6,7 +6,8 @@
  * practice-report.vue 的既有实现（不改服务层）。
  *
  * 排序 = 结论 → 依据 → 证据 → 行动：
- *   总分块 → 口径 → 三维 + 引文块 → 第四格发音（无读数） → 逐句批改
+ *   题目 → 总分块 → 口径 → 三维 + 评语 + 原文引文 → 第四格发音（无读数）
+ *   → 做得好的地方 → 下一步改什么 → 逐句批改 → 示范答案
  *   → Part 2 时长 → 节奏实测 → 下次练习 → 元信息与声明 → 底部固定条
  *
  * 全屏只有一处双规则线（总分块），来源标签只有两枚（DERIVED / MEASURED 语义位置）。
@@ -19,11 +20,14 @@ import { resolvePlayableAudio } from '../../services/audio-play'
 import { goBackOrHome } from '../../services/nav'
 import {
   bandDescriptor,
+  countEnglishWords,
   fetchIeltsReport,
   fmtClock,
+  hasCJK,
   isPreviewRequest,
   previewReport,
   reportAudioUrl,
+  sampleWordRange,
   type CorrectionType,
   type IeltsReport,
 } from '../../services/ielts-api'
@@ -70,6 +74,43 @@ const dimensions = computed(() =>
 )
 
 const corrections = computed(() => report.value?.corrections || [])
+
+/* ---------------------------------------------------------------- 可学材料 */
+/**
+ * highlights / improvements / sample_answer / evidence —— 这四个字段后端一直在给，
+ * 旧页 practice-report.vue 也在渲染，报告页重写时整体漏掉了。
+ * 这一块不是新功能，是把已经付过钱的内容接回来：报告要能给走「你哪里说得好、
+ * 下一步改什么、正确的说法长什么样」，只给一个 6.0 不是可学的材料。
+ *
+ * 纪律：缺字段整块不渲染，不写「暂无」占位；**不许渲染半截**（见 sampleAnswer 的两道闸）。
+ */
+const cleanList = (value?: string[]) =>
+  (value || []).map((item) => String(item).trim()).filter(Boolean)
+
+const highlights = computed(() => cleanList(report.value?.highlights))
+const improvements = computed(() => cleanList(report.value?.improvements))
+
+/**
+ * 示范答案的两道闸，任一不过整块不渲染：
+ * 1. 语言闸：出现汉字 → 模型把答案写成了中文，考生没法跟读，比没有更糟。
+ * 2. 长度闸：按 mode 定长。Part 1 的示范是两三句，Part 2 是一段独白；
+ *    给 Part 1 一段 200 词的「示范」会教人以为 Part 1 要讲两分钟。
+ * 后端 build_report 里有一道同规则的闸（脏数据不入库），这里是渲染前的第二道：
+ * 归档记录是加闸之前写进去的，永远不会被后端重洗一遍。
+ */
+const sampleAnswer = computed(() => {
+  const raw = String(report.value?.sample_answer || '').trim()
+  if (!raw) return ''
+  if (hasCJK(raw)) return ''
+  const [low, high] = sampleWordRange(report.value?.mode)
+  const words = countEnglishWords(raw)
+  if (words < low || words > high) return ''
+  return raw
+})
+const sampleWordCount = computed(() => countEnglishWords(sampleAnswer.value))
+
+/** 这次练的是哪道题。没有它，报告无法回看、无法和下一次对比。 */
+const topicLine = computed(() => String(report.value?.topic || '').trim())
 
 const TYPE_LABELS: Record<CorrectionType, string> = {
   grammar: '语法',
@@ -241,8 +282,18 @@ const retry = () => {
 // 换一题：进题库自己挑一张卡，比「回首页重新被推一道题」可控得多
 const nextOne = () => uni.navigateTo({ url: '/pages/topics/topics' })
 
+/**
+ * 「就练这个」按后端下发的 next_task 跳（text / mode / script_id）。
+ * 以前硬编码 drill_p2：报告写的是 Part 1 的事，点下去却去练 Part 2；
+ * 老记录里 next_task 只有 text（没有 mode），退回到本次报告的模式，
+ * 再没有就用首页那个入口（drill_p1）——三轮兜底都比写死 Part 2 更接近用户在做的事。
+ */
 const practiceThis = () => {
-  uni.redirectTo({ url: '/pages/exam/exam?mode=drill_p2' })
+  const task = nextTask.value
+  const mode = task?.mode || report.value?.mode || 'drill_p1'
+  const query = [`mode=${mode}`]
+  if (task?.script_id) query.push(`script=${encodeURIComponent(task.script_id)}`)
+  uni.redirectTo({ url: `/pages/exam/exam?${query.join('&')}` })
 }
 
 onLoad((options: any) => {
@@ -286,6 +337,12 @@ onUnload(() => {
       </view>
 
       <template v-else-if="report">
+        <!-- 0. 这次练的是哪道题：没有这一行，报告看不出练了什么，无法回看、无法对比 -->
+        <view v-if="topicLine" class="task">
+          <text class="task__label">THIS TASK</text>
+          <text class="task__text">{{ topicLine }}</text>
+        </view>
+
         <!-- 1. 总分块：全屏唯一双规则线 -->
         <band-total
           v-if="hasBand"
@@ -321,7 +378,7 @@ onUnload(() => {
           </view>
         </view>
 
-        <!-- 3. 三维评分：每个刻度尺下面必须有引文块点评 -->
+        <!-- 3. 三维评分：每个刻度尺下面必须有引文块点评 + 原文证据 -->
         <yl-section v-if="dimensions.length" label="CRITERIA" :meta="`${dimensions.length} 项`">
           <band-bar
             v-for="d in dimensions"
@@ -331,7 +388,24 @@ onUnload(() => {
             :band="d.band"
             :target="target"
             :comment="d.comment"
+            :evidence="d.evidence"
           />
+        </yl-section>
+
+        <!-- 3b. 做得好的地方：报告第一个「我能学走的正面结论」 -->
+        <yl-section v-if="highlights.length" label="STRENGTHS" meta="做得好的地方">
+          <view v-for="(item, i) in highlights" :key="i" class="hl">
+            <view class="hl__mark" />
+            <text class="hl__text">{{ item }}</text>
+          </view>
+        </yl-section>
+
+        <!-- 3c. 下一步改什么：编号是因为它们是可执行动作，不是评价 -->
+        <yl-section v-if="improvements.length" label="IMPROVEMENTS" :meta="`${improvements.length} 条`">
+          <view v-for="(item, i) in improvements" :key="i" class="imp">
+            <text class="imp__n">{{ i + 1 }}</text>
+            <text class="imp__text">{{ item }}</text>
+          </view>
         </yl-section>
 
         <!-- 4. 第四格：有位置、无读数 -->
@@ -362,6 +436,12 @@ onUnload(() => {
             </view>
             <text v-if="it.type" class="corr__type">{{ typeLabel(it.type) }}</text>
           </view>
+        </yl-section>
+
+        <!-- 5b. 示范答案：逐句批改讲「这句怎么改」，示范答案讲「整题怎么说」。
+             两道闸（语言 / 按 mode 定长）都在 sampleAnswer 里，不合规整块不出现 -->
+        <yl-section v-if="sampleAnswer" label="SAMPLE" :meta="`${sampleWordCount} 词`">
+          <text class="sample">{{ sampleAnswer }}</text>
         </yl-section>
 
         <!-- 6. Part 2 时长：只放实测（TimeScale + 等宽数值行），整节同源 -->
@@ -647,6 +727,96 @@ onUnload(() => {
   font-size: $fs-caption;
   line-height: $lh-body;
   color: $ink-600;
+}
+
+/* ---------------- 本次题目 ---------------- */
+/* 顶部一行题面：等宽小标签 + 英文题面。刻意不做成卡片——
+   报告的主角是分数，这一行只是「说的是哪道题」的注脚。 */
+.task {
+  margin-bottom: $sp-5;
+}
+
+.task__label {
+  @include label;
+  display: block;
+}
+
+.task__text {
+  display: block;
+  margin-top: $sp-2;
+  font-family: $font-en;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-700;
+  max-width: $prose-max;
+}
+
+/* ---------------- 做得好的地方 / 下一步改什么 ---------------- */
+.hl {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: $sp-3;
+}
+
+.hl:last-child {
+  margin-bottom: 0;
+}
+
+/* 12rpx 墨色短横做项目符号：不用对勾图标（图标库不在设计系统里），
+   也不上朱砂（朱砂在这套系统里是错误/录音中/未达标） */
+.hl__mark {
+  width: 12rpx;
+  height: 1px;
+  margin-top: 22rpx;
+  margin-right: $sp-4;
+  background-color: $ink-900;
+  flex-shrink: 0;
+}
+
+.hl__text {
+  flex: 1;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-700;
+}
+
+.imp {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: $sp-3;
+}
+
+.imp:last-child {
+  margin-bottom: 0;
+}
+
+.imp__n {
+  @include num($fs-caption, $fw-medium);
+  width: 32rpx;
+  flex-shrink: 0;
+  line-height: $lh-body;
+  color: $ink-500;
+}
+
+.imp__text {
+  flex: 1;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-700;
+}
+
+/* ---------------- 示范答案 ---------------- */
+/* 英文正文走 $font-en：中文字体渲染英文会让字形发虚、字重不准。
+   行高取引文块的 1.9，是因为这一段是「要读进去、最好跟读」的文本。 */
+.sample {
+  display: block;
+  font-family: $font-en;
+  font-size: $fs-body-sm;
+  line-height: $lh-loose;
+  color: $ink-800;
+  max-width: $prose-max;
 }
 
 /* ---------------- 逐句批改 ---------------- */
