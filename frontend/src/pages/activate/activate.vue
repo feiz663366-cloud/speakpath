@@ -164,29 +164,29 @@ onShow(() => {
 }
 .eyebrow {
   display: block;
-  font-size: 20rpx;
+  font-size: $fs-label;
   letter-spacing: 2rpx;
   color: $ink-600;
-  font-weight: 700;
+  font-weight: $fw-semibold;
 }
 .hero-title {
   display: block;
-  font-size: 42rpx;
-  font-weight: 800;
+  font-size: $fs-h1;
+  font-weight: $fw-semibold;
   color: $ink-900;
   line-height: 1.4;
   margin: 16rpx 0 10rpx;
 }
 .hero-sub {
   display: block;
-  font-size: 23rpx;
+  font-size: $fs-body-sm;
   color: $ink-600;
   line-height: 1.6;
 }
 
 /* 已激活状态卡 */
 .status-card {
-  background: #fff;
+  background: $paper-000;
   border-radius: $r-0;
   padding: 28rpx 30rpx;
   margin-top: 24rpx;
@@ -199,21 +199,21 @@ onShow(() => {
   gap: 14rpx;
 }
 .status-badge {
-  font-size: 21rpx;
-  font-weight: 800;
+  font-size: $fs-label;
+  font-weight: $fw-semibold;
   color: $ink-900;
   background: $paper-100;
   padding: 7rpx 16rpx;
   border-radius: $r-1;
 }
 .status-days {
-  font-size: 22rpx;
+  font-size: $fs-caption;
   color: $ink-600;
 }
 .status-expire {
   display: block;
-  font-size: 27rpx;
-  font-weight: 700;
+  font-size: $fs-body-sm;
+  font-weight: $fw-semibold;
   color: $ink-900;
   margin-top: 18rpx;
 }
@@ -226,18 +226,18 @@ onShow(() => {
   border-top: 1rpx solid $paper-100;
 }
 .status-action-text {
-  font-size: 26rpx;
-  font-weight: 700;
+  font-size: $fs-body-sm;
+  font-weight: $fw-semibold;
   color: $ink-600;
 }
 .status-action-arrow {
-  font-size: 32rpx;
+  font-size: $fs-h3;
   color: $ink-500;
 }
 
 /* 激活码输入卡 */
 .card {
-  background: #fff;
+  background: $paper-000;
   border-radius: $r-0;
   padding: 30rpx;
   margin-top: 24rpx;
@@ -249,13 +249,13 @@ onShow(() => {
 }
 .card-title {
   display: block;
-  font-size: 29rpx;
-  font-weight: 800;
+  font-size: $fs-h3;
+  font-weight: $fw-semibold;
   color: $ink-900;
 }
 .card-note {
   display: block;
-  font-size: 21rpx;
+  font-size: $fs-label;
   color: $ink-600;
   margin-top: 8rpx;
 }
@@ -275,8 +275,8 @@ onShow(() => {
   background: $paper-000;
 }
 .code-prefix {
-  font-size: 32rpx;
-  font-weight: 800;
+  font-size: $fs-h3;
+  font-weight: $fw-semibold;
   color: $ink-600;
   letter-spacing: 1rpx;
   margin-right: 6rpx;
@@ -284,8 +284,8 @@ onShow(() => {
 .code-input {
   flex: 1;
   height: 104rpx;
-  font-size: 34rpx;
-  font-weight: 800;
+  font-size: $fs-h2;
+  font-weight: $fw-semibold;
   letter-spacing: 2rpx;
   color: $ink-900;
   background: transparent;
@@ -293,7 +293,7 @@ onShow(() => {
 }
 .code-placeholder {
   color: $paper-300;
-  font-weight: 600;
+  font-weight: $fw-semibold;
   letter-spacing: 2rpx;
 }
 
@@ -303,9 +303,9 @@ onShow(() => {
   line-height: 92rpx;
   border-radius: $r-2;
   background: $ink-600;
-  color: #fff;
-  font-size: 29rpx;
-  font-weight: 800;
+  color: $paper-000;
+  font-size: $fs-h3;
+  font-weight: $fw-semibold;
   border: 0;
 }
 .submit.disabled {
@@ -319,7 +319,7 @@ onShow(() => {
 .msg {
   display: block;
   margin-top: 18rpx;
-  font-size: 23rpx;
+  font-size: $fs-body-sm;
   line-height: 1.6;
 }
 .msg.error {
@@ -334,7 +334,7 @@ onShow(() => {
   margin-top: 34rpx;
 }
 .faq-item {
-  background: #fff;
+  background: $paper-000;
   border-radius: $r-2;
   padding: 24rpx 26rpx;
   margin-bottom: 14rpx;
@@ -342,13 +342,13 @@ onShow(() => {
 }
 .faq-q {
   display: block;
-  font-size: 25rpx;
-  font-weight: 700;
+  font-size: $fs-body-sm;
+  font-weight: $fw-semibold;
   color: $ink-900;
 }
 .faq-a {
   display: block;
-  font-size: 22rpx;
+  font-size: $fs-caption;
   color: $ink-600;
   line-height: 1.7;
   margin-top: 10rpx;
@@ -357,7 +357,7 @@ onShow(() => {
 .loading {
   display: block;
   text-align: center;
-  font-size: 21rpx;
+  font-size: $fs-label;
   color: $ink-500;
   margin-top: 26rpx;
 }
