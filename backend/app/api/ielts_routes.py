@@ -116,11 +116,31 @@ async def topic_detail(family_key: str, _: dict = Depends(require_active_user)):
     raise HTTPException(status_code=404, detail="话题族不存在")
 
 
-def _pick_card(topics: dict, mode: str, weak: str | None, family_key: str | None, rng: random.Random) -> dict:
+def _rotate(items: list[dict], *, key: str, round_no: int) -> dict:
+    """同一族里的 Part 1 / Part 3 也按轮次轮换。
+
+    以前这里写死 `[0]`，模考的 P1 和 P3 永远是同一组，练三次模考等于同一场考三遍。
+    """
+    if not items:
+        return {}
+    start = random.Random(key).randrange(len(items))
+    return items[(start + max(0, round_no)) % len(items)]
+
+
+def _pick_card(
+    topics: dict,
+    mode: str,
+    weak: str | None,
+    family_key: str | None,
+    rng: random.Random,
+    round_no: int = 0,
+) -> dict:
     """按 mode + 弱点挑一张卡。
 
-    挑题用「按用户+日期播种」的伪随机：同一天反复刷新拿到同一张，
-    第二天换一张。真随机会让用户刷到一半题变了，体验很怪。
+    「同一天刷新拿到同一张」这条不能丢：题面在练习中途被换掉是最难受的体验。
+    但只按日期播种会让**同一天练 N 次拿到 N 次同一道题**，刷题这件事直接不成立。
+    所以种子给「当天的起点」，再用 `round_no`（今天已出成绩的次数）往后走格子：
+    第 1 次是当天起点，第 2 次是下一张，走满一圈才回到起点。
     """
     families = topics.get("families", [])
     if family_key:
@@ -154,7 +174,10 @@ def _pick_card(topics: dict, mode: str, weak: str | None, family_key: str | None
         weighted = [card for card in candidates if weak in (card.get("challenge") or [])]
         if weighted:
             candidates = weighted
-    return rng.choice(candidates)
+    # 按 id 排序再走格子：顺序必须稳定，否则「第 2 次拿下一张」会变成随机。
+    candidates.sort(key=lambda card: str(card.get("id")))
+    start = rng.randrange(len(candidates))
+    return candidates[(start + max(0, round_no)) % len(candidates)]
 
 
 @router.get("/scripts")
@@ -174,6 +197,7 @@ async def scripts(
     # weak 只在「没指定题目」时才去算（要查记录库），但下面每个返回分支都要带上它。
     # 之前只在 else 里赋值，带 script_id 进入时走到 return 就 UnboundLocalError → 500。
     weak: str | None = None
+    round_no = 0
 
     if script_id:
         card = _find_script(data, script_id, mode)
@@ -182,7 +206,9 @@ async def scripts(
     else:
         weak = await run_in_threadpool(ielts_service.weak_dimension, user["id"])
         rng = random.Random(f"{user['id']}-{ielts_service._now()[:10]}-{mode}-{family or ''}")
-        card = _pick_card(data, mode, weak, family, rng)
+        # 今天已经出过几次成绩 → 用来在同一天的题目上往后走格子，避免练 5 次拿到 5 次同一道题
+        round_no = await run_in_threadpool(ielts_service.count_today, user["id"], mode)
+        card = _pick_card(data, mode, weak, family, rng, round_no)
 
     prep_sec = int(data.get("prep_sec", 60))
     speak_sec = int(data.get("speak_sec", 120))
@@ -230,8 +256,15 @@ async def scripts(
             (f for f in data.get("families", []) if f["key"] == card["family_key"]), None
         )
         if family_data:
-            payload["part1"] = (family_data.get("part1") or [{}])[0]
-            payload["part3"] = (family_data.get("part3") or [{}])[0]
+            # 起点只由「用户 + 日期 + 族」决定，轮次只负责在这一天里往后走格子；
+            # 把轮次也塞进种子会让起点和步长一起变，轮换退化成随机。
+            day_key = f"{user['id']}-{ielts_service._now()[:10]}-{card['family_key']}"
+            part1 = _rotate(family_data.get("part1") or [], key=day_key + "-p1", round_no=round_no)
+            part3 = _rotate(family_data.get("part3") or [], key=day_key + "-p3", round_no=round_no)
+            if part1:
+                payload["part1"] = part1
+            if part3:
+                payload["part3"] = part3
     return payload
 
 

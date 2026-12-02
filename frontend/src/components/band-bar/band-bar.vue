@@ -29,6 +29,9 @@ const props = withDefaults(
 
 const evidenceList = computed(() => (props.evidence || []).map((q) => String(q).trim()).filter(Boolean))
 
+/** 点引文 → 交给报告页在「转写全文」里定位这一句（B2）。组件自己不知道全文在哪。 */
+const emit = defineEmits<{ (e: 'locate', quote: string): void }>()
+
 const clamp = (b: number) => Math.min(9, Math.max(1, b))
 const pos = (b: number) => ((clamp(b) - 1) / 8) * 100
 
@@ -78,7 +81,12 @@ const ariaText = computed(() => {
     <!-- 证据：AI 评语说的是「你的哪句话」。引文是英文原文，所以走英文栈 + 细线，
          与上面中文评语的 3rpx 墨色竖线区分开（这里是引文，不是评语） -->
     <view v-if="evidenceList.length" class="bb__ev">
-      <text v-for="(q, i) in evidenceList" :key="i" class="bb__ev-txt">“{{ q }}”</text>
+      <text
+        v-for="(q, i) in evidenceList"
+        :key="i"
+        class="bb__ev-txt"
+        @tap="emit('locate', q)"
+      >“{{ q }}”</text>
     </view>
   </view>
 </template>

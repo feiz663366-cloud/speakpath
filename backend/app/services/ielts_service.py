@@ -785,6 +785,30 @@ def list_records(user_id: str, limit: int = 30) -> list[dict]:
     ]
 
 
+def count_today(user_id: str, mode: str | None = None) -> int:
+    """今天这个用户已经出过几次成绩（可限定 mode）。选题的轮次用它。
+
+    为什么按「已落库的记录」数而不是按「打开页面的次数」：记录是唯一可靠的
+    事实来源，前端刷新、后退、重进都会让页面级计数失真，而记录不会。
+    """
+    init_db()
+    today = _now()[:10]
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        if mode:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM ielts_records "
+                "WHERE user_id = ? AND mode = ? AND substr(created_at, 1, 10) = ?",
+                (user_id, mode, today),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM ielts_records "
+                "WHERE user_id = ? AND substr(created_at, 1, 10) = ?",
+                (user_id, today),
+            ).fetchone()
+    return int(row[0]) if row else 0
+
+
 def count_records(user_id: str, mode: str | None = None) -> int:
     init_db()
     with _db_lock, sqlite3.connect(DB_PATH) as conn:

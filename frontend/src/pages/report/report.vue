@@ -13,7 +13,7 @@
  * 全屏只有一处双规则线（总分块），来源标签只有两枚（DERIVED / MEASURED 语义位置）。
  * 缺字段的区块整块不渲染，不写「暂无数据」占位（IA §6.5）。
  */
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { handleActivationError } from '../../services/http'
 import { guardEntry } from '../../services/activation-guard'
@@ -112,6 +112,78 @@ const sampleWordCount = computed(() => countEnglishWords(sampleAnswer.value))
 
 /** 这次练的是哪道题。没有它，报告无法回看、无法和下一次对比。 */
 const topicLine = computed(() => String(report.value?.topic || '').trim())
+
+/* -------------------------------------------------- 转写全文 + 引文定位（B2）
+ *
+ * 三维评分里每格都挂着「你的原话」引文，后端逐条校验过它确实出自本次转写。
+ * 但以前这句原话在页面上是孤立的：看不到它出现在独白的哪个位置，
+ * 也就没法判断「我到底是怎么说的」，引文只能信、不能查。
+ * 这里把转写按句切开展示，点引文滚到对应的那一句并高亮——
+ * 让 6.0 变成可解释、可争辩的东西，这是 credibility 与 confidence 的分界。
+ */
+const transcriptOpen = ref(false)
+const hitIndex = ref<number | null>(null)
+
+/** 归一化后再比对：大小写、标点、连续空白都不该影响「是不是同一句」。 */
+const normalizeQuote = (text: string) =>
+  String(text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s']/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const transcriptSentences = computed(() => {
+  const raw = String(report.value?.transcript || '').replace(/\s+/g, ' ').trim()
+  if (!raw) return [] as string[]
+  // 按句末标点切，保留标点；切不动的整段当一句，不丢内容
+  const parts = raw.match(/[^.!?]+[.!?]*/g) || [raw]
+  return parts.map((s) => s.trim()).filter(Boolean)
+})
+
+const transcriptWords = computed(() => {
+  const raw = String(report.value?.transcript || '').trim()
+  return raw ? raw.split(/\s+/).filter(Boolean).length : 0
+})
+
+/** 有引文才值得提示「点引文可定位」，没有引文时这句提示是噪音 */
+const hasEvidence = computed(() =>
+  (report.value?.dimensions || []).some((d) => (d.evidence || []).length > 0),
+)
+
+/**
+ * 滚到某一句。用「元素位置 + 当前滚动量」自己算目标值，而不是
+ * `pageScrollTo({ selector })`：后者在 H5 上会忽略 `offsetTop`，
+ * 高亮句正好贴在屏幕最上沿（实测 rect.top ≈ 0），既难看又容易被导航条压住。
+ */
+const scrollToSentence = (idx: number) => {
+  const query = uni.createSelectorQuery()
+  query.select(`#tr-sent-${idx}`).boundingClientRect()
+  query.selectViewport().scrollOffset()
+  query.exec((res: any[]) => {
+    const rect = res?.[0]
+    const viewport = res?.[1]
+    if (!rect || !viewport) return
+    const target = Math.max(0, Number(viewport.scrollTop || 0) + Number(rect.top || 0) - 120)
+    uni.pageScrollTo({ scrollTop: target, duration: 260 })
+  })
+}
+
+const locateQuote = (quote: string) => {
+  const needle = normalizeQuote(quote)
+  if (!needle) return
+  // 先整句匹配；模型偶尔把两句连在一起引，退一步取前 8 个词再找
+  const sentences = transcriptSentences.value
+  let idx = sentences.findIndex((s) => normalizeQuote(s).includes(needle))
+  if (idx < 0) {
+    const short = needle.split(' ').slice(0, 8).join(' ')
+    if (short) idx = sentences.findIndex((s) => normalizeQuote(s).includes(short))
+  }
+  if (idx < 0) return
+  hitIndex.value = idx
+  transcriptOpen.value = true
+  // 等展开后的 DOM 落地再量位置，否则量到的还是收起状态的高度
+  nextTick(() => setTimeout(() => scrollToSentence(idx), 50))
+}
 
 const TYPE_LABELS: Record<CorrectionType, string> = {
   grammar: '语法',
@@ -392,6 +464,7 @@ onUnload(() => {
             :target="target"
             :comment="d.comment"
             :evidence="d.evidence"
+            @locate="locateQuote"
           />
         </yl-section>
 
@@ -423,7 +496,7 @@ onUnload(() => {
         <!-- 5. 逐句批改：原文（朱砂下划 + 左侧短竖）/ 改写 / 原因 -->
         <yl-section
           v-if="corrections.length"
-          label="TRANSCRIPT"
+          label="CORRECTIONS"
           :meta="`共 ${corrections.length} 处`"
         >
           <view v-for="(it, i) in corrections" :key="i" class="corr">
@@ -438,6 +511,28 @@ onUnload(() => {
               <yl-quote :text="it.reason" />
             </view>
             <text v-if="it.type" class="corr__type">{{ typeLabel(it.type) }}</text>
+          </view>
+        </yl-section>
+
+        <!-- 5a. 转写全文：评分依据里的引文要能在这里找到出处，否则只能信、不能查。
+             默认收起——报告的主体是结论，全文是备查，摊开会把结论压没 -->
+        <yl-section
+          v-if="transcriptSentences.length"
+          label="TRANSCRIPT"
+          :meta="`${transcriptWords} 词`"
+        >
+          <view class="tr__bar" @tap="transcriptOpen = !transcriptOpen">
+            <text class="tr__bar-txt">{{ transcriptOpen ? '收起原文' : '展开原文' }}</text>
+            <text v-if="hasEvidence" class="tr__bar-hint">点上面任何一句引文，都会跳到这里的那一句</text>
+          </view>
+          <view v-if="transcriptOpen" class="tr">
+            <text
+              v-for="(s, i) in transcriptSentences"
+              :id="'tr-sent-' + i"
+              :key="i"
+              class="tr__s"
+              :class="{ 'tr__s--hit': hitIndex === i }"
+            >{{ s }}</text>
           </view>
         </yl-section>
 
@@ -820,6 +915,45 @@ onUnload(() => {
   line-height: $lh-loose;
   color: $ink-800;
   max-width: $prose-max;
+}
+
+/* ---------------- 转写全文（备查，默认收起） ---------------- */
+.tr__bar {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: $sp-2;
+}
+
+.tr__bar-txt {
+  font-size: $fs-body-sm;
+  line-height: $lh-tight;
+  color: $accent-700;
+}
+
+.tr__bar-hint {
+  @include meta;
+  margin-top: $sp-1;
+}
+
+.tr {
+  margin-top: $sp-4;
+}
+
+/* 一句一行：定位靠的是「这一句被高亮」，行内高亮在小程序里会串行 */
+.tr__s {
+  display: block;
+  padding: $sp-1 0 $sp-1 $sp-3;
+  font-family: $font-en;
+  font-size: $fs-body-sm;
+  line-height: $lh-loose;
+  color: $ink-700;
+  border-left: 3rpx solid transparent;
+}
+
+.tr__s--hit {
+  background: $accent-100;
+  border-left-color: $accent-500;
+  color: $ink-900;
 }
 
 /* ---------------- 逐句批改 ---------------- */
