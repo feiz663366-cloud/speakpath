@@ -1,302 +1,316 @@
-# 言练 AI · 项目交接文档
+# Speakpath 言练 · 交接文档
 
-> 生成时间：2026-11-24 15:50（GMT+8）
-> 当前分支状态：`docs/` 与 `backend/` 全部已提交；`frontend/` 朗读页**未提交**
-> 一句话交接：**朗读打分模块的后端与规格已完整落地并验证通过；前端页面写了七成、被打回过一轮未修完、且未提交。**
-
----
-
-## 1. 项目概况
-
-**言练 AI** 是一套 H5 + 微信小程序的口才训练产品（uni-app Vue3 CLI + Vite 5.2.8 / FastAPI + SQLite）。工作目录：`D:\WorkBuddy\工作\言练AI`。
-
-产品当前有两条主线：
-
-| 主线 | 形态 | 状态 |
-|---|---|---|
-| **雅思口语训练**（当前主卖点） | H5 + 小程序，单 Part 快练 / 全真模考 | 视觉与交互规格已冻结，训练页已落地 |
-| **中文口才训练**（中文朗读 / 自由表达） | 同上 | 既有功能，`/practice` 链路 |
-| **朗读打分模块**（本次新增） | 同上，中英双语 | **后端完成，前端未完成** |
-
-产品定位的变化已在 `docs/IA_AND_FLOWS.md` 与 `docs/DESIGN_SYSTEM.md` 中固化：首页不再做 tabBar，唯一中枢 ≤3 跳，默认入口是单 Part 快练（4 分钟出报告），距考试 ≤7 天自动切全真模考。视觉走「纸面成绩单」：纸面 `#F5F3EE` / 墨 `#1A1815` / 唯一强调色朱砂 `#9E2B25`（面积 ≤2%）。
+> 生成时间：2026-12-02（GMT+8）　｜　对应 commit：`c6253ee`
+> 工作区状态：**干净**（`git status` 无输出）。后端 45 条测试全过；H5 与微信小程序两端构建均通过。
+>
+> **这份文档写给「一个新的对话窗口」用。** 它自带全部上下文，新会话不需要读历史记录。
+> 配合 `docs/HANDOVER_PROMPT.md`（可直接复制的开场指令词）一起用。
+> 旧的朗读模块交接文档已归档到 `docs/archive/HANDOVER-2026-11-24-朗读模块.md`，**不要再照着它施工**——它描述的「朗读打分模块未完成前端」是上上个阶段的状态。
 
 ---
 
-## 2. 已完成的工作
+## 0. 一句话交接
 
-### 2.1 后端：朗读打分模块（**完整，已验证**）
+**雅思口语工具的主体功能已经能跑通（模考 / Part 快练 / 报告 / 激活码 / 听力 / 网页登录），现在的核心问题不是「缺功能」，而是「像一套通用英语练习器，不像雅思」——报告不给出可学的东西、题目天天重复、题库里有语法错误、额度拦在练完之后。下一阶段的主线是把报告的「可学性」补上，并把额度拦在开始之前。**
 
-新增 4 个文件，共 12 个 HTTP 接口。
+---
 
-| 文件 | 行数 | 职责 |
-|---|---|---|
-| `backend/app/services/asr_en_service.py` | 223 | 英文流式识别（Vosk 本地离线）。**关键**：`SetWords(True)` 取词级时间戳——没有时间戳就算不出停顿与语速 |
-| `backend/app/services/reading_service.py` | 599 | AI 生成朗读文章 + 原文/识别对齐 + 四维算分 + AI 点评 |
-| `backend/app/services/reading_store.py` | 268 | `reading_records` 独立表（不复用 `practice_records`） |
-| `backend/app/api/reading_routes.py` | 426 | 12 个路由 |
+## 1. 项目定位与技术栈
 
-**接口清单**（前缀 `/api/v1/reading`）：
+**Speakpath 言练**：雅思口语备考工具，H5 + 微信小程序双端。目标用户是 2–8 周内要考试、有明确出分诉求的考生。核心卖点是 Part 1/2/3 全真模拟 + 四维评分 + 逐句批改。
 
-| 方法 | 路径 | 作用 |
-|---|---|---|
-| GET | `/options` | 参数枚举 + 两种语言的模型状态 |
-| POST | `/generate` | 生成文章，返回 `passage_id` |
-| POST | `/session` | 创建识别会话（必传 `language`） |
-| POST | `/session/{id}/chunk` | 送一片 PCM（只回进度，不回文本） |
-| POST | `/session/{id}/finish` | 收尾（可跳过，`/evaluate` 会自动收尾） |
-| POST | `/transcribe` | 整段识别（小程序 / 降级路径） |
-| POST | `/evaluate` | 评分 + 点评 + 落记录，一次调用拿到全部结果 |
-| GET | `/records` / `/records/{id}` | 记录列表 / 详情 |
-| GET | `/stats` | 成长统计 |
-| GET | `/audio/{filename}` | 录音回放（支持 `?token=`） |
-| GET | `/asr/status` | 模型状态 |
-
-**实现方式上的几个关键决定**（改动前请先读 `docs/READING_MODULE.md`）：
-
-1. **准确度与完整度拆开算**。准确度 = 读对的 ÷ 读出来的（精确率）；完整度 = 1 − 漏读 ÷ 原文。**读错只扣准确度、不扣完整度**——用户"读了"那个字，只是读错了，不算没读完。三个维度因此对应三种改法：读准 / 读完 / 稳节奏。
-2. **准确度做了校准**。中文原始精确率 ≥0.93 记满分、英文 ≥0.90，用于吸收 Vosk small 模型的引擎基线误差。代价是报告里必须**同时显示原始计数**（"识别出 183 个字，其中 183 个与原文一致"），否则用户看不懂为什么"错了 5 个字还是 100 分"。
-3. **发音维度恒为 `null`**。本项目没有音素级评测能力，不用 ASR 置信度冒充发音分（换支麦克风就掉一档的数字不可解释）。报告用 `CriterionAbsent` 组件呈现三项客观测量（语速 / 长停顿 / 有效发声）。
-4. **无词级时间戳时不猜**。`speech_stats()` 明确返回 `available: false`，流利度降级为「仅语速」并在 note 里写明。
-5. **原文由服务端保管**。生成的文章存服务端缓存并返回 `passage_id`，评分以服务端副本为准——否则把正文改短就能拿满分，记录失去比较意义。
-6. **总分权重只写在一处**：`reading_service.py:464`（`accuracy*0.4 + fluency*0.35 + completeness*0.25`），前端不重复计算。等级边界 90 / 78 / 65。
-
-**当前状态**：已提交，16 条后端测试全过，真实 HTTP 链路已验证。
-
-提交记录：`aff685f`（主干）→ `54de6ba`（修复）。
-
-### 2.2 文档
-
-| 文档 | 版本 / 提交 | 内容 |
-|---|---|---|
-| `docs/READING_MODULE.md` | 292 行 · `380b283` | **本次新增模块的唯一施工依据**：界面四态、生成参数、录音提交、评分算法、报告版式、与现有功能的衔接边界 |
-| `docs/DESIGN_SYSTEM.md` | v1.7.3 · 2894 行 · `2a63cc8` | 视觉规范（冻结版）。本次新增 C.21 `ScoreBar` 0–100 分数条、C.22 朗读报告版式 |
-| `docs/IA_AND_FLOWS.md` | v1.5 · 789 行 · `695345c` | 信息架构与交互流程（未改动） |
-
-### 2.3 验证证据（这是"做完了"的凭据，不是声明）
-
-| 验证 | 结果 |
+| 层 | 技术 |
 |---|---|
-| `backend/tests/test_reading_score.py` 10 条纯算法单测 | 全过（全量 16 条） |
-| `backend/scripts/probe_reading.py` 真链路探针（真调 AI + 真跑 Vosk） | 中文 125 字文章 + 44 秒真实录音 → 语速 252 字/分、0 次长停顿、准确度 100；英文 84 词文章 → 语速 126 词/分、2 次长停顿、流利度 80 |
-| 真起 uvicorn 走 HTTP 全链路 | generate → 30 片 PCM → evaluate 出分 → records → stats → 录音回放 200 |
-| 回放鉴权 | 本人 200 audio/wav；他人/不存在 404；路径穿越 404 |
+| 前端 | uni-app（Vue3 CLI，`<script setup lang="ts">`）+ Vite 5.2.8 |
+| 后端 | FastAPI + SQLite + SQLAlchemy |
+| 模型 | DeepSeek（评分/点评）+ Edge TTS（考官语音）+ Vosk（本地离线 ASR） |
 
-**两处只有 HTTP 冒烟才抓得到的 bug（单测抓不到）**：
-1. `asr_cn_service.finish()` 里的 `audio_url` 硬编码 `/practice/audio/`，朗读沿用会 404——回放地址必须由路由层拼。
-2. `/practice/audio` 与 `/reading/audio` 各自手抄了一遍 `get_status(...)["activated"]`，**两处都漏了 `DEV_BYPASS_USER_IDS`**，导致本地联调录音回放恒 403、线上却正常。已抽成 `activation_service.is_active_user()` 统一。
+工作目录：`D:\WorkBuddy\工作\言练AI`
+
+### 常用命令
+
+```bash
+# 后端测试（改任何后端代码前后都跑一遍，1.5 秒）
+cd backend && ./.venv/Scripts/python.exe -m pytest tests/ -q     # 45 passed
+
+# 两端构建
+cd frontend && npm run build:h5
+cd frontend && npm run build:mp-weixin
+
+# 起服务：双击 0_一键启动.bat（薄入口）→ _launcher.ps1（真逻辑，支持 -DryRun）
+# 后端 http://127.0.0.1:8000/docs ｜ 前端 http://localhost:5173
+```
+
+**构建必读坑**：`rm -rf dist/build/h5` 必须在**前台单独跑一次**。后台任务里 `rm` 会被沙箱静默拦掉，然后 `uni build` 撞上 `SAFE_DELETE_BULK_CONFIRM_REQUIRED` 报错，看起来像构建失败，其实是没删掉。
 
 ---
 
-## 3. 未完成 / 待处理任务
+## 2. 当前 git 状态
 
-> 两个执行者（fe-engineer、visual-architect）在 2026-11-24 15:47 因 **429 用量频控**中断，**频控将于 2026-11-25 10:48（UTC+8）重置**。重置前不要启动同类长任务。
+工作区干净，最近的提交按时间倒序：
 
-### P0 · 必须做完才能交付
+```
+c6253ee fix(speech): 语速档位收口到播放器，预热不再与播放错配   ← 本 doc 对应
+aaafb0e refactor(activate): 字号/字重/颜色一次清完
+e4aff54 docs(design): v1.8.0 容器三族裁定 + 文档冻结
+17402ce fix(reading): 维度块回到 C.21 单行几何
+e0430dd fix(exam): 模考不再承诺它给不了的时长；报告标题不再恒写 PART 2
+b597940 feat(frontend): 中文训练整体下架，首页收成四个英语模式
+cfe77e4 docs(cost): 补齐发布成本与域名选型的实测口径
+d924a05 fix(exam): 快练开考页的说明行按实际 Part 说
+33ca5fc fix(voice): 录音「抓不到麦克风」与考官发音「像机器人」的根因修复
+1c2e992 fix(exam): 修掉「点雅思口语报评分没有完成 + 退不回首页」的三处硬 bug
+2dabb36 feat(web): 网页版账号 —— 激活码 + 口令登录
+65fcb55 docs(release): 新增域名与服务器购买路径
+```
 
-**3.1 前端朗读页的 5 处规格偏差（未修，未提交）**
+`c6253ee` 值得单独说，因为它带着三条**不能再犯**的教训：
 
-文件 `frontend/src/pages/reading/reading.vue`（1372 行，状态机已写完：`params → generating → passage → recording → scoring → report → error`）。功能骨架是对的，但样式走样，**已打回、未修改**：
+1. **预热与播放必须同档**。后端 TTS 缓存键是 `(text, level)` 二元组。历史上页面自己拼 level 去预热（传 `'elementary'`），播放却用 `SpeechPlayer` 内部的 level —— 一旦不一致，预热 100% 不命中，**且不报任何错**，只在真机上表现为「第一句特别慢」。现在档位只存在于播放器内部，页面只能调 `player.warm(texts)`。
+2. **默认语速本来该是 1.0，不是 0.95**。`levelOfRate(0.95)` 恰好落在 `elementary` 档，等于考官一直在用放慢的语速读题，而它同时也是「示范答案」的音源。放慢练会给人「我听得懂考官」的错觉。**慢是特例，需要慢的地方显式 `setRate`。**
+3. **预热不要截断**。mock 队列顺序是 Part 1 四题 → Part 2 cue card → Part 3，`slice(0,4)` 恰好把第 5 个（最长、合成最慢、用户盯着等）漏在外面。
 
-| # | 现状（行号） | 应为 | 后果 |
+---
+
+## 3. 两条产品线两套量纲（最容易出错的地方）
+
+| 线 | 路由 | 量纲 | 存储表 | 付费闸 |
+|---|---|---|---|---|
+| `/practice` 中文口才 | `practice-train` / `practice-report` / `growth` | 五维百分制 | `practice_records` | 要激活 |
+| `/ielts` 雅思口语 | `exam` / `report` / `topics` / `listening` | **band 1–9** | `ielts_records` | 登录 + 免费 3 次 |
+
+**纪律：任何页面显示分数必须带单位**（`分` vs `BAND`）；统计不得跨线求平均；朗读分（0–100）不进 band 体系，不合并不换算。
+
+### 三条硬约束（违反就是产品事故，不是样式问题）
+
+1. **发音维度恒为 unavailable**。后端没有音素引擎。报告第四格留白（1rpx 虚线 + 三个客观测量：语速 / 长停顿 / 有效发言），总分标 `ESTIMATED BAND · 3 项平均 · 不含发音`，并带 `meta.band_estimated`。**绝不让 AI 凭文本猜发音分——假分数比没分数更伤人。**
+2. **考试中不显示实时转写字幕**。一屏出现文字用户就会读稿，语速停顿失真，F&C 测量随之失效。
+3. **倒计时永不变色、不变字重、不闪烁、不改位置**，只换三段文案。理由不是审美：强视觉紧迫提示会让用户提前收尾，直接拉低 F&C——而 F&C 是唯一能靠时间戳真实测出来的维度。要升级用声音（TTS「one minute remaining」）。
+
+另外两条工程侧的：
+
+4. **英文口语必须走 `/ielts/asr/*`**（`asr_en_service`）。走 `/practice/asr/*`（中文模型）会产出同音汉字，**且本地测试完全测不出来**（界面正常出字出分）。
+5. **`?preview=1` 是品牌风险**，曾等于「可截出 7.5 分假成绩单」的入口。已改 `VITE_ENABLE_PREVIEW` 构建开关 + vite alias 指向 stub。验收方式：产物 grep 示例数据 = 0 处。
+
+### 评分内核的边界
+
+`backend/app/services/ielts_service.py`：客观测量（英文词数 / wpm / 15s 滑窗 / 停顿 / Part 2 分段）全是纯函数；分维 band 由模型给但必须过校验器（1–9 且 0.5 步进、引文须能在转写里找到）；**总分只由纯函数 `derive_overall` 算**（`floor(mean*2+0.5)/2`）。模型不合规重试一次，仍不合规则抛错，**绝不降级伪造**。
+
+---
+
+## 4. 中文下架的双轨机制（以及怎么恢复）
+
+中文训练已整体下架，但**代码一行没删**。恢复是两处开关，不是重写。
+
+### 轨道一：运行时开关
+
+`frontend/src/config/features.ts`
+
+```ts
+export const CHINESE_CONTENT_ENABLED = false
+```
+
+改成 `true` 即可恢复这些运行时行为：
+
+| 文件 | 受控行为 |
+|---|---|
+| `pages/index/index.vue` | 首页 4 张英语模式卡（`HOME_MODES`），flag 为 true 时回到原来的菜单 |
+| `components/app-bottom-nav/app-bottom-nav.vue` | 中间项 `记录` ↔ `成长`（`goMid` 跳 `practice-history` 或 `growth`） |
+| `pages/profile/profile.vue` | 是否调 `practiceApi.stats('all')`、是否显示「成长记录」菜单 |
+| `pages/practice-history/practice-history.vue` | 只取 `ieltsApi.records()` 还是也取中文记录 |
+| `pages/reading/reading.vue` | 语言分段控件 `zh/en` 是否显示（默认锁 `en`） |
+
+### 轨道二：构建期注册
+
+`pages.json` 是构建期配置，运行时开关管不了它。被移除的三条注册（`growth` / `practice-train` / `practice-report`）原样备份在：
+
+```
+frontend/pages.zh.bak.json
+```
+
+恢复时把这三段粘回 `src/pages.json` 的 `pages` 数组即可（注意顺序，`practice-history` 之后、`activate` 之前）。
+
+### 首页四模式（下架后的形态）
+
+| key | 文案 | 跳转 |
+|---|---|---|
+| `talk` | 对话模式 · 实时语音对话，免按键，随时可以打断 | `/pages/english-call/english-call?mode=scene&topic=daily&level=beginner` |
+| `qa` | 问答模式 · 考官提问，你逐题作答 | `/pages/exam/exam?mode=drill_p1` |
+| `chat` | 日常聊天模式 · 文字聊英语，边聊边纠错 | `/pages/english-chat/english-chat?mode=free&topic=daily&level=beginner` |
+| `listen` | 听力模式 · 听一句写一句，逐词比对 | `/pages/listening/listening` |
+
+**为什么要双轨**：只关开关，页面仍能被 deep link 打开；只改 `pages.json`，UI 里仍到处是中文入口。两处都必须动。
+
+---
+
+## 5. 审计结论：为什么「感觉死板、不像雅思」
+
+上一轮做过一次完整体检（视觉 15 条 + 体验 14 条诊断，处方 11 条分 A/B/C 三档）。下面是**精华 + 我逐条复核过、能落到行号的硬证据**。诊断原文只在旧会话里，这里给的是可以直接施工的部分。
+
+### 5.1 六条硬证据（每条都当场 grep 过，行号以 `c6253ee` 为准）
+
+| # | 事实 | 位置 | 状态 |
 |---|---|---|---|
-| 1 | 维度块是三行（`dim__head` / `dim__track` / `dim__note`） | 名称 + 轨道 + 数值**同行**（C.21） | 三个分数跟在各自的维名称后面，中文字宽不同 → 数字落在三个不同 x 位置，没有共同右竖轴 |
-| 2 | `height: 3rpx`（1204、1210） | `4rpx`（C.21 明确否决 3rpx） | 3rpx 在窄屏折算 2.88px → floor 成 2，比 4rpx 少一整像素，条会发虚 |
-| 3 | 手写 `.dim--absent` + `.dim__dash` | 改用 `<criterion-absent>` 组件（**easycom 只认 kebab，必须写 `<criterion-absent>`**） | 造出第二套缺席态写法，与雅思报告并排不像同一个产品 |
-| 4 | `color: $accent-500`（1157、1169） | 等级词用墨色：`优秀` = `$ink-900`，其余 = `$ink-600`；**总分数字任何等级都是 `$ink-900`** | "≥90 变红"是被设计系统否决过的方案。纸质成绩单不会把 90 分印成红字 |
-| 5 | `color: $accent-500`（1321，重点词） | `$ink-900` + `$fw-semibold`（靠字重不靠颜色） | 朱砂白名单无"强调"这一条 |
+| 1 | 报告底部「就练这个 →」**硬编码跳 `drill_p2`**，而后端 `next_task` 只回 `{text}` 字符串，没有 `mode` / `script_id`，前端只能猜 | `report.vue:245` ← `ielts_service.py:596-598` | **未修** |
+| 2 | `totalLabel` 曾对所有非 mock 记录返回 `'PART 2 · ESTIMATE'`，而首页唯一入口是 `drill_p1` → 免费用户第一份报告标题就是错的 | `report.vue:62-65` | **已修**（`e0430dd`，改查表 `PART_OF`） |
+| 3 | `sample_answer` / `improvements` / `highlights` / `evidence` 在 `report.vue` **零处渲染**（`grep -c` = 0），但**旧页 `practice-report.vue:189/198/228` 是渲染的** → 这是**回退**不是遗漏 | `report.vue` vs `practice-report.vue` | **未修** |
+| 4 | `ielts_topics.json:394` `"Is traditional newspapers likely to disappear?"` 主谓不一致 —— **考官英文本身是错的**，而考生会把它当范文语料 | `backend/data/ielts_topics.json:394` | **未修** |
+| 5 | 选题种子只含日期：`random.Random(f"{user['id']}-{_now()[:10]}-{mode}-{family}")` → **同一天练 5 次拿到同样 4 道题** | `ielts_routes.py:171` | **未修** |
+| 6 | 模考文案曾承诺「全程约 12 分钟」，实际只有 8 分钟（4×45 + 120 + 3×60 = 480s，含准备 540s = 9 分钟） | `exam.vue` `mockMinutes` | **已修**（`e0430dd`，时长改为按实际队列累加） |
 
-改完的验收命令（要求贴**实际输出**，不要写"已通过"）：
+### 5.2 另外两个结构性问题（不需要行号也能感受到）
 
-```
-cd frontend
-grep -n "accent" src/pages/reading/reading.vue      # 报告页部分应为 0
-grep -n "height: 3rpx" src/pages/reading/reading.vue # 应无输出
-grep -n "criterion-absent" src/pages/reading/reading.vue
-grep -n "dim__row\|dim__val" src/pages/reading/reading.vue
-```
+- **额度完全拦在结束之后**：`exam.vue` 没有任何额度预检，后端闸在 `/ielts/evaluate`（`ielts_routes.py:361-365`）。用户认真说完 9 分钟、点了提交，才撞 403。这违反既有原则「免费次数拦在开始前」。**修法很便宜**：`GET /api/v1/ielts/quota`（`ielts_routes.py:528`）已经存在，返回 `mock_left` / `drill_left`，进考试页时先查一次即可。
+- **报告只有分数，没有可以学走的东西**：`corrections`（逐句批改）渲染了，但「你哪里说得好」「该怎么改」「示范答案」全是空的。用户读完知道自己 6.0，但不知道下一步做什么——这是「死板感」最大的来源，比任何视觉问题都重。
 
-**3.2 跨模块路由不一致（未修）**
+### 5.3 处方 11 条，分三档
 
-`frontend/src/pages/index/index.vue` 的"模考 / 快练"已改成跳 `/pages/exam/exam?mode=…`（正确，兑现了旧 TODO），但 `frontend/src/pages/report/report.vue:224` 与 `:233` 的"再练一次""练这道题"仍跳 `/pages/practice-train/practice-train`（中文口才训练页）。**同一个用户只隔一次点击会从雅思报告掉进另一个模块。**
+**A 档：不做完，产品就不成立（约 1.5 天）**
 
-改法：`redirectTo({ url: '/pages/exam/exam?mode=' + mode })`，并删掉 `report.vue` 里不再使用的 `seedPracticeTask` import（`ielts-api.ts` 里的导出保留）。**要么两处都改，要么把 `index.vue` 改回去**，不要留一半。
-
-**3.3 `reading-api.ts` 三处返回类型与后端不符（未修）**
-
-`frontend/src/services/reading-api.ts`（218 行）：
-
-| 方法 | 现状 | 应为 |
+| # | 动作 | 解决什么问题 |
 |---|---|---|
-| `record(id)` | `ReadingReport` | 记录行结构 `ReadingRecordDetail`（`passage` 是字符串、`report` 是嵌套对象且**没有** `record_id`/`best_before`/`review`） |
-| `stats()` | `{ total_count, avg_score, best_score }` | `{ sessions, averages: {...} \| null, recent: [...] }` |
-| `finishSession()` | 少 `language`/`words`/`audio_url`/`hint` | 补全，或**直接删掉**（本次页面不用它，`evaluate` 内部会自动 finish） |
+| A1 | 报告补渲染 `highlights` / `improvements` / `sample_answer` / `evidence` | 报告从「分数单」变成「可学的材料」。这是本阶段最高优先级 |
+| A2 | `next_task` 从 `{text}` 扩成 `{text, mode, script_id}`，「就练这个」按它跳 | 消掉硬编码 `drill_p2`，让推荐真的可执行 |
+| A3 | 报告顶部补 `topic` 一行（这次考的是哪道题） | 现在的报告看不出练了什么题，无法回看、无法对比 |
+| A4 | 修 `ielts_topics.json:394` 的语法错误，并**通读一遍 24 张 cue card** | 考官英语必须比考生好，否则整份材料的可信度崩掉 |
+| A5 | 额度前置拦截（首页/考试页进入前查 `/ielts/quota`） | 不再让用户白练 9 分钟；mock 额度维持终身 1 次但**改成进入前拦住**（用户已拍板方案 A：加第三态「诊断需激活」，用完点 mock 直接落激活页） |
 
-判断标准：**这个文件里每个导出都得有人用，没人用的删掉**。错类型的死代码比没有代码更危险——下一个人会照着它写界面然后拿到 `undefined`。
+**B 档：决定「像不像雅思」（约 2 天）**
 
-**3.4 双端编译与真机验收（未做）**
+| # | 动作 | 解决什么问题 |
+|---|---|---|
+| B1 | 选题种子加轮次/时间分量（日期 + 当日第几次），同一天不重复 | 现在同一天练 5 次拿到同样 4 道题，「刷题」这件事不成立 |
+| B2 | 报告「评分依据」逐维展开 `evidence` 引文，点一下能定位到转写里的那一句 | 让 6.0 变得可解释、可争辩。这是「credibility」对「confidence」的分界 |
+| B3 | Part 2 二十四张卡各补一篇 ≈200 词高分示范（用户可读、可听、可对照自己的转写） | 没有范文，Part 2 就只是「说满 2 分钟」，学不到结构 |
+| B4 | Part 1 五类 / Part 3 四类各补 1 个骨架 + 1 个填好的范例（24 长 + 18 短） | 快练报告现在是「三句话点评」，学员拿不走 |
+| B5 | 英文排版通道：`prose` / `quote-block` 两个 mixin 加可选 `$font` 参数，一次性全量替换 | 中文用 `$font-cn`、英文用 `$font-en`，现在英文段落错用中文字体，字形与字重都发虚——「死板感」一半来自这个 |
 
-- `npm run build:h5` 已跑过（产物 `frontend/dist/build/h5` 有 `index.html`，15:41）
-- **`npm run build:mp-weixin` 没跑过**（`dist/build/mp-weixin` 是空目录）
-- **没有做过浏览器真机流程**（生成 → 读一段 → 出报告）
+**C 档：打磨（可排到上线后）**
 
-### P1 · 会影响后续维护
-
-**3.5 `band-bar.vue` 的代码注释已过期**
-
-`frontend/src/components/band-bar/band-bar.vue:173-175` 仍写着"不要改成 -50%：……检查手段比这行代码更值得保住"。而 v1.7.3 的具名豁免清单已把审计去计数化，**`-1.5rpx` 与 `-50%` 两种写法都合法**。改为：
-
-```scss
-/* 居中补偿。−1.5rpx（游标宽 3rpx 的一半）与 −50% 等价，两种写法都合法；
-   具名豁免清单见 docs/DESIGN_SYSTEM.md v1.7.3 C.0 ⑤ @ 2a63cc8。
-   注意位移必须写在 scaleX 左侧，否则会被缩放吃掉。 */
-```
-
-**理由**：读代码注释的人正站在那行代码前面，不会再去翻文档；过时的代码注释比过时的文档更有害。
-
-### P2 · 后续可排期
-
-- 朗读记录列表 / 详情页（后端接口已就绪，前端未做）
-- 录音回放 UI（本次刻意不做，避免加一个没验证过的入口）
-- 首页「今日朗读 / 今日口语」并列展示（**只能并列，不得合并、换算、求和**）
-- 后端雅思 Band 换算（五维百分制 → 三维 band）
-- 其余页面：topics / records / profile / activate / settings
+| # | 动作 | 解决什么问题 |
+|---|---|---|
+| C1 | 报告底部「再练一次 / 换一题」改成「这次的问题在哪 → 练什么 → 去哪练」三段式 | 现在两个按钮语义接近，用户不知道点哪个 |
+| C2 | `profile.vue` 头像区「微信用户」在网页版语境下改成与登录方式一致的文案 | 网页买家看到「微信用户」会困惑 |
 
 ---
 
-## 4. 环境配置
+## 6. 用户已拍板的决定（不要再问一遍）
 
-### 4.1 启动
-
-```
-项目根目录: D:\WorkBuddy\工作\言练AI
-一键启动:   双击 0_一键启动.bat  → 调 _launcher.ps1，日志写 launcher.log
-后端:       1_启动后端.bat
-前端 H5:    2_启动前端H5.bat
-```
-
-> **所有 `.bat` 必须是 CRLF + 纯 ASCII。** LF 换行会让 `if (...)` 括号块解析失败并闪退。
-
-### 4.2 Python
-
-```
-虚拟环境:  backend/.venv   （用 backend/.venv/Scripts/python.exe，不要用系统 python）
-装依赖:    backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
-跑测试:    cd backend && ./.venv/Scripts/python.exe -m pytest tests/ -q
-起服务:    cd backend && ./.venv/Scripts/python.exe -m uvicorn app.main:app --port 8000
-```
-
-配置在 `backend/.env`（**已存在**）：
-- `DEEPSEEK_API_KEY` 已配（35 位，模型 `deepseek-chat`）
-- `APP_ENV=development` —— 本地不带令牌时走 `dev-local` 虚拟身份并放行
-- `VOSK_CN_MODEL_DIR` / `VOSK_EN_MODEL_DIR` 可覆盖模型路径
-
-### 4.3 Vosk 模型（**路径必须是纯英文**）
-
-```
-D:/wb-models/vosk-model-small-cn-0.22      中文（已存在）
-D:/wb-models/vosk-model-small-en-us-0.15   英文（已存在）
-```
-
-> **Vosk 的 C++ 层不支持非 ASCII 路径。** 项目目录里有中文，所以模型必须放在 `D:/wb-models` 这种纯英文目录下。这条踩过坑，别挪回项目内。
-
-### 4.4 前端
-
-```
-cd frontend
-npm run build:h5          # H5
-npm run build:mp-weixin   # 微信小程序（本次没跑，必须跑）
-```
-
-- 技术栈：uni-app（Vue3 `<script setup lang="ts">`）+ Vite 5.2.8，750rpx 基准（375pt）
-- 源码目录：`frontend/src/{pages,components,services,styles}`
-- tokens / mixins：`src/styles/tokens.scss`（121 个变量）、`src/styles/mixins.scss`
+1. **mock 免费额度维持终身 1 次**，但**改成进入前拦住**（不是练完才告知）。第三态文案用「诊断需激活」。
+2. **批次 0 + 批次 1 都做**（批次 0 = 本次交接；批次 1 = A 档）。
+3. **中文训练下架，但不删代码**（双轨机制见 §4）。
+4. **`docs/DESIGN_SYSTEM.md` 已冻结**（v1.8.0 @ `e4aff54`）。它现在只记录已落地的代码变更，**不再作为待施工的规格书**。新增视觉决策要新开一节，不要重排全文。
+5. **发布形态**：小程序主体是个人，**站外售卡、站内只兑换激活码**。小程序内不得出现价格、购买按钮、收款二维码、跳转外部购买、「加客服购买」字样。用「激活码」「激活后解锁全部训练」是安全的。
 
 ---
 
-## 5. 注意事项（踩过的坑，别再踩）
+## 7. 待办清单与建议顺序
 
-### 5.1 流程规矩（本项目反复出问题的地方）
+### 代码侧
 
-1. **「落盘」= 已提交（commit）**。未提交的改动对别人不存在——不可被 grep、不可被引用、不可被 review。发消息说"已改完"不算，`git status` 干净才算。
-2. **行号必须当场 grep，并把命令贴进消息，且带 commit hash**。格式：`v1.7.3 @ 2a63cc8 第 N 行`。**不带 hash 的行号只是一个当时为真的数字**——本轮就发生过：grep 出 2542/2623/2690 发给前端，随后文档升版整体挪了 2–6 行，前端无从知道已过期。
-3. **不要用计数型判据**（"grep 应为 2 处"、"差异只允许两处"、"8/12 行号"）。计数把"哪些允许"压缩成一个数字，数字一变知识就丢，而且**不会报错**。改用**具名清单**或**归类判据**（"归不进去就是实现走样"）。本轮它已经失效四次。
-4. **示意图属于规格的一部分**。图里画错的，正文解释不回来——抄的人一定抄图。
-5. **代码注释必须与文档结论一致**。文档已放开的规则，注释若还在写"不要改成 X"，就是缺陷。
+| 顺序 | 事项 | 验收方式 |
+|---|---|---|
+| 1 | **A 档 A1–A5**（报告可学性 + next_task 契约 + topic 行 + 题库语法 + 额度前置） | 免费账号跑一次 Part 1 快练：报告里必须看到至少 1 条 highlight、1 条 improvement、1 段 sample_answer；「就练这个」跳到的 mode 与报告 mode 一致；同一天连练 3 次拿到不同题；额度用完点 mock 直接落激活页而不是说完才 403 |
+| 2 | **B 档 B1–B5** | 演示答案能被朗读且语速正常；报告引文能 grep 到转写原文；英文段落用的是 `$font-en` |
+| 3 | **C 档** | 按需 |
 
-### 5.2 产品红线
+**B5 有额外约束**：`prose` / `quote-block` 是 mixin，加参数会波及全站。必须**一次性全量替换并两端构建**，不要留一半——上一轮「要么都改，要么别改，不要留一半」就是这条。
 
-1. **绝不让 AI 猜发音分**。假分数比没分数更伤人。发音位恒为 `null`，用 `CriterionAbsent` 呈现客观测量。
-2. **朗读分不进雅思 Band 体系**。0–100 与 1–9 不合并不换算不求和；首页可以并列，报告不合并。`ScoreBar` 不许出现在雅思报告里，`BandBar` 不许出现在朗读报告里。
-3. **AI 点评不许推翻分数**。prompt 里钉死"已有评分不可推翻"，且只允许引用错读清单里出现过的词。点评失败时整块隐藏，不留空标题，但**必须打日志**。
-4. **录音中不显示实时字幕**。边读边看识别结果会让人改口追字，破坏节奏。
-5. **朱砂面积 ≤2%，白名单只有 5 条**（当前项 / 警示 / 评分刻度上的目标线 / 录音中 / 未达标标记）。"高分""强调""达标"都不在其中。替代方案是**字重 + 墨色浓淡**（`600 字重 + $ink-900`）。
-6. **小程序主体是个人，站内不做支付**，只做激活码兑换。小程序内不得出现价格、购买按钮、收款码、跳转外部购买的文案。提审必须附测试激活码写进审核备注。
+### 上线侧（用户自己做）
 
-### 5.3 技术坑
+- [ ] 买服务器 99 元/年（2 核 2G，**同价续费档**，不是 400+）
+- [ ] 注册域名 `speakpath.cn` 33 元/年（`.com` 已占、`yanlian.cn` 已占；`.cloud/.io/.app/.dev/.ai` **一律不要**，备不了案）
+- [ ] **重新提交小程序备案**：备案被退回的原因是 12381 短信 24 小时内核验没做。路径：微信后台「小程序备案 →【去完善】→ 重新提交」→ 新短信 24 小时内填进**管局网页**（是填网页，不是回短信），错 5 次订单直接退回
+- [ ] 拿到 AppSecret 后填 `backend/.env` 的 `WECHAT_APP_SECRET`
 
-1. **三端差异是主要 bug 来源**：`AudioWorklet`、`window.speechSynthesis`、`new WebSocket` 都是浏览器专有，小程序必须走 `wx.getRecorderManager` / `uni.createInnerAudioContext` / `uni.connectSocket`。平台差异已封在 `src/services/recording-capture.ts`，**这个文件不要改**。
-2. **Easycom 只认 kebab**：模板里必须写 `<criterion-absent>`，写 `<CriterionAbsent>` 渲染不出来，`grep` 也搜不到。
-3. **发丝线是 `1px` + `transform: scaleY(0.5)`**，不是裸 `1rpx`（Android 3x 屏上 1rpx 会被 round 成 0，线消失）。分数条是"面"不是"线"，用 `4rpx`，不要套 `hairline`。位移补偿必须写在 `scaleX` **左侧**，否则被缩放吃掉。
-4. **鉴权缺失类 bug 在本地永远测不出来**：`APP_ENV` 为 development/dev/test 时匿名放行。**必须显式检查新写的请求封装是否带 `Authorization`**。
-5. **FastAPI `TestClient` 每个请求一个事件循环**，共享的 `httpx.AsyncClient` 会报 `Event loop is closed`，会**误判 AI 点评失败**。验证 AI 链路必须真起 uvicorn。
-6. **小程序 `preserveModules` 导致跨文件 tree-shaking 不生效**。要彻底移除某段代码，必须用 Vite `resolve.alias` 指向 stub 文件，光加 `if (false)` 守卫摇不掉。
-7. **验收位置类规则要量距离，不要看注释**。注释记录意图，代码实现结果，背离时代码胜出。
-8. **`margin-left: auto` / `flex-end` / `space-between` 不许把"标签"推向容器边缘**；但**数据列**（分值、日期、时长）靠右是正确的，它走全站统一右竖轴。两者外形相似、语义相反。
+代码侧上线前还差 4 个值（详见 `docs/发布路线图.md` §六）：`APP_ENV=production`、`FRONTEND_ORIGINS=https://你的域名`、`WECHAT_APP_SECRET`、`frontend/.env.production` 的 `VITE_API_BASE_URL`。
+
+### 上线前清理（容易忘）
+
+- 6 张测试激活码（批次 `e2e-mic` / `e2e-mic2` / `webtest`）
+- 1 条测试雅思记录
+- 提审**必须附带测试激活码**并写进审核备注，否则审核员用不了核心功能，会以「功能不完整」驳回
 
 ---
 
-## 6. 资源链接
+## 8. 验证环境怎么起
 
-### 6.1 代码与文档路径
+```bash
+# 1) 后端
+cd backend && ./.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
-```
-D:\WorkBuddy\工作\言练AI\
-├── docs\
-│   ├── READING_MODULE.md        朗读模块施工依据（本次新增）
-│   ├── DESIGN_SYSTEM.md         视觉规范 v1.7.3（冻结版）
-│   ├── IA_AND_FLOWS.md          信息架构与交互流程 v1.5
-│   └── PRD.md / RELEASE.md / ACTIVATION.md / VOICE_SETUP.md / WECHAT_LOGIN.md
-├── backend\
-│   ├── .venv\                   Python 虚拟环境
-│   ├── .env                     配置（含 DeepSeek key）
-│   ├── app\
-│   │   ├── api\reading_routes.py
-│   │   └── services\
-│   │       ├── reading_service.py
-│   │       ├── reading_store.py
-│   │       └── asr_en_service.py
-│   ├── tests\test_reading_score.py
-│   └── scripts\probe_reading.py  真链路探针（跑法见文件头注释）
-└── frontend\
-    └── src\
-        ├── pages\reading\reading.vue      ← 未提交，待修
-        ├── services\reading-api.ts        ← 未提交，待修
-        ├── pages\report\report.vue        ← 路由待改
-        └── components\criterion-absent\   发音缺席格（复用，勿改）
+# 2) H5 dev（5173，必须用 5173 —— FRONTEND_ORIGINS 只放行 5173/5174）
+cd frontend && npm run dev:h5
 ```
 
-### 6.2 关键提交
+### 已有验证脚本（`_verify/*.mjs`，Playwright）
 
-| hash | 内容 |
+| 脚本 | 覆盖 |
 |---|---|
-| `2a63cc8` | DESIGN_SYSTEM v1.7.3：行号凭据机械化 + 骨架表改顺序判据 |
-| `380b283` | READING_MODULE：示意块数值列对齐到同一竖轴 |
-| `bb6dfa4` | v1.7.2：等级背景带禁令 + 骨架表去计数化 |
-| `8422b7a` | READING_MODULE：等级词墨色 + 几何分工口径 |
-| `1338ada` | v1.7.1：清除过期实现标记 + 数据列与随行标签 |
-| `7f283a9` | READING_MODULE：报告版式修订 |
-| `9bdf10f` | v1.7：ScoreBar 数值列移到右端 |
-| `54de6ba` | 后端修复：录音地址归路由层、点评失败不静默、中英 status 对齐 |
-| `aff685f` | **朗读打分后端主干** |
-| `5be8183` | 雅思口语训练页（12 状态机） |
+| `e2e_home_modes.mjs` | 首页 4 张模式卡 → 各自落地页，13 项断言 |
+| `e2e_entries_after_zh_off.mjs` | 中文下架后无中文入口暴露，7 项断言 |
+| `e2e_mic_and_tts.mjs` | 麦克风抓音 + 考官 TTS 链路 |
+| `_check_mock_brief.mjs` | 模考开考页的时长与题量自洽（分 Part 合计 = 总时长） |
 
-### 6.3 接手建议的推进顺序
+**起 Playwright 的四个必备动作**（少一个就跑不起来）：
 
-1. 先跑一遍 `backend/tests` 与 `scripts/probe_reading.py zh`，确认后端仍然通（**后端是稳定底座，先建立信心**）
-2. 修 3.1 的 5 处样式偏差 + 3.3 的 3 处类型，再跑 `npm run build:h5` + `build:mp-weixin`
-3. 浏览器真机走一遍：生成文章 → 读一段 → 看报告 → 再读一遍
-4. 改 3.2 的 `report.vue` 路由（或回退 `index.vue`），让两条入口一致
-5. 改 3.5 的 `band-bar.vue` 注释
-6. 全部改完再统一 commit，提交前 `git status` 必须为空
+1. `playwright-core` 走 `createRequire('C:/Users/胡嘉程/.workbuddy/binaries/node/workspace/anchor.js')` —— 本机没有 downloadable chromium
+2. `executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe'`
+3. Chrome 启动必须加 `--no-proxy-server`（本机系统代理会拦 localhost，表现为 502）
+4. curl 测后端必须加 `--noproxy '*'`
 
-> **频控提醒**：两个执行者因 429 用量频控中断，**2026-11-25 10:48（UTC+8）重置**。重置前不要启动同类长任务，或改用其他模型继续。
+### 首屏守卫（H5 端）
+
+`App.vue` 里没有 token 会直接 `reLaunch` 到登录页。测试脚本必须用 `page.addInitScript` 往 `localStorage['yanlianAccessToken']` 塞令牌。
+
+令牌自签：
+
+```python
+from app.services.auth_service import issue_token
+token = issue_token(user_id, openid)   # secret = 'change-me-in-production'
+```
+
+### 已知选择器坑
+
+- uni-app H5 的 `<textarea>` 包在 `<uni-textarea>` 里，`.field__input` 上 `fill()` 报 "not an input"，要选 `.field__input textarea`
+- easycom 只认 kebab：写 `<criterion-absent>`，写 `<CriterionAbsent>` 渲染不出来
+
+---
+
+## 9. 踩过的坑清单（按踩的次数排序）
+
+| 坑 | 症状 | 正确做法 |
+|---|---|---|
+| **`$space-*` / `$font-xs` / `$radius-*` 这些变量在仓库里不存在** | 编译直接炸，报 undefined variable | 真实 token 只有 `$sp-1..11`、`$fs-display/h1/h2/h3/body/body-sm/caption/label`、`$r-0..3/$r-full`、`$fw-*`、`$ink-*`、`$paper-*`、`$accent-500`。动手前先读 `frontend/src/styles/tokens.scss` |
+| **后台任务里 `rm` 被静默拦掉** | `uni build` 撞 `SAFE_DELETE_BULK_CONFIRM_REQUIRED`，看着像构建失败 | `rm -rf dist/build/h5` 前台单独跑一次 |
+| **静态服务锁住 dist 目录** | 删除时报 `trash operation aborted` | 先停掉静态服务再删 |
+| **本机系统代理拦 localhost** | 浏览器 502、curl 超时，但服务确实在跑 | Chrome `--no-proxy-server`；curl `--noproxy '*'` |
+| **TTS 缓存键 `(text, level)` 错配** | 预热了但第一句照样慢 2–4 秒，且不报错 | 只能调 `player.warm()`，不要在页面里自己拼 level |
+| **`setLevel` 只改远端合成档** | 远端挂掉那一刻语速突变（浏览器兜底读 `utterance.rate`） | 要变语速用 `setRate`，它同时定档与兜底语速 |
+| **鉴权缺失类 bug 本地测不出来** | `APP_ENV=development` 时匿名放行 | 新写的请求封装必须显式检查是否带 `Authorization` |
+| **`AudioWorklet` / `speechSynthesis` / `WebSocket` 是浏览器专有** | 小程序端静默失效 | 小程序走 `wx.getRecorderManager` / `uni.createInnerAudioContext` / `uni.connectSocket`。三端差异是主要 bug 来源 |
+| **Web Audio 节点不接 destination 就不被驱动** | 麦克风「有声音但抓不到」 | AudioWorkletNode 必须接一个 `gain=0` 的 sink |
+| **`detectBackend()` 看到 `speechSynthesis` 就选本地** | 考官发音像机器人（Windows SAPI 逐词拼接） | 远端优先 |
+
+---
+
+## 10. 文档地图
+
+| 文档 | 作用 | 状态 |
+|---|---|---|
+| `docs/HANDOVER.md` | **本文档**，新会话入场必读 | 当前 |
+| `docs/HANDOVER_PROMPT.md` | 可直接贴进新对话的开场指令词 | 当前 |
+| `docs/DESIGN_SYSTEM.md` | 视觉系统 v1.8.0 | **已冻结**，只记录已落地的变更 |
+| `docs/IA_AND_FLOWS.md` | 信息架构 v1.5，14 页 → 10 页 | 施工依据 |
+| `docs/发布路线图.md` | 从「代码写完」到「用户能用」的每一步 | 备案进度以它为准 |
+| `docs/域名与服务器购买路径.md` | 买什么、多少钱、哪些后缀备不了案 | 当前 |
+| `docs/注册与备案清单.md` | 逐步点击路径 | 当前 |
+| `docs/RELEASE.md` | 代码侧配置与提审材料 | 当前 |
+| `docs/ACTIVATION.md` / `docs/网页版登录与激活码.md` | 激活码与登录链路 | 当前 |
+| `docs/READING_MODULE.md` | 朗读模块规格（英文朗读页在用） | 当前 |
+| `docs/archive/` | 历史交接文档，**不要照着施工** | 归档 |
+
+### 两条文档纪律（上一轮反复踩）
+
+1. **引用行号必须当场 `grep -n` 取，并带 commit hash**（格式：`report.vue:245 @ c6253ee`）。没有 commit 锚点的行号只是个当时为真的数字，很快会骗人。
+2. **不要用计数型判据**（「grep 应为 2 处」「差异只允许两处」）。用**具名清单**或**归类判据**。计数判据在文件一变大就失效，而且无法判断「多出来的那处是对是错」。
