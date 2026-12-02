@@ -1198,18 +1198,16 @@ onUnload(() => {
   display: none;
 }
 
-/* 维度块：每维一张卡。分数条（.dim__track / .dim__fill）仍是数据条，不圆角、不投影 */
+/* 维度块（C.21 ScoreBar）：名称 120rpx │ 轨道 flex │ 数值 72rpx 右对齐，同一行。
+   轨道两端被两侧定宽夹住，三条长度才可直接比较；不强加卡片底色/阴影，
+   否则三条并排会读成三张状态卡而不是三个分数。 */
 .dim {
-  margin-bottom: $sp-5;
-  padding: $sp-5 $sp-6;
-  background: $paper-000;
-  border-radius: $r-0;
-  box-shadow: $shadow-card;
+  margin-bottom: $sp-6;
 }
 
 .dim__row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
 }
 
 .dim__name {
@@ -1228,13 +1226,14 @@ onUnload(() => {
   color: $ink-600;
 }
 
+/* 数值列靠右对齐是全站同一条右竖轴（与 BandBar 右上分、BandTotal 大字一致），
+   不属于「把标签推向边缘」那条禁令。字号只用八档内的 $fs-h3，不写死 32rpx。 */
 .dim__val {
   width: 72rpx;
-  margin-left: $sp-3;
+  margin-left: $sp-4;
   text-align: right;
   flex-shrink: 0;
   @include num($fs-h3, $fw-medium);
-  font-size: 32rpx;
 }
 
 .dim__track {
@@ -1251,6 +1250,7 @@ onUnload(() => {
 .dim__note {
   display: block;
   margin-top: $sp-2;
+  margin-left: calc(120rpx + #{$sp-4}); /* 与轨道左端对齐，不缩进到数值列下 */
   font-family: $font-cn;
   font-size: $fs-caption;
   line-height: 1.55;
