@@ -1,4 +1,4 @@
-# 言练 AI · 视觉设计系统 v1.7.4（冻结版）
+# 言练 AI · 视觉设计系统 v1.7.5（冻结版）
 
 > 定位：雅思口语备考工具（H5 + 微信小程序）
 > 技术底座：uni-app / Vue3 + TS / 750rpx 基准
@@ -6,11 +6,11 @@
 > **状态：已冻结。** 后续只有真机实测反馈能再改本文档；设计讨论不再改动数值（变更留痕见附录 D）。
 > **版本边界**：v1.6 及以后各版只补**实现约定、验收方法、新模块组件**，不删不改已冻结数值（`BandBar` / `TimeScale` / `CriterionAbsent` / 发丝线 / 计时器 / 色板 / 字阶 / 间距阶全程未动）。
 
-> ### 本文有**两套编号**，不要互相比较大小（v1.7.4 说明）
+> ### 本文有**两套编号**，不要互相比较大小（v1.7.4 说明，v1.7.5 沿用）
 >
-> - **`v1.7.4`** = **文档修订号**，只增不改语义，用于行号引用（`v1.7.4 @ <hash> 第 N 行`）。
+> - **`v1.7.5`** = **文档修订号**，只增不改语义，用于行号引用（`v1.7.5 @ <hash> 第 N 行`）。
 > - **`v2.0 晴页蓝`** = **视觉方向号**，指产品负责人 2026-11-25 指定的配色 / 圆角 / 阴影方向，**覆盖 §2 与 §5.1 的对应规定**，其效力高于本文其余章节的色彩部分。
-> - 两套编号各管一件事：**修订号管"哪一版文字"，方向号管"哪一套视觉"**。正文里出现 `v2.0` 时一律指视觉方向，不指修订顺序——`v2.0` 不是 `v1.7.4` 的后续版本。
+> - 两套编号各管一件事：**修订号管"哪一版文字"，方向号管"哪一套视觉"**。正文里出现 `v2.0` 时一律指视觉方向，不指修订顺序——`v2.0` 不是 `v1.7.5` 的后续版本。
 > - 因此 §0 协议放在**最前面**：它约束两套编号下的所有条款，包括 `v2.0` 覆盖段本身。
 
 ---
@@ -402,7 +402,10 @@ $font-meta: "SF Mono", Menlo, Consolas, "Courier New", monospace;
 | `label` | 20rpx | 1.40 | 500 | `1.6rpx` | 英文全大写栏目标签 |
 | `meta` | 20rpx | 1.40 | 400 | `0.5rpx` | 等宽 metadata |
 
-**只有 8 档，不许新增。**现有代码里出现过的 17/18/19/21/23/24/25/27/29/32/36/42/48/52/72/76rpx 等十几档字号，全部收敛到上表。
+**只有 8 档，不许新增。**现有代码里出现过的 17/18/19/21/23/24/25/27/28/29/32/36/42/48/52/72/76rpx 等十几档字号，全部收敛到上表。
+
+> **v1.7.5 补：黑名单里加 `28rpx`。** 此前 §3.4⑥ 的「中英混排降 2rpx」用它，与本节直接冲突；已改为「英文取下一档 token」（`$fs-body` 30 → `$fs-body-sm` 26），见 §3.4⑥ 的修订说明。
+> **本轮还发现一处轴错**：活文件里**字面量圆角/阴影**已收敛干净（只剩 5 处 `50%` 圆形），但**字面量字号**仍有 34 处（`activate` 17、`practice-history` 11、`report` 4、`reading` 1、`profile` 1）。**两个轴互不覆盖，不能用一条命令同时验收**，验收命令见附录 A。
 
 **`body` 从旧代码的 24–25rpx 提到 30rpx 是必须的。**12pt 的中文正文是廉价感最直接的来源；15pt 才有阅读舒适度，也让「留白」看起来像刻意安排而非空间浪费。
 
@@ -493,20 +496,26 @@ $font-meta: "SF Mono", Menlo, Consolas, "Courier New", monospace;
 
 3rpx 墨色竖线 + 更疏的行高 = 批注 / 文献引用 / 编辑手记。**报告页的核心排版手法**，所有 AI 评语都走这个样式。
 
-**⑥ 中英混排的字号差**
+**⑥ 中英混排的字号差（v1.7.5 修订：「降 2rpx」改为「降一档 token」）**
 
-中文 30rpx 时，同行的英文/数字用 28rpx。拉丁字母的 x-height 在相同 px 下视觉更大，不降一档会显得英文「跳出来」。这是真实的双语排版经验，也是让中英混排看起来「有人管过」的最快办法。
+同一行里中英并列时，**英文取中文的下一档 token**：中文正文 `$fs-body`（30rpx）→ 英文 `$fs-body-sm`（26rpx）。拉丁字母的 x-height 在相同 px 下视觉更大，不降一档会显得英文「跳出来」。这是真实的双语排版经验，也是让中英混排看起来「有人管过」的最快办法。
+
+> **v1.7.5 修正（我的错，不是我方漂移）**：本节旧版写「同行的英文/数字用 28rpx」并在代码里注明「★ 降 2rpx」，而 §3.2 第 405 行明令「只有 8 档，不许新增」且把 `28rpx` 写进黑名单。**散文说的是「降一档」，代码写的是「降 2rpx」——阶梯冻结为 8 档之后，这两句不再是同义词。** 2rpx 是阶梯尚未冻结时凭感觉取的近似值；现在「一档」只有一个含义。裁决：**不新增档位，改为取下一档 token**，`28rpx` 不再是合法字号。
+> 连带清理：附录 C 里 `font-size: 32rpx` / `24rpx` 的示例（`.bb__score`、`.sb__val`、`.ca__k`、`.ca__v`、`.chip`）全部改为 token。**这些示例是 `band-bar.vue:101` 与 `criterion-absent.vue:142/148` 出现 32/24 的直接原因——实现方抄的是示例，同时违反的是 §3.2，责任在文档。**
 
 ```scss
 .mixed {
-  font-family: $font-cn;  // 中文用中文栈
-  font-size: 30rpx;
+  font-family: $font-cn;          // 中文用中文栈
+  font-size: $fs-body;            // 30rpx
 }
 .mixed .en {
   font-family: $font-en;
-  font-size: 28rpx;       // ★ 降 2rpx
+  font-size: $fs-body-sm;         // 26rpx = 中文正文的下一档
+  /* 不许写 28rpx；不许新增 $fs-en-1/2/3；不覆盖 line-height */
 }
 ```
+
+**行高不跟着降。** `prose` 的 `line-height: 1.9` 是为中文方块字调的，英文用 1.9 会偏松——但**禁止在英文块上覆盖 `line-height`**：同一屏两个引文块一个 1.9 一个 1.72，节奏断裂比「英文略松」难看得多。要动这条，先证明同屏两块之间存在可感知的节奏断裂。
 
 **⑦ 数字最后一块拼图：等宽数字**
 
@@ -1751,7 +1760,12 @@ ClearSay 卖的是**「你开口时会感觉更好」**，所以它用黑底、�
 - [ ] **v1.7** 朗读报告总分块**没有**双规则线（双规则线仍然只有首页分数块 + 雅思 `BandTotal` 两处）
 - [ ] **v1.7** 朗读报告与雅思报告骨架一致：**用顺序判据验**——改完后两份报告的结构顺序是否仍逐行对应（对得上 = 符号层差异，允许；对不上 = 骨架层差异，违规）。**不要用"差异共 N 处"来验**，计数会被一个合规新增弄失效，且不报错
 - [ ] **v1.7.3** 代码注释与文档结论一致：**文档里已经放开或改判的规则，代码注释若仍在写"不要改成 X，否则 Y 失效"，即为缺陷**。判据：`grep -rn "不要改\|别改\|否则" frontend/src/` 逐条对照本文件当前版本。**已知实例**：`band-bar.vue:175` 的游标注释说"别改成 `-50%`"，而 C.0 ⑤ 具名豁免清单下 `-50%` 合法（已让 fe 改）
-- [ ] **v1.7.4** 中英分栈落到内容层：`grep -rn "font-family: \$font-cn" frontend/src/` 的每一处，其内容语言必须是中文。**英文题面 / 考官问句 / 英文评语出现 `$font-cn` 即为缺陷**（实测已知：cue card 走 `prose()`、考官问句走 `yl-quote`）。修复只换字族，字号 / 行高 / 栏宽不动
+- [ ] **v1.7.4** 中英分栈落到内容层：`grep -rn "font-family: \$font-cn" frontend/src/` 的每一处，其内容语言必须是中文。**英文题面 / 考官问句 / 英文评语出现 `$font-cn` 即为缺陷**（实测已知：cue card 走 `prose()`、考官问句走 `yl-quote`）。修复只换字族，字号 / 行高 / 栏宽不动。**施工要求：一次性全量替换，禁止按页面分批**——半改之后同屏两段英文（题面 vs 报告英文评语）会来自两个产品，比全错更难看得多
+- [ ] **v1.7.5** 字号字面量的**取值**必须落在 §3.2 八档内（判据是值，不是写法）：`grep -rn "font-size: [0-9]" frontend/src/pages frontend/src/components --include=*.vue` 的每一处，其 rpx 数必须属于 `{96, 44, 34, 30, 26, 22, 20}`。**写出合法值不算违规，写出黑名单值才算**——这一条与「字面量圆角/阴影」必须**分开跑**，两个轴互不覆盖（实测：圆只剩 5 处合法 `50%`，字号仍有 34 处）。同理，附录 C 的示例虽已全部 token 化，`token 化`本身是写法偏好，不进硬判据，避免造出一条文档自己也过不了的规则。
+- [ ] **v1.7.5** 黑名单字号清零，每一处替换都能在八档里找到落点。已知未清：`activate.vue` 17 处（含 `42/32/29/27/25/23` 六档黑名单字号，且是**注册/激活首屏**）、`practice-history.vue` 11 处、`report.vue:662/678` 28rpx → `$fs-body-sm`、`report.vue:720/726` 24rpx → `$fs-body-sm`、`reading.vue:1237` 32rpx、`profile.vue:234` 48rpx → `$fs-h1`、`band-bar.vue:101` 32rpx → **直接删行**（`@include num($fs-h3)` 已是 30，与 `.bb__label` 的 20rpx 仍有 10rpx 落差，层级不丢）
+- [ ] **v1.7.5** 常量标签必须随维度变化：`grep -n "PART 2 · ESTIMATE" src/pages/report/report.vue` 的返回值**必须由 `mode` 决定，不得是常量**。已知实例：`report.vue:60` 写成 `mode !== 'mock'` 就返回 `PART 2 · ESTIMATE`，而首页唯一入口是 `drill_p1` → **Part 1 的报告顶部写着 Part 2**。**判据不是"这段代码跑没跑到"，是"它的返回值有没有变量"**
+- [ ] **v1.7.5** 容器形态落在 C.23 两档内：A 档（可 `@click`）= 白面 + `$r-0` + `$shadow-card` + 无描边；B 档（转述）= **显式 `border-radius: 0`** + 无阴影 + `border-left: 3rpx`。**不存在第三档「描边 + 圆角 + 无阴影」**
+- [ ] **v1.7.5** 审计结论必须标明**量的是哪个轴**。只在一个轴上量过就写"活动面 clean"属误导：`字面量 vs token`、`几何形态 vs 规范`、`活文件 vs 全部文件` 是三个正交维度，任一维度都可能单独失守
 
 ## 附录 B：六套废弃色值的替换映射
 
@@ -2040,8 +2054,8 @@ v1.4 把发丝线从「盒宽 `1rpx`」改成「盒宽 `1px` + `scaleX/scaleY(.5
 .chip-grid { display: flex; flex-wrap: wrap; margin: -8rpx; }
 .chip {
   margin: 8rpx; padding: 12rpx 24rpx; border-radius: $r-full;
-  border: 1rpx solid $paper-300; background: $paper-050;
-  font-family: $font-cn; font-size: 24rpx; color: $ink-700;
+  border: 1px solid $paper-300; background: $paper-050;
+  font-family: $font-cn; font-size: $fs-body-sm; color: $ink-700;
 }
 .chip--on { background: $ink-900; border-color: $ink-900; color: $paper-050; }
 ```
@@ -2247,9 +2261,9 @@ const pos = (b) => ((b - 1) / 8) * 100
 .bb { margin-bottom: $sp-8; }
 .bb__head { display: flex; justify-content: space-between; align-items: baseline; }
 .bb__label { @include label; flex: 1; @include ellipsis; }
-.bb__score { font-family: $font-en; font-size: 32rpx; font-weight: 500; letter-spacing: -1rpx;
+.bb__score { font-family: $font-en; font-size: $fs-h3; font-weight: 500; letter-spacing: -1rpx;
              font-variant-numeric: tabular-nums; color: $ink-900; margin-left: $sp-4; }
-.bb__cn { display: block; font-size: 20rpx; color: $ink-600; margin-top: $sp-1; }
+.bb__cn { display: block; font-size: $fs-label; color: $ink-600; margin-top: $sp-1; }
 
 .bb__scale { position: relative; height: 40rpx; margin-top: $sp-3; }
 .bb__baseline { @include hairline($paper-300); position: absolute; left: 0; right: 0; top: 18rpx; }
@@ -2340,8 +2354,8 @@ const pos = (b) => ((b - 1) / 8) * 100
 .ca__blank { margin: $sp-5 0; @include blank-field; }
 
 .ca__row { display: flex; justify-content: space-between; align-items: baseline; height: 44rpx; }
-.ca__k { font-family: $font-cn; font-size: 24rpx; color: $ink-600; }
-.ca__v { font-family: $font-meta; font-size: 24rpx; letter-spacing: 0.5rpx;
+.ca__k { font-family: $font-cn; font-size: $fs-body-sm; color: $ink-600; }
+.ca__v { font-family: $font-meta; font-size: $fs-body-sm; letter-spacing: 0.5rpx;
          font-variant-numeric: tabular-nums; color: $ink-900; }
 
 /* v1.3 新增：标签与值列同一条右竖轴，比数值明显更轻，不会被误读成第 4 行 */
@@ -2657,11 +2671,11 @@ if (import.meta.env.VITE_ENABLE_PREVIEW === 'true') {        // 构建期常量�
 .sb__row { display: flex; align-items: center; }
 
 .sb__name { width: 120rpx; flex: none; font-family: $font-cn;
-            font-size: 26rpx; color: $ink-900; }
+            font-size: $fs-body-sm; color: $ink-900; }
 
 /* 数值在右端：与 BandBar / BandTotal / meta 的数字列共用同一条右竖轴（全站数值一律靠右） */
 .sb__val  { width: 72rpx; flex: none; text-align: right; margin-left: $sp-4;
-            font-family: $font-en; font-size: 32rpx; font-weight: 500;
+            font-family: $font-en; font-size: $fs-h3; font-weight: 500;
             letter-spacing: -1rpx; font-variant-numeric: tabular-nums;
             color: $ink-900; }
 
@@ -2824,7 +2838,70 @@ if (import.meta.env.VITE_ENABLE_PREVIEW === 'true') {        // 构建期常量�
 
 ---
 
+### C.23 容器语法两档（A 面性 / B 证据性）
+
+v2.0 `第 128 行`只定义了「卡片默认形态」，没回答**证据性容器要不要跟着圆角化**。本节的定位是**补缺口，不是改方向**：B 档描述的是 `quote-block` 现在就是这个行为，A 档引用 v2.0 原文；**本节不要求任何现成容器改形态**，只约束新增组件、并给已有偏离一个判断依据。
+
+| 档 | 判据（可 grep） | 形态 | 现成例子 |
+|---|---|---|---|
+| **A · 面性容器** | 有 `hover-class` 或 `@click`，即「可进入 / 可切断一个主题」 | 白面 `$paper-000` + `$r-0` + `$shadow-card` + **无描边** | exam 五面板、`yl-section`、`criterion-absent`、`index` 的 `.mode`、`listening` 的 `.card` |
+| **B · 证据性容器** | 内容是**转述**：AI 原话 / 读数 / 证据 | **`border-radius: 0`** + 无阴影 + `border-left: 3rpx` 或双规则线 | `quote-block`、`.next-task`（`english-report.vue:340`）、数据列、刻度尺 |
+
+**为什么 B 档必须是直角**：直角在这里**携带语义**——「这是别人的话 / 这是读数，不是一个可以点进去的区块」。全站圆角化之后，这个直角是「排版即来源」唯一的剩余物理信号。**圆角不携带信息，就等于没有语法。**
+
+**为什么不要第三档**：「描边 + 圆角 + 无阴影」不设档。同一形态在不同文件里承担不同语义、却没有一句规则，是比"多一种形态"更糟的状态——**多一种形态能被看见，暗规则不能。**
+
+**实现约定**：B 档容器显式写 `border-radius: 0`，不靠"没写就是 0"——省略是默认值，写上才是规格。
+
+```scss
+@mixin evidence-box {          // B 档唯一入口
+  border-radius: 0;            // 显式，不留默认
+  box-shadow: none;
+  border-left: 3rpx solid $border-strong;
+  background: transparent;
+  padding-left: $sp-5;
+  max-width: $prose-max;
+}
+```
+
+**⚠ 一处待定性（不属本节裁决范围）**
+
+`index.vue:337-338` 的 `.mode` 与 `listening.vue:350-351` 的 `.card` 目前是**描边 + `$r-0` + 无阴影**，与 v2.0 `第 128 行`「无描边」直接冲突。**这是产品负责人覆盖段的段落，改哪边都是改它**，已上报 team-lead 定性。两条出口：
+
+1. 判为偏离 → 删描边，改 `$shadow-card`；
+2. 判为有意 → 把 `第 128 行`改成「面性容器默认阴影；**连续列表型**面性容器允许描边」，写进规格。
+
+**不许保持现状不管**——它现在既不合规、也不在例外清单里，属于"两种都留"。
+
+**验收命令**
+
+```
+grep -rn "border-radius: [0-9]" frontend/src/pages --include=*.vue   # 期望：只剩 5 处 50%
+grep -rn "box-shadow: [0-9]"    frontend/src/pages --include=*.vue   # 期望：0
+```
+
+跑之前必须先看 `grep -n '"path"' frontend/src/pages.json` 确定范围（当前 15 个注册页）：`practice` / `practice-free` / `practice-read` / `practice-report` / `practice-train` / `growth` **未注册**，其中的 34 处字面量圆角与 9 处暖棕阴影**属删除项，不属迁移项**。
+
+---
+
 ## 附录 D：变更记录
+
+### v1.7.5（修我自己的两处内部矛盾 + 补容器语法规格）
+
+> 本版**不改任何冻结数值**：八档字阶、间距阶、色板、发丝线、双规则线、计时器、`CriterionAbsent` 全部未动。改的是**同一份文档里两个互相打架的权威**，以及一个 v2.0 覆盖段的缺口。
+
+| # | 变更 | 来源 | 影响 |
+|---|---|---|---|
+| 1 | **§3.4⑥ 的「英文降 2rpx（28rpx）」改为「英文取下一档 token」（`$fs-body` 30 → `$fs-body-sm` 26）**，删掉 `28rpx` 这个数字，并把它加进 §3.2 的黑名单 | visual-architect-2 审计发现「英文正文要 28rpx，但字阶里没有 28」；我复核后判定**这不是缺口，是文档打架**：§3.2 第 405 行明令只有 8 档且把 28 列入黑名单，§3.4⑥ 却又写 28 | 散文说的是「降一档」，代码写的是「降 2rpx」——**阶梯冻结后两者不再是同义词**。不新增档位，让规则服从它自己的措辞。连带结论：`28rpx` 全站非法 |
+| 2 | **附录 C 五处示例改 token**：`font-size: 32rpx`（`.bb__score` / `.sb__val`）→ `$fs-h3`；`font-size: 24rpx`（`.ca__k` / `.ca__v` / `.chip`）→ `$fs-body-sm`；`.chip` 的 `border: 1rpx` → `1px` | **自查**：`band-bar.vue:101` 的 32rpx 与 `criterion-absent.vue:142/148` 的 24rpx **不是实现方漂移，是在抄我附录 C 的示例**——他们抄第 2250/2343 行，同时违反第 405 行 | 这是 v1.7.4 我自己加的第 70 行「示意图是规范的一部分，读者抄图不抄字」的必然结论：**我的 8 档阶梯是被自己的示例杀死的。**示例不改，黑名单就是空话 |
+| 3 | **新增 C.23「容器语法两档」**：A 面性容器（有 `@click`）= 白面 + `$r-0` + `$shadow-card` + 无描边；B 证据性容器（转述）= **显式 `border-radius: 0`** + 无阴影 + `border-left: 3rpx`。**不设第三档** | visual-architect-2 提出「活文件里有多种卡片形态」；我复核确认存在三种几何。v2.0 第 128 行只定义了「卡片默认形态」，未回答证据性容器 | 定位是**补缺口不是改方向**：B 档描述 `quote-block` 现在就是这个行为，只约束新增组件，**不要求任何现成容器改形态**，因此不回退产品负责人的覆盖段。第三档「描边 + 圆角 + 无阴影」取消——多一种形态能被看见，暗规则不能 |
+| 4 | **C.23 内标注一处待定性**：`index.vue:337-338` / `listening.vue:350-351` 的「描边 + `$r-0` + 无阴影」与 v2.0 第 128 行冲突，给两条出口（判偏离 / 判有意并改规格），**不许保持现状不管** | 同上；该段落属产品负责人覆盖段，需 team-lead 定性 | 我反对的不是描边，是**同一形态在不同文件里承担不同语义、却没有一句规则** |
+| 5 | **附录 A 新增 6 项**：字号字面量单独一条命令（不得与圆角/阴影合并）、字号清零落点清单、常量标签必须随维度变化、容器形态落 C.23 两档、审计结论必须标明量的哪个轴 | 本版 §1–§3 的教训 | 核心是第 6 项：`字面量 vs token`、`几何形态 vs 规范`、`活文件 vs 全部文件` 是**三个正交维度**，任一维度都可能单独失守。我上一轮只量了一个轴就报「活动面 clean」，这个结论是错的 |
+
+**两条记在我账上的判断错误（本版修正）**
+
+1. **我把 `report.vue:60` 判成「死 copy」，它其实是活标签，而且标错。** `mode !== 'mock'` 对 `drill_p1` 同样成立，而首页唯一入口就是 `drill_p1` → **Part 1 的报告顶部写着 `PART 2 · ESTIMATE`**。根因：那句话的注释是对的（「`drill_*` 的 label 必须是 PART 2 · ESTIMATE」），错的是实现——注释与字符串都停留在只有 `drill_p2` 的时代，**一个不含变量的常量活过了它诞生的前提**。与 `translateX(-4.5rpx)`、`grep "<ScoreRule"` 同族。
+2. **我报的「活动面 clean」只覆盖一个轴。** 实测：字面量圆角只剩 5 处合法 `50%`、已注册页面手写 `box-shadow` 为 0 —— 这两项确实干净；但**字面量字号仍有 34 处**（`activate` 17、`practice-history` 11、`report` 4、`reading` 1、`profile` 1），其中 `activate.vue` 是**注册/激活首屏**，含 `42/32/29/27/25/23` 六档被 §3.2 点名的黑名单字号。**"量过了"不等于"量全了"，而这两者在报告的措辞里长得一模一样。**
 
 ### v1.7.4（两条文档写法约定 + 中英分栈落到组件层 + 版本编号澄清）
 
