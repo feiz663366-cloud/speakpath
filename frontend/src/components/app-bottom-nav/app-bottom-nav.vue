@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CHINESE_CONTENT_ENABLED } from '../../config/features'
+import { promptActivation } from '../../services/activation-guard'
 
 withDefaults(defineProps<{ active?: 'train' | 'growth' | 'records' | 'mine' }>(), { active: 'train' })
 
@@ -12,8 +13,13 @@ const go = (key: 'train' | 'mine') => {
   if (key === 'mine') uni.reLaunch({ url: '/pages/profile/profile' })
 }
 
-/** 中间项单独出入：开关决定去中文成长页还是雅思记录列表 */
-const goMid = () => {
+/**
+ * 中间项单独出入：开关决定去中文成长页还是雅思记录列表。
+ * 「记录」也是训练功能（里面全是成绩单），所以要过激活闸；
+ * 「我的」放行——那是账号页，用户得有地方看到自己的激活状态、输激活码。
+ */
+const goMid = async () => {
+  if (!(await promptActivation())) return
   if (CHINESE_CONTENT_ENABLED) uni.reLaunch({ url: '/pages/growth/growth' })
   else uni.reLaunch({ url: '/pages/practice-history/practice-history' })
 }

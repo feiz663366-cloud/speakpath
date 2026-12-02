@@ -14,6 +14,7 @@
  */
 import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
+import { clearActivationCache } from '../../services/activation-guard'
 import {
   activateCode,
   checkCode,
@@ -102,6 +103,8 @@ const submitCode = async () => {
 }
 
 const finish = () => {
+  // 换了账号 / 刚激活：激活闸缓存里可能还是上一个人的状态，必须清掉再进首页
+  clearActivationCache()
   uni.reLaunch({ url: '/pages/index/index' })
 }
 

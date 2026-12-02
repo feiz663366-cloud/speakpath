@@ -3,12 +3,13 @@
 与中文训练（`/practice`）平行、互不影响：中文那套是五维百分制，这套是 band 制，
 两者的评分口径、存储表、ASR 模型都不同，硬塞进一个路由会让两边都变脏。
 
-额度策略与中文不同：**未激活也能练 3 次**。中文那边是一刀切要求激活，
-但雅思是拉新款，用户必须先把「录音 → 出 band → 看报告」走完一遍才知道产品值不值。
-所以 `/ielts/evaluate` 只要登录就能调，次数由 `ielts_service.quota()` 卡住；
-超出后返回 403 NEED_ACTIVATION，前端跳激活页。
-
-题库与题面（`/topics` `/scripts`）保持公开——审核员要能看到产品里有什么内容。
+**权限模型（2026-12-02 起）**：没有任何免费试用。除下面三个「判断用」的接口外，
+全部挂 `require_active_user`——未激活返回 403 NEED_ACTIVATION，前端跳激活页。
+  · `/ielts/status`：模块可用性（模型装没装），公开，首页/启动自检用
+  · `/ielts/quota`：额度快照，登录即可读，前端靠它决定「拦不拦」
+  · `/ielts/prefs`：考试日期 / 目标分，首页倒计时要读，属展示配置不属训练功能
+题库与题面（`/topics` `/scripts`）也**不再公开**：未激活用户只能看首页，
+题面属训练内容。审核员需要看内容时，按 §7 提审流程附测试激活码。
 """
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.config import settings
 from app.services import activation_service, asr_en_service, auth_service, ielts_service
+from app.services.activation_service import require_active_user
 from app.services.auth_service import current_user
 
 router = APIRouter(prefix="/ielts", tags=["ielts-speaking"])
@@ -68,7 +70,7 @@ def _find_script(topics: dict, script_id: str, mode: str) -> dict | None:
 
 
 @router.get("/topics")
-async def topics():
+async def topics(_: dict = Depends(require_active_user)):
     """题库总览。按话题族分组，每族带 Part 1 / 2 / 3 的题目。"""
     data = load_topics()
     families = []
@@ -101,7 +103,7 @@ async def topics():
 
 
 @router.get("/topics/{family_key}")
-async def topic_detail(family_key: str):
+async def topic_detail(family_key: str, _: dict = Depends(require_active_user)):
     """单个话题族详情，含完整 cue card 与 Part 1/3 问题。"""
     data = load_topics()
     for family in data.get("families", []):
@@ -160,7 +162,7 @@ async def scripts(
     mode: str = Query(default="drill_p2", pattern="^(mock|drill_p1|drill_p2|drill_p3)$"),
     family: str | None = Query(default=None, max_length=40),
     script_id: str | None = Query(default=None, max_length=40),
-    user: dict = Depends(current_user),
+    user: dict = Depends(require_active_user),
 ):
     """下发练习脚本。
 
@@ -244,7 +246,7 @@ class SessionCreateRequest(BaseModel):
 
 
 @router.post("/asr/session")
-async def create_asr_session(user: dict = Depends(current_user)):
+async def create_asr_session(user: dict = Depends(require_active_user)):
     if not await run_in_threadpool(asr_en_service.resolve_model_dir().exists):
         raise HTTPException(
             status_code=503,
@@ -263,7 +265,7 @@ class ChunkRequest(BaseModel):
 
 
 @router.post("/asr/session/{session_id}/chunk")
-async def feed_chunk(session_id: str, request: ChunkRequest, user: dict = Depends(current_user)):
+async def feed_chunk(session_id: str, request: ChunkRequest, user: dict = Depends(require_active_user)):
     session = asr_en_service.get_session(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="识别会话不存在或已过期")
@@ -283,7 +285,7 @@ async def feed_chunk(session_id: str, request: ChunkRequest, user: dict = Depend
 
 
 @router.post("/asr/session/{session_id}/finish")
-async def finish_session(session_id: str, user: dict = Depends(current_user)):
+async def finish_session(session_id: str, user: dict = Depends(require_active_user)):
     session = asr_en_service.get_session(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="识别会话不存在或已过期")
@@ -361,7 +363,7 @@ def _merge_sessions(sessions: list[SessionPart]) -> dict:
 
 
 @router.post("/evaluate")
-async def evaluate(request: EvaluateRequest, user: dict = Depends(current_user)):
+async def evaluate(request: EvaluateRequest, user: dict = Depends(require_active_user)):
     """雅思口语评分。
 
     额度先查后扣：未激活用户 1 次模考 + 2 次快练。用完返回 403 NEED_ACTIVATION，
@@ -463,14 +465,14 @@ async def evaluate(request: EvaluateRequest, user: dict = Depends(current_user))
 @router.get("/records")
 async def records(
     limit: int = Query(default=30, ge=1, le=100),
-    user: dict = Depends(current_user),
+    user: dict = Depends(require_active_user),
 ):
     items = await run_in_threadpool(ielts_service.list_records, user["id"], limit)
     return {"items": items}
 
 
 @router.get("/records/{record_id}")
-async def record_detail(record_id: str, user: dict = Depends(current_user)):
+async def record_detail(record_id: str, user: dict = Depends(require_active_user)):
     report = await run_in_threadpool(ielts_service.get_record, record_id, user["id"])
     if not report:
         raise HTTPException(status_code=404, detail="记录不存在")
@@ -504,6 +506,10 @@ async def audio_file(
 
     if "/" in filename or "\\" in filename or not filename.endswith(".wav"):
         raise HTTPException(status_code=400, detail="文件名不合法")
+    # 录音也是训练产物：未激活不给听。这个接口自己解析令牌、不走依赖注入，
+    # 所以用 is_active_user 判断（与 practice/reading 的 audio 保持同一口径）。
+    if not await run_in_threadpool(activation_service.is_active_user, user_id):
+        raise HTTPException(status_code=403, detail="NEED_ACTIVATION")
     path = asr_en_service.AUDIO_DIR / filename
     if not path.exists():
         raise HTTPException(status_code=404, detail="录音不存在")

@@ -113,6 +113,7 @@
  */
 import { computed, ref } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
+import { guardEntry } from '../../services/activation-guard'
 import { fetchExamScript } from '../../services/exam-scripts'
 import { SpeechPlayer } from '../../services/speech-playback'
 import { goHome } from '../../services/nav'
@@ -299,7 +300,8 @@ const restart = () => {
   void load()
 }
 
-onLoad(() => {
+onLoad(async () => {
+  if (!(await guardEntry())) return
   void load()
 })
 

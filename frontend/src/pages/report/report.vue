@@ -16,6 +16,7 @@
 import { computed, ref } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { handleActivationError } from '../../services/http'
+import { guardEntry } from '../../services/activation-guard'
 import { resolvePlayableAudio } from '../../services/audio-play'
 import { goBackOrHome } from '../../services/nav'
 import {
@@ -296,7 +297,9 @@ const practiceThis = () => {
   uni.redirectTo({ url: `/pages/exam/exam?${query.join('&')}` })
 }
 
-onLoad((options: any) => {
+onLoad(async (options: any) => {
+  // 报告是训练产物，未激活不能看（deep link 进来也要拦；preview 构建除外）
+  if (!isPreviewRequest(options) && !(await guardEntry())) return
   // 构建开关 + 显式参数双条件，缺一不可（见 ielts-api.ts 的 PREVIEW_ENABLED 说明）
   preview.value = isPreviewRequest(options)
   load(options?.record_id)

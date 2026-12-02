@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { activationApi, formatExpireCn, type MemberStatus } from '../../services/activation-api'
+import { clearActivationCache, promptActivation } from '../../services/activation-guard'
 import { practiceApi, type GrowthStats } from '../../services/practice-api'
 import { ieltsApi } from '../../services/ielts-api'
 import { CHINESE_CONTENT_ENABLED } from '../../config/features'
@@ -65,16 +66,23 @@ const load = async () => {
       stats.value = null
     }
   }
-  // 雅思记录只需要登录，不要求激活（未激活也能练 3 次）
-  try {
-    const data = await ieltsApi.records(50)
-    const items = data.items || []
-    ieltsCount.value = items.length
-    ieltsMinutes.value = Math.round(
-      items.reduce((sum, item) => sum + (item.duration_sec || 0), 0) / 60,
-    )
-    latestBand.value = items.find((item) => item.band != null)?.band ?? null
-  } catch {
+  // 雅思记录要求已激活（未激活一律 403 NEED_ACTIVATION），所以先判状态再请求，
+  // 否则每次进「我的」都要吃一次 403、还会被 handleActivationError 弹去激活页。
+  if (activated.value) {
+    try {
+      const data = await ieltsApi.records(50)
+      const items = data.items || []
+      ieltsCount.value = items.length
+      ieltsMinutes.value = Math.round(
+        items.reduce((sum, item) => sum + (item.duration_sec || 0), 0) / 60,
+      )
+      latestBand.value = items.find((item) => item.band != null)?.band ?? null
+    } catch {
+      ieltsCount.value = 0
+      ieltsMinutes.value = 0
+      latestBand.value = null
+    }
+  } else {
     ieltsCount.value = 0
     ieltsMinutes.value = 0
     latestBand.value = null
@@ -83,19 +91,27 @@ const load = async () => {
 }
 
 const goActivate = () => uni.navigateTo({ url: '/pages/activate/activate' })
-/** 训练记录：中文内容下架后不再区分 tab，直接进雅思记录列表 */
-const goHistory = (tab: 'history' | 'growth') =>
+/** 训练记录：训练功能，未激活先过闸 */
+const goHistory = async (tab: 'history' | 'growth') => {
+  if (!(await promptActivation())) return
   uni.navigateTo({
     url: CHINESE_CONTENT_ENABLED
       ? `/pages/practice-history/practice-history?tab=${tab}`
       : '/pages/practice-history/practice-history',
   })
+}
 /** 首页是训练中枢（雅思 / 朗读 / 英语），旧的中文训练枢纽页已下线，不要再跳 /pages/practice/practice */
 const goPractice = () => uni.reLaunch({ url: '/pages/index/index' })
-const goTopics = () => uni.navigateTo({ url: '/pages/topics/topics' })
+/** 题库属训练内容，未激活先过闸 */
+const goTopics = async () => {
+  if (!(await promptActivation())) return
+  uni.navigateTo({ url: '/pages/topics/topics' })
+}
 const goSettings = () => uni.navigateTo({ url: '/pages/settings/settings' })
 
 onShow(() => {
+  // 从激活页回来要立刻反映新状态，不能吃 60 秒缓存
+  clearActivationCache()
   load()
 })
 </script>

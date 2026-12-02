@@ -6,12 +6,13 @@
  * 想练「人物类」就只能碰运气。雅思备考是**有靶子**的——考场上抽到的话题族不由自己决定，
  * 但备考时应该按族扫一遍。所以题库是补「练什么」这个缺口，不是装饰。
  *
- * 数据全部来自 /ielts/topics（公开接口，未激活也能看）：
+ * 数据全部来自 /ielts/topics（2026-12-02 起要求已激活：题库属训练内容，未激活只能看首页）：
  * 让第一次进来的人和审核员都能看到产品里有什么内容，
  * 否则会被判「功能不完整」驳回。
  */
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
+import { guardEntry } from '../../services/activation-guard'
 import { ieltsApi, type DimensionKey, type TopicFamily } from '../../services/ielts-api'
 
 const DIMENSION_LABEL: Record<DimensionKey, string> = {
@@ -53,7 +54,10 @@ const startCard = (scriptId: string) => {
 
 const retry = () => void load()
 
-onShow(() => void load())
+onShow(async () => {
+  if (!(await guardEntry())) return
+  void load()
+})
 </script>
 
 <template>

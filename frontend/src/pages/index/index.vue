@@ -15,12 +15,12 @@
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { HOME_MODES, type HomeMode } from '../../config/features'
+import { promptActivation } from '../../services/activation-guard'
 import {
   daysToExam,
   ieltsApi,
   isPreviewRequest,
   loadPrefs,
-  quotaView,
   savePrefs,
   syncPrefs,
   type QuotaSnapshot,
@@ -41,19 +41,21 @@ const currentBand = ref<number | null>(null)
 const quotaSnapshot = ref<QuotaSnapshot | null>(null)
 
 const examDays = computed(() => daysToExam(examDate.value))
-const quota = computed(() => quotaView(quotaSnapshot.value, 'drill_p2'))
 
 /**
- * 页脚提示：未激活时把「还剩几次体验」说清楚。
- * 这是转化激活码的关键信息，藏在别的页面就等于没说。
- * 措辞刻意避开「购买/升级/价格」——个人主体不能站内收费，出现这类字会被驳回。
+ * 页脚提示：未激活时把「现在能用什么」说清楚。
+ *
+ * 2026-12-02 起没有任何免费试用，所以这里不再报「还剩几次」，
+ * 只有两种状态：已激活（不打扰）/ 未激活（一句话说明怎么才能用）。
+ * 措辞刻意避开「购买 / 价格」——个人主体不能站内收费，出现这类字会被驳回。
  */
 const footText = computed(() => {
   if (preview.value) return '示例数据，非真实成绩。'
-  if (quota.value.unlimited) return '成绩仅用于练习参考，非官方考试成绩'
-  const left = quota.value.left
-  if (left <= 0) return '体验次数已用完。成绩仅用于练习参考，非官方考试成绩'
-  return `体验练习 · 还剩 ${left} 次。成绩仅用于练习参考`
+  const snap = quotaSnapshot.value
+  // 拿不到状态时不提示（可能是网络问题），别对已激活用户报「未激活」
+  if (!snap) return '成绩仅用于练习参考，非官方考试成绩'
+  if (snap.activated || snap.unlimited) return '成绩仅用于练习参考，非官方考试成绩'
+  return '未激活 · 输入激活码后解锁全部训练。成绩仅用于练习参考'
 })
 
 /** picker 需要一个合法默认值，空字符串在部分安卓机型上会取不到日期 */
@@ -88,28 +90,32 @@ const load = async () => {
   examDate.value = cached.exam_date || ''
   targetBand.value = cached.target_band ?? null
 
-  // 偏好、额度、记录互不依赖，并行拉
+  // 偏好用后端覆盖本地缓存；不阻塞首屏（缓存已经渲染出来了）
   void syncPrefs().then((prefs) => {
     examDate.value = prefs.exam_date || ''
     targetBand.value = prefs.target_band ?? null
   })
 
-  void ieltsApi
-    .quota()
-    .then((snapshot) => {
-      quotaSnapshot.value = snapshot
-    })
-    .catch(() => {
-      /* 未登录/未激活时拿不到额度，首页照常显示，不弹错误 */
-    })
-
+  // 额度快照决定首页的两种状态（已激活 / 未激活），必须先拿到再决定要不要读记录：
+  // 未激活读 /ielts/records 一定 403，那是一次必然失败的请求。
   try {
-    const res = await ieltsApi.records(1)
-    const latest = res.items?.[0]
-    if (latest) {
-      currentBand.value = latest.band ?? null
-    }
+    quotaSnapshot.value = await ieltsApi.quota()
   } catch {
+    /* 未登录/网络问题：首页照常显示，不弹错误 */
+    quotaSnapshot.value = null
+  }
+
+  if (quotaSnapshot.value?.activated) {
+    try {
+      const res = await ieltsApi.records(1)
+      const latest = res.items?.[0]
+      if (latest) {
+        currentBand.value = latest.band ?? null
+      }
+    } catch {
+      currentBand.value = null
+    }
+  } else {
     currentBand.value = null
   }
 
@@ -128,8 +134,14 @@ const onPickDate = (e: any) => {
   void savePrefs({ exam_date: value })
 }
 
-/** 模式入口：query 只拼有内容的键，没有 query 就不挂问号 */
-const openMode = (mode: HomeMode) => {
+/**
+ * 模式入口：这里是全站唯一的「开始练」入口，也是激活闸的第一道。
+ * 未激活 → 弹「需要激活」并引导去输激活码，**不跳转**；
+ * 卡片本身仍然可见可点（点下去是提示，不是静默失效——静默失效用户会以为坏了）。
+ * query 只拼有内容的键，没有 query 就不挂问号。
+ */
+const openMode = async (mode: HomeMode) => {
+  if (!(await promptActivation())) return
   const query = Object.entries(mode.query || {})
     .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
     .join('&')

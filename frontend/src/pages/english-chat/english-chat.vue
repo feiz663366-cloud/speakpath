@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
+import { guardEntry } from '../../services/activation-guard'
 import { apiRequest, uploadEnglishAudio, synthesizeEnglishSpeech } from '@/services/api'
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string; translation?: string; correction?: string; helpful_phrases?: string[] }
@@ -34,7 +35,8 @@ const scrollIntoView = computed(() => `msg-${Math.max(0, messages.value.length -
 const levelLabel = computed(() => ({ beginner: '入门', elementary: '初级', intermediate: '中级', advanced: '高级' }[level.value] || '初级'))
 const topicLabel = computed(() => ({ daily: '日常交流', travel: '旅行出行', work: '职场沟通', interview: '求职面试', business: '商务交流', campus: '校园学习' }[topic.value] || '日常交流'))
 
-onLoad((options) => {
+onLoad(async (options) => {
+  if (!(await guardEntry())) return
   level.value = String(options?.level || 'beginner')
   mode.value = String(options?.mode || 'scene')
   topic.value = String(options?.topic || 'daily')

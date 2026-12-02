@@ -6,6 +6,7 @@ import { VoiceCapture } from '@/services/voice-capture'
 import { SpeechPlayer } from '@/services/speech-playback'
 import { apiRequest, wechatLogin } from '@/services/api'
 import { goBackOrHome } from '../../services/nav'
+import { guardEntry } from '../../services/activation-guard'
 
 type Bubble = {
   role: 'user' | 'assistant'
@@ -385,7 +386,8 @@ function back(): void {
   goBackOrHome()
 }
 
-onLoad((query) => {
+onLoad(async (query) => {
+  if (!(await guardEntry())) return
   level.value = (query?.level as string) || 'beginner'
   mode.value = (query?.mode as string) || 'scene'
   topic.value = (query?.topic as string) || 'daily'

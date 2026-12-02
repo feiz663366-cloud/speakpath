@@ -18,6 +18,7 @@
  */
 import { computed, ref } from 'vue'
 import { onBackPress, onLoad, onUnload } from '@dcloudio/uni-app'
+import { guardEntry } from '../../services/activation-guard'
 import { CHINESE_CONTENT_ENABLED } from '../../config/features'
 import { handleActivationError } from '../../services/http'
 import { RecordingCapture, arrayBufferToBase64 } from '../../services/recording-capture'
@@ -393,7 +394,9 @@ const goBack = () => {
   phase.value = 'params'
 }
 
-onLoad(() => {
+onLoad(async () => {
+  // 未激活只能看首页：deep link / 旧入口进来也要先过激活闸
+  if (!(await guardEntry())) return
   void loadOptions()
 })
 

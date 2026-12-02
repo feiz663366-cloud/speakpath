@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import { guardEntry } from '../../services/activation-guard'
 
 const level = ref('beginner')
 const mode = ref('scene')
@@ -19,6 +21,10 @@ const topics = [
   { label: '商务交流', value: 'business' },
   { label: '校园学习', value: 'campus' },
 ]
+onLoad(async () => {
+  if (!(await guardEntry())) return
+})
+
 const start = () => {
   const query = `level=${level.value}&mode=${mode.value}&topic=${topic.value}&correction=${correctionMode.value}`
   uni.navigateTo({ url: `/pages/english-chat/english-chat?${query}` })

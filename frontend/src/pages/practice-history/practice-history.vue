@@ -4,6 +4,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { practiceApi } from '../../services/practice-api'
 import { ieltsApi, fmtClock } from '../../services/ielts-api'
 import { handleActivationError } from '../../services/http'
+import { guardEntry } from '../../services/activation-guard'
 import { CHINESE_CONTENT_ENABLED } from '../../config/features'
 
 /**
@@ -146,7 +147,8 @@ const fmtDuration = (seconds: number) => {
 const durationText = (row: Row) =>
   row.kind === 'ielts' ? fmtClock(row.duration_sec) || '—' : fmtDuration(row.duration_sec)
 
-onShow(() => {
+onShow(async () => {
+  if (!(await guardEntry())) return
   loadHistory()
 })
 </script>

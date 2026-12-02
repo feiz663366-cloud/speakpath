@@ -92,24 +92,15 @@ const caption = ref('')
 const analyzingNote = ref('')
 
 /**
- * 额度闸的第三态（'none' 之外的两态）。
- * 免费诊断每人 1 次、免费快练 2 次（用户 2026-12-02 拍板维持这个额度），
- * 但拦住的位置从「评分返回 403」挪到了「进入考场之前」——
- * 让人认真说完 9 分钟再告诉他不行，是这一页最贵的一处浪费。
+ * 激活闸（2026-12-02 起统一口径）。
+ *
+ * 以前这里是「额度闸」：免费 1 次诊断 + 2 次快练，用完才拦。
+ * 现在没有任何免费试用，所以只剩一个状态：没激活 → 拦在开始之前。
+ * 拦住的位置刻意留在「进考场之前」：让人认真说完 9 分钟再告诉他不行，
+ * 是这一页最贵的一处浪费。
  */
-type GateState = 'none' | 'mock' | 'drill'
-const gateState = ref<GateState>('none')
-
-const gateTitle = computed(() => (gateState.value === 'mock' ? '诊断需激活' : '体验次数已用完'))
-const gateLines = computed(() => {
-  if (gateState.value === 'mock') {
-    return [
-      '免费诊断每人 1 次，这一次已经用完了。',
-      '激活后可以继续完整模考，并解锁全部训练。',
-    ]
-  }
-  return ['免费快练的次数已经用完。', '激活后可以继续快练，以及完整模考。']
-})
+const gateTitle = computed(() => '需要激活')
+const gateLines = ['进入训练前需要先激活。', '输入激活码即可解锁全部功能，包括完整模考与单部分快练。']
 
 const sbHeight = ref(0)
 try {
@@ -721,15 +712,15 @@ const applyDraft = (draft: any): boolean => {
 let requestedScriptId: string | undefined
 
 /**
- * 进考场前的额度预检。返回 true 表示已拦下（页面切到 quota 闸门）。
+ * 进考场前的激活预检。返回 true 表示已拦下（页面切到闸门）。
  *
- * 判断依据只有后端 `/ielts/quota`，前端不自己数记录：
- * 额度是按库里真实记录数扣的，前端手里的数字可能是上一份的。
+ * 判断依据只有后端 `/ielts/quota` 的 `unlimited`：已激活 = 不限次数，
+ * 未激活 = 恒为 0 次（没有任何免费试用，所以不需要再区分 mock / 快练）。
  *
- * 读额度失败一律放行：多一次白练是体验问题，把付费用户挡在外面是收入问题。
- * 真正的兜底还在 `/ielts/evaluate` 的 403 上（这道闸只是让它很少被触发）。
+ * 读不到状态一律放行：网络抖一下就把付费用户挡在门外，比让未激活用户
+ * 多走一步更糟——后端 `/ielts/evaluate` 的 403 会兜住。
  */
-const checkQuota = async (): Promise<boolean> => {
+const checkAccess = async (): Promise<boolean> => {
   let snapshot: QuotaSnapshot | null = null
   try {
     snapshot = await ieltsApi.quota()
@@ -738,11 +729,6 @@ const checkQuota = async (): Promise<boolean> => {
   }
   if (!snapshot || snapshot.unlimited) return false
 
-  const isMockMode = mode.value === 'mock'
-  const left = (isMockMode ? snapshot.mock_left : snapshot.drill_left) ?? 0
-  if (left > 0) return false
-
-  gateState.value = isMockMode ? 'mock' : 'drill'
   phase.value = 'quota'
   return true
 }
@@ -755,8 +741,8 @@ onLoad(async (options: any) => {
   if (raw === 'drill_p1' || raw === 'drill_p2' || raw === 'drill_p3') mode.value = raw
   else mode.value = 'mock'
 
-  // 先查额度再取题面：额度不够连题都不用给人看，否则「看到题面却进不去」更难受
-  if (await checkQuota()) return
+  // 先查激活状态再取题面：没激活连题都不用给人看，否则「看到题面却进不去」更难受
+  if (await checkAccess()) return
 
   // 题面一律向后端要。失败就明确报错——题面是内容资产，
   // 前端兜底一份内置题目等于把题库偷偷搬回代码里，发版才能换题。

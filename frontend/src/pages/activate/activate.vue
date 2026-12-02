@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { activationApi, formatExpireCn, type MemberStatus } from '../../services/activation-api'
 import { goBackOrHome } from '../../services/nav'
+import { clearActivationCache } from '../../services/activation-guard'
 
 const body = ref('') // 只存 12 位本体，'YL-' 前缀由界面固定显示
 const submitting = ref(false)
@@ -51,6 +52,8 @@ const submit = async () => {
   successText.value = ''
   try {
     const result = await activationApi.activate(`YL-${display.value}`)
+    // 激活闸缓存里还是「未激活」，不清掉的话返回上一页会再被拦一次
+    clearActivationCache()
     successText.value = result.is_permanent
       ? '激活成功，已解锁全部训练（永久有效）'
       : `激活成功，已增加 ${result.added_days} 天`

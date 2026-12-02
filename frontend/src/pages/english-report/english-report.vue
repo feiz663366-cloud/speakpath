@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
+import { guardEntry } from '../../services/activation-guard'
 
 type Report = {
   total_score: number; overall_comment: string; level_observation: string;
@@ -17,7 +18,8 @@ const durationText = computed(() => {
   return minutes ? `${minutes} 分 ${remaining} 秒` : `${remaining} 秒`
 })
 
-onShow(() => {
+onShow(async () => {
+  if (!(await guardEntry())) return
   report.value = uni.getStorageSync('yanlianEnglishLastReport') as Report | null
 })
 const DIM_LABELS: Record<string, string> = {

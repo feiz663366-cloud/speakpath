@@ -1,7 +1,7 @@
 # Speakpath 言练 · 交接文档
 
 > 生成时间：2026-12-02（GMT+8）　｜　基线 commit：`c6253ee`（A 档落地后见 git log 顶部）
-> 工作区状态：**干净**（`git status` 无输出）。后端 57 条测试（原 45 条基线 + A 档新增 12 条）；H5 与微信小程序两端构建均通过。
+> 工作区状态：**干净**（`git status` 无输出）。后端 71 条测试（45 条基线 + A 档 12 条 + 激活闸 14 条）；H5 与微信小程序两端构建均通过。
 >
 > ⚠️ **状态是会过期的，命令不会。动手前先跑这两条，以它们的输出为准：**
 > ```bash
@@ -19,7 +19,7 @@
 
 ## 0. 一句话交接
 
-**雅思口语工具的主体功能已经能跑通（模考 / Part 快练 / 报告 / 激活码 / 听力 / 网页登录）。A 档五条（报告可学性 / next_task 契约 / 题目行 / 题库语法 / 额度前置）已落地，见下表。剩下的是 B 档：题目天天重复（选题种子只有日期）、引文不可定位、Part 2 没有范文、英文段落错用中文字体。**
+**雅思口语工具的主体功能已经能跑通（模考 / Part 快练 / 报告 / 激活码 / 听力 / 网页登录）。A 档五条已落地；**已经没有任何免费试用**——未激活只能看首页，所有功能入口先弹「需要激活」（§0.1）。剩下的是 B 档：题目天天重复（选题种子只有日期）、引文不可定位、Part 2 没有范文、英文段落错用中文字体。**
 
 ### 0.0 A 档五条已完成 —— 不要再重做
 
@@ -29,12 +29,29 @@
 | A2 | `next_task` 契约扩成 `{text, mode, script_id}`；`/ielts/scripts` 按 mode 段位解析 `script_id`（Part 1/3 的 id 不再 404） | `ielts_service.next_task_payload()`、`ielts_routes._find_script()`；实测「就练这个」跳 mode=drill_p1 + script=p1-places-home |
 | A3 | 报告顶部补 `THIS TASK` 一行；评分上送前按模式取题面（Part 1/3 曾退化成 slug） | `report.vue` `.task`、`exam-scripts.ts` 的 `ExamScript.topic` |
 | A4 | `ielts_topics.json` 修 `Is traditional newspapers` → `Are ...`；24 张 cue card 通读，另修 1 处 `a piece of work or study` 搭配错误 | `tests/test_ielts_content.py::test_topics_agreement_regression` |
-| A5 | 进考场前查 `/ielts/quota`，mock 用完进「诊断需激活」闸门（一屏解释 + 「去激活」→ 激活页 `?from=gate`）；后端 403 保留为兜底 | `exam.vue` `checkQuota()` + `phase='quota'`；Playwright 断言闸门 4 项 + drill 不误伤 2 项 |
+| A5 | 进考场前查 `/ielts/quota`，未激活进闸门（一屏解释 + 「去激活」→ 激活页 `?from=gate`）；后端 403 保留为兜底。**第二轮已把免费额度归零，闸门文案统一为「需要激活」**（见 §0.1） | `exam.vue` `checkAccess()` + `phase='quota'` |
 
 **A 档顺带修掉的两个仓库缺陷（容易再犯）**
 
 1. `.gitignore` 原本 `backend/data/` 整目录忽略 —— **题库文件从未入过版本管理**，clone 下来 `/ielts/topics` 直接 503。已改为 `backend/data/*` + `!backend/data/ielts_topics.json`（记录库与录音仍忽略）。
 2. 评分 prompt 里 `sample_answer` 对所有模式都写「120 词左右」，Part 1 会拿到一段两分钟的独白。已改为按 mode 给长度（`_SAMPLE_HINT`），与 `SAMPLE_WORDS` 闸门区间必须相容。
+
+### 0.1 取消免费试用（2026-12-02 第二轮，已落地）
+
+规则：**不存在任何免费赠送或免费试用**。未激活只能看首页展示内容；任何功能入口
+（首页四张卡、底部导航「记录」、我的页「训练记录 / 题库」、报告页，以及所有 deep link）
+都先弹「需要激活」，引导去输激活码。
+
+| 层 | 做法 |
+|---|---|
+| 后端（权威） | `/ielts` 的训练类接口（topics / scripts / asr / evaluate / records / audio）、`/english/*`、`/speech/*`、`/practice/analyze` 全部挂 `require_active_user`，未激活 403 NEED_ACTIVATION。仍可用的只有三个「判断用」接口：`/ielts/status`、`/ielts/quota`、`/ielts/prefs` |
+| 额度 | `FREE_MOCK_TOTAL = FREE_DRILL_TOTAL = 0`；`quota()` 对未激活返回 total/left 全 0，`unlimited` 只对已激活为 true |
+| 前端 | `services/activation-guard.ts` 是唯一判断口：`promptActivation()`（入口点击）/ `guardEntry()`（页面 onLoad，管 deep link）。激活成功、登录成功都会清缓存 |
+| 文案 | 站内**不出现「购买 / 价格 / 收款码」**（个人主体审核红线，见 §6.5），统一说「激活后解锁全部训练」「去激活」 |
+
+**验收**：`_verify/e2e_activation_gate.mjs`（14 项断言）——未激活首页四卡仍在但点了不跳转、
+弹「需要激活」；deep link 进考试页被闸门拦住且没有「开始」；进报告页被拦并退回首页；
+已激活账号同样点卡片能正常进开考页。接口侧见 `tests/test_activation_gate.py`（14 条）。
 
 **A 档没做的事（有意留白）**：首页没有 mock 入口（4 张卡是 talk/qa/chat/listen，`mode=mock` 只能经深链进入）。加第 5 张卡会打断 `e2e_home_modes.mjs` 的 4 卡断言，且属于产品决策，留给 B 档或单独一拍。
 
@@ -56,7 +73,7 @@
 
 ```bash
 # 后端测试（改任何后端代码前后都跑一遍，1.5 秒）
-cd backend && ./.venv/Scripts/python.exe -m pytest tests/ -q     # 45 passed
+cd backend && ./.venv/Scripts/python.exe -m pytest tests/ -q     # 71 passed
 
 # 两端构建
 cd frontend && npm run build:h5
@@ -221,7 +238,7 @@ frontend/pages.zh.bak.json
 
 ## 6. 用户已拍板的决定（不要再问一遍）
 
-1. **mock 免费额度维持终身 1 次**，但**改成进入前拦住**（不是练完才告知）。第三态文案用「诊断需激活」。
+1. ~~**mock 免费额度维持终身 1 次**，改成进入前拦住。~~ **已作废（2026-12-02 第二轮）**：用户改为「不存在任何免费赠送或试用」，额度归零，所有功能必须激活后使用，见 §0.1。
 2. **批次 0 + 批次 1 都做**（批次 0 = 本次交接；批次 1 = A 档）。
 3. **中文训练下架，但不删代码**（双轨机制见 §4）。
 4. **`docs/DESIGN_SYSTEM.md` 已冻结**（v1.8.0 @ `e4aff54`）。它现在只记录已落地的代码变更，**不再作为待施工的规格书**。新增视觉决策要新开一节，不要重排全文。
@@ -276,7 +293,8 @@ cd frontend && npm run dev:h5
 | `e2e_entries_after_zh_off.mjs` | 中文下架后无中文入口暴露，7 项断言 |
 | `e2e_mic_and_tts.mjs` | 麦克风抓音 + 考官 TTS 链路 |
 | `_check_mock_brief.mjs` | 模考开考页的时长与题量自洽（分 Part 合计 = 总时长） |
-| `e2e_report_learnable.mjs` | 报告可学材料（题目行 / 亮点 / 改进 / 示范答案 / 引文）+「就练这个」按 next_task 跳 + 额度闸门，18 项断言 |
+| `e2e_report_learnable.mjs` | 报告可学材料（题目行 / 亮点 / 改进 / 示范答案 / 引文）+「就练这个」按 next_task 跳 + 激活闸门，18 项断言 |
+| `e2e_activation_gate.mjs` | 未激活只能看首页：卡片点击弹提示、deep link 被拦、取消回首页；已激活能正常进，14 项断言 |
 
 **A 档验收的三个配套脚本**（都在 `_verify/`，被 gitignore，重跑要重新生成数据）：
 `gen_report_p1.py`（真实评分 → `out/report_p1.json`）、`make_gate_user.py`（造一个 mock 额度用完的账号 → `out/gate_user.json`）、`cleanup_gate_user.py`（删掉那个账号的记录）。
