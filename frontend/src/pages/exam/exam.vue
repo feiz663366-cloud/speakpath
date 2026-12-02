@@ -782,13 +782,50 @@ const notesText = computed(() => outline.value.filter(Boolean))
 
 /* ---------------------------------------------------------------- 文案 */
 /**
+ * 各 Part 的实际作答秒数（按当前队列求和）。
+ *
+ * 为什么不能写死：题库会变，mock 每族取几组也会变。写死「约 12 分钟」的那一版，
+ * 实际只有 4×45 + 120 + 3×60 = 8 分钟作答（含 1 分钟准备 9 分钟）——
+ * 对着用户承诺一个比真实长出三分之一的时长，和报告标题写成错的 Part 一样，
+ * 属于「UI 上写着的东西和数据对不上」。
+ */
+const partSeconds = computed(() => {
+  const sum = new Map<number, number>()
+  for (const slot of queue.value) {
+    sum.set(slot.part, (sum.get(slot.part) || 0) + (slot.limitSec || 0))
+  }
+  return sum
+})
+
+/** 一分钟以下的四舍五入会得到 0，至少要 1 分钟 */
+const toMin = (sec: number) => Math.max(1, Math.round(sec / 60))
+
+/** 整场时长 = 各 Part 作答 + Part 2 的准备时间 */
+const mockMinutes = computed(() => {
+  let total = 0
+  partSeconds.value.forEach((sec) => {
+    total += sec
+  })
+  if (partSeconds.value.has(2)) total += script.value?.prepSec || P2_PREP_SEC
+  return Math.max(1, Math.round(total / 60))
+})
+
+/**
  * 开考页的说明行。
  * 快练要按实际 Part 说 —— 之前不分 Part 一律写「1 分钟准备，2 分钟独白」，
  * 进来做 Part 1 的人会以为自己走错了页面。
  */
 const briefLines = computed(() => {
   if (isMock.value) {
-    return ['Part 1 问答（约 4 分钟）', 'Part 2 独白（3 分钟，含 1 分钟准备）', 'Part 3 讨论（约 4 分钟）']
+    const prepMin = toMin(script.value?.prepSec || P2_PREP_SEC)
+    const lines: string[] = []
+    const p1 = partSeconds.value.get(1) || 0
+    const p2 = partSeconds.value.get(2) || 0
+    const p3 = partSeconds.value.get(3) || 0
+    if (p1) lines.push(`Part 1 问答（约 ${toMin(p1)} 分钟）`)
+    if (p2) lines.push(`Part 2 独白（${toMin(p2 + prepMin * 60)} 分钟，含 ${prepMin} 分钟准备）`)
+    if (p3) lines.push(`Part 3 讨论（约 ${toMin(p3)} 分钟）`)
+    return lines.length ? lines : ['准备好后可以随时开始', '中途不建议中断']
   }
   const first = queue.value[0]
   if (!first) return ['准备好后可以随时开始', '中途不建议中断']
@@ -833,7 +870,7 @@ const statusText = computed(() => {
       <view class="brief__lines">
         <text v-for="line in briefLines" :key="line" class="brief__line">{{ line }}</text>
       </view>
-      <text class="brief__note">{{ isMock ? '全程约 12 分钟，中途不建议中断。' : '随时可以开始，准备好再按。' }}</text>
+      <text class="brief__note">{{ isMock ? `全程约 ${mockMinutes} 分钟 · ${queue.length} 题，中途不建议中断。` : '随时可以开始，准备好再按。' }}</text>
 
       <view class="brief__cta">
         <yl-button kind="primary" block @press="enterPrompt">开始</yl-button>

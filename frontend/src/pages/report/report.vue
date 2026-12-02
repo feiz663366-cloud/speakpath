@@ -53,12 +53,16 @@ const mean = computed(() => report.value?.overall?.mean ?? null)
 
 /**
  * 单人 Part 模式不得冒充总分（IA §15 风险表）：
- * drill_* 的 label 必须是「PART 2 · ESTIMATE」，只有模考/未知才用 ESTIMATED BAND。
+ * drill_* 的 label 必须是「PART N · ESTIMATE」，只有模考/未知才用 ESTIMATED BAND。
+ *
+ * Part 号必须由 mode 决定，不得写死成 2：drill_p1 / drill_p3 同样满足
+ * `mode !== 'mock'`，写死会让做完 Part 1 的人在报告顶部看到「PART 2」。
+ * 用查表而不是 mode.slice(-1)：slice 是另一条位置假设，新增模式时它会悄悄错。
  */
+const PART_OF: Partial<Record<string, string>> = { drill_p1: '1', drill_p2: '2', drill_p3: '3' }
 const totalLabel = computed(() => {
-  const mode = report.value?.mode
-  if (mode && mode !== 'mock') return 'PART 2 · ESTIMATE'
-  return 'ESTIMATED BAND'
+  const part = PART_OF[String(report.value?.mode || '')]
+  return part ? `PART ${part} · ESTIMATE` : 'ESTIMATED BAND'
 })
 
 const dimensions = computed(() =>
@@ -201,6 +205,20 @@ const load = async (recordId?: string) => {
     }
     const res = await fetchIeltsReport(recordId)
     report.value = res.report
+    if (report.value && !recordId) {
+      /**
+       * TODO(backend): B5 由后端下发 mode。现在 fromPracticeReport 把 mode 留空，
+       * 于是「PART N · ESTIMATE」永远退化成 ESTIMATED BAND，单 Part 快练会冒充总分。
+       * 这里用 exam 提交时写下的本地 mode 补上，只影响标签文案与「再次练习」的跳转，
+       * 不参与任何计分——归档记录（带 record_id）不读本地状态，避免串号。
+       */
+      try {
+        const localMode = uni.getStorageSync('yanlianExamMode') as string
+        if (localMode) report.value.mode = localMode as typeof report.value.mode
+      } catch {
+        /* 读不到就保持空，标签退化为 ESTIMATED BAND，不编造 */
+      }
+    }
     if (report.value) setupAudio()
   } catch (error) {
     if (handleActivationError(error)) return
@@ -215,7 +233,8 @@ const goBack = () => goBackOrHome()
 
 // 再次练习：同一题重录（沿用 practice-report 的 redirectTo，避免退回录音态）
 const retry = () => {
-  const mode = report.value?.mode === 'mock' ? 'mock' : 'drill_p2'
+  // 原 mode 直接复用：兜底成 drill_p2 会让 Part 1/3 的报告点「再次练习」跳错模式
+  const mode = report.value?.mode || 'drill_p2'
   uni.redirectTo({ url: '/pages/exam/exam?mode=' + mode })
 }
 
