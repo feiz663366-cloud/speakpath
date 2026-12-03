@@ -35,18 +35,60 @@ _topics_cache: dict | None = None
 
 
 def load_topics() -> dict:
-    """题库只读一次，常驻内存。文件很小（几十 KB），改题库后重启即可生效。"""
+    """题库只读一次，常驻内存。文件很小（几百 KB），改题库后重启即可生效。
+
+    两份文件合并：
+      ielts_topics.json          人工维护的最小集（判定边界、review 过的题）
+      ielts_topics_2026q1.json   机经季更导入（`_verify/build_bank.py` 生成）
+    分开存是因为生命周期不同——季更整体替换时不该动人工修订过的那份。
+    合并按 family.key 对齐，同 id 的题只保留先出现的那个（人工集优先）。
+    """
     global _topics_cache
     if _topics_cache is None:
-        path = ielts_service.DATA_DIR / "ielts_topics.json"
-        if not path.exists():
+        base_path = ielts_service.DATA_DIR / "ielts_topics.json"
+        if not base_path.exists():
             raise HTTPException(status_code=503, detail="题库文件缺失")
         import json
 
         try:
-            _topics_cache = json.loads(path.read_text(encoding="utf-8"))
+            base = json.loads(base_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
             raise HTTPException(status_code=503, detail=f"题库文件格式错误：{exc}") from exc
+
+        extra_path = ielts_service.DATA_DIR / "ielts_topics_2026q1.json"
+        extra = None
+        if extra_path.exists():
+            try:
+                extra = json.loads(extra_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as exc:
+                # 季更文件坏了不该让整个题库 503：记一笔，跑人工那份
+                raise HTTPException(
+                    status_code=503, detail=f"机经题库文件格式错误：{exc}"
+                ) from exc
+
+        if extra:
+            merged = {f["key"]: f for f in base.get("families", [])}
+            for fam in extra.get("families", []):
+                target = merged.get(fam["key"])
+                if target is None:
+                    merged[fam["key"]] = {
+                        "key": fam["key"],
+                        "name_en": fam.get("name_en", fam["key"]),
+                        "name_cn": fam.get("name_cn", fam["key"]),
+                        "part1": [],
+                        "part2": [],
+                        "part3": [],
+                    }
+                    target = merged[fam["key"]]
+                for part in ("part1", "part2", "part3"):
+                    have = {item.get("id") for item in target.get(part, [])}
+                    target.setdefault(part, [])
+                    target[part].extend(
+                        item for item in fam.get(part, []) if item.get("id") not in have
+                    )
+            base = {**base, "families": list(merged.values())}
+
+        _topics_cache = base
     return _topics_cache
 
 
@@ -184,7 +226,8 @@ def _pick_card(
 async def scripts(
     mode: str = Query(default="drill_p2", pattern="^(mock|drill_p1|drill_p2|drill_p3)$"),
     family: str | None = Query(default=None, max_length=40),
-    script_id: str | None = Query(default=None, max_length=40),
+    # 机经导入的题号最长 48 字符（Describe 句子转 slug），40 会把新题全部挡成 422
+    script_id: str | None = Query(default=None, max_length=64),
     user: dict = Depends(require_active_user),
 ):
     """下发练习脚本。
@@ -343,7 +386,7 @@ class SessionPart(BaseModel):
 class EvaluateRequest(BaseModel):
     mode: str = Field(default="drill_p2", pattern="^(mock|drill_p1|drill_p2|drill_p3)$")
     topic: str = Field(default="", max_length=500)
-    script_id: str | None = Field(default=None, max_length=40)
+    script_id: str | None = Field(default=None, max_length=64)
     sessions: list[SessionPart] = Field(default_factory=list)
     transcript: str | None = Field(default=None, max_length=20000)
     duration_sec: float = Field(default=0.0, ge=0, le=3600)
@@ -457,6 +500,14 @@ async def evaluate(request: EvaluateRequest, user: dict = Depends(require_active
     if request.sessions:
         audio_url = f"{settings.api_prefix}/ielts/audio/{request.sessions[0].session_id}.wav"
 
+    # 教研范文：机经库给每张 Part 2 卡都配了一篇。只在这一道题被真的练过时才带出来，
+    # 练习页/题面接口一律不下发——否则用户开考就看见答案。
+    reference_answer = None
+    if request.script_id and request.mode in ("drill_p2", "mock"):
+        card = _find_script(load_topics(), request.script_id, "drill_p2")
+        if card:
+            reference_answer = str(card.get("sample_answer") or "").strip() or None
+
     report = ielts_service.build_report(
         transcript=transcript,
         assessed=assessed,
@@ -470,6 +521,7 @@ async def evaluate(request: EvaluateRequest, user: dict = Depends(require_active
         text_mode=request.text_mode,
         # next_task 要能带着「练哪一道题」回前端，所以这次用的 script_id 必须传进去
         script_id=request.script_id,
+        reference_answer=reference_answer,
     )
 
     record_id = None

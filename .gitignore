@@ -22,6 +22,12 @@ backend/data/*
 # 例外：题库是**内容资产**，必须入库。
 # 之前整目录被忽略，clone 下来没有题目，/ielts/topics 直接 503。
 !backend/data/ielts_topics.json
+# 机经季更题库（由资料/_extract 解析生成，脚本在 _verify/build_bank.py）
+!backend/data/ielts_topics_2026q1.json
+
+# 原始教研资料（第三方版权 + 45MB）：只在本地做解析原料，不入库。
+# 入库的只有派生出来的题库 JSON 与报告里引用的范文片段。
+资料/
 
 # 启动器运行日志（每次启动覆盖，不入库）
 launcher.log

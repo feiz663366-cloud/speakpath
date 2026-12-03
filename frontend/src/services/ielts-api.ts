@@ -126,6 +126,8 @@ export type IeltsReport = {
   highlights?: string[]
   improvements?: string[]
   sample_answer?: string | null
+  /** 教研范文（机经库给这道题配的高分示范，非模型输出）；没配就没有 */
+  reference_answer?: string | null
   meta?: IeltsReportMeta
   next_task?: IeltsNextTask
 }

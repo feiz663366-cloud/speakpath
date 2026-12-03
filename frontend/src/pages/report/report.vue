@@ -110,6 +110,20 @@ const sampleAnswer = computed(() => {
 })
 const sampleWordCount = computed(() => countEnglishWords(sampleAnswer.value))
 
+/**
+ * 教研范文：题库里给这张卡配的高分示范（机构编写，非模型输出）。
+ * 与 sample_answer 的区别是「稳定性」——sample_answer 针对这次转写现写，
+ * 可能今天好明天平庸；教研范文是同一个标准答案，可以拿来横向对照。
+ * 闸门与后端 _clean_reference 同规则：中文丢弃、150–450 词以外丢弃。
+ */
+const referenceAnswer = computed(() => {
+  const raw = String(report.value?.reference_answer || '').trim()
+  if (!raw || hasCJK(raw)) return ''
+  const words = countEnglishWords(raw)
+  return words >= 150 && words <= 450 ? raw : ''
+})
+const referenceWordCount = computed(() => countEnglishWords(referenceAnswer.value))
+
 /** 这次练的是哪道题。没有它，报告无法回看、无法和下一次对比。 */
 const topicLine = computed(() => String(report.value?.topic || '').trim())
 
@@ -542,6 +556,16 @@ onUnload(() => {
           <text class="sample">{{ sampleAnswer }}</text>
         </yl-section>
 
+        <!-- 5c. 教研范文：同一道题的「标准答案」，来自题库（机经库），不是模型写的。
+             AI 示范答案讲「你这次该怎么改」，范文讲「这道题说到位是什么样」。 -->
+        <yl-section
+          v-if="referenceAnswer"
+          label="REFERENCE"
+          :meta="`教研范文 · ${referenceWordCount} 词`"
+        >
+          <text class="sample sample--ref">{{ referenceAnswer }}</text>
+        </yl-section>
+
         <!-- 6. Part 2 时长：只放实测（TimeScale + 等宽数值行），整节同源 -->
         <yl-section v-if="part2 && part2.speak_sec != null" label="PART 2 · 时长" source="实测">
           <time-scale
@@ -915,6 +939,13 @@ onUnload(() => {
   line-height: $lh-loose;
   color: $ink-800;
   max-width: $prose-max;
+}
+
+/* 教研范文：与 AI 示范答案同一套排版，但左边加一道细线——
+   一眼能看出「这是标准答案」而不是「这是针对我说的改法」 */
+.sample--ref {
+  padding-left: $sp-4;
+  border-left: 1px solid $paper-300;
 }
 
 /* ---------------- 转写全文（备查，默认收起） ---------------- */

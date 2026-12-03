@@ -579,6 +579,24 @@ def _clean_sample_answer(raw, mode: str) -> str | None:
     return text
 
 
+# 教研范文的合法区间。它是机构写好的 250–320 词独白，比 AI 现写的更稳，
+# 所以只拦「明显不像 Part 2 独白」的两端，不做 mode 细分。
+REFERENCE_WORDS = (150, 520)
+
+
+def _clean_reference(raw) -> str | None:
+    """教研范文的闸：中文一律丢弃，长度必须像一段 Part 2 独白。
+
+    这份文本来自题库文件（人工/机构编写），不是模型输出，所以不做「重试」，
+    不合格就当没有——宁可不给范例，也不能给一段错的范例。
+    """
+    text = str(raw or "").strip()
+    if not text or has_cjk(text):
+        return None
+    low, high = REFERENCE_WORDS
+    return text if low <= count_english_words(text) <= high else None
+
+
 # 当前模式 → 下一次该练的模式。
 # 模考是「诊断」，诊断完要落回具体的一道题上，所以模考之后推荐 Part 2 快练
 # （练的就是这次那张 cue card，见 next_task.script_id）。
@@ -623,6 +641,7 @@ def build_report(
     text_mode: bool = False,
     record_id: str | None = None,
     script_id: str | None = None,
+    reference_answer: str | None = None,
 ) -> dict:
     """把校验过的分维结果 + 客观测量拼成前端契约（IeltsReport）。"""
     dimensions = assessed["dimensions"]
@@ -666,6 +685,9 @@ def build_report(
         "highlights": _str_list(assessed.get("highlights")),
         "improvements": _str_list(assessed.get("improvements")),
         "sample_answer": _clean_sample_answer(assessed.get("sample_answer"), mode),
+        # 教研范文（机经库自带）：与 AI 现写的示范答案并存，
+        # 前者是稳定的对照样本，后者是针对这次转写的改法。
+        "reference_answer": _clean_reference(reference_answer),
         "next_task": next_task_payload(assessed.get("next_task"), mode, script_id),
         "meta": meta,
     }

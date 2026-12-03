@@ -1,0 +1,1988 @@
+{
+ "_comment": "2026 Q1 口语机经（新东方在线教研版）导入。由 _verify/build_bank.py 生成，不要手改；季更时重新生成并整体替换。part2 的 sample_answer 是教研范文，只在报告里作为「参考范例」出现，练习中不下发。",
+ "version": "2026q1",
+ "families": [
+  {
+   "key": "study",
+   "part1": [
+    {
+     "id": "p1-q1-study",
+     "topic": "Study",
+     "questions": [
+      "Do you work or are you a student?",
+      "What subject are you studying?",
+      "Why did you choose that subject?",
+      "What would you like to do in the future?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-study-2",
+     "topic": "Study",
+     "questions": [
+      "What are the most popular subjects in China?",
+      "Do you think it's important to choose a subject you like?",
+      "Are you looking forward to working?",
+      "Do you prefer to study in the mornings or in the afternoons?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-study-3",
+     "topic": "Study",
+     "questions": [
+      "Is your subject interesting to you?",
+      "Is there any kind of technology you can use in study?",
+      "What kind of learning method helps you?",
+      "How many hours a week do you study for?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-study-4",
+     "topic": "Study",
+     "questions": [
+      "Is there any difference between the study life of you and your parents?",
+      "Where is your school?",
+      "Do you like your school?",
+      "Is there anything you want to change about your school?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-study-5",
+     "topic": "Study",
+     "questions": [
+      "Do you think your school is a good place to study?",
+      "What is the environment like at your school?",
+      "How important is interest in study?",
+      "Which subject do you find challenging?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-work",
+     "topic": "Work",
+     "questions": [
+      "What work do you do?",
+      "Why did you choose to do that type of job?",
+      "Do you like your job?",
+      "Do you miss being a student?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-work-2",
+     "topic": "Work",
+     "questions": [
+      "Is it very interesting?",
+      "Is there any kind of technology you use at work?",
+      "Can you manage your time well when you work?",
+      "Who helps you most at work?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-work-3",
+     "topic": "Work",
+     "questions": [
+      "How many hours a week do you work for?",
+      "Do you currently have a good work environment?",
+      "What do you think could be improved at your workplace?",
+      "Have you ever thought about changing jobs?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-work-4",
+     "topic": "Work",
+     "questions": [
+      "What do you think would be challenging when you start working in the future?",
+      "Is there a place in your company that makes you feel relaxed?",
+      "What are the advantages of a company having a relaxation room?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-doing-something-well",
+     "topic": "Doing something well",
+     "questions": [
+      "Do you have an experience that you did something well?",
+      "Do you have an experience that your teacher thought you did a good job?",
+      "Do you often tell your friends when they do something well?"
+     ],
+     "challenge": []
+    }
+   ],
+   "part2": [],
+   "part3": []
+  },
+  {
+   "key": "places",
+   "part1": [
+    {
+     "id": "p1-q1-hometown",
+     "topic": "Hometown",
+     "questions": [
+      "Has your hometown changed much these years?",
+      "Is that a big city or a small place?",
+      "How long have you been living here?",
+      "For you, what benefits are there living in a big city?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-hometown-2",
+     "topic": "Hometown",
+     "questions": [
+      "Is there anything you dislike about it?",
+      "What do you like most about your hometown?",
+      "Where in your country do you live?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-accommodation",
+     "topic": "Accommodation",
+     "questions": [
+      "Are the transport facilities in your city very good?",
+      "Which room does your family spend most of the time in?",
+      "Do you live in a house or a flat?",
+      "Do you plan to live here for a long time?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-accommodation-2",
+     "topic": "Accommodation",
+     "questions": [
+      "Do you live alone or with your family?",
+      "How long have you lived there?",
+      "What do you usually do in your house/flat/room?",
+      "Which is your favourite room in your home?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-accommodation-3",
+     "topic": "Accommodation",
+     "questions": [
+      "What can you see when you look out the window of your room?",
+      "Would you be willing to live in the countryside in the future?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-the-area-you-live-in",
+     "topic": "The area you live in",
+     "questions": [
+      "Do you like the area that you live in now?",
+      "Do you think the area you live in now is suitable for people of all ages?",
+      "Are people in your area friendly?",
+      "How has your area changed in recent years?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-the-area-you-live-in-2",
+     "topic": "The area you live in",
+     "questions": [
+      "Do you know any famous people in your area?",
+      "Where do you like to go in your area?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-scenery",
+     "topic": "Scenery",
+     "questions": [
+      "Do you look out the window at the scenery when travelling by bus or car?",
+      "Do you take photos of the scenery outside the car window?",
+      "Do you prefer the mountains or the sea?",
+      "What are the most beautiful sights you have seen while travelling?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-scenery-2",
+     "topic": "Scenery",
+     "questions": [
+      "Do you prefer views in urban areas or rural areas?",
+      "Do you prefer views in your own country or in other countries?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-buildings",
+     "topic": "Buildings",
+     "questions": [
+      "Do you take photos of buildings?",
+      "Is there a building that you would like to visit?",
+      "Are there tall buildings near your home?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-public-places",
+     "topic": "Public places",
+     "questions": [
+      "Have you ever talked with someone you don't know in public places?",
+      "Do you wear headphones in public places?",
+      "Would you like to see more public places near where you live?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-crowded-places",
+     "topic": "Crowded places",
+     "questions": [
+      "Is the city where you live crowded?",
+      "Is there a crowded place near where you live?",
+      "Do you like crowded places?",
+      "When was the last time you were in a crowded place?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-museums",
+     "topic": "Museums",
+     "questions": [
+      "Do you like visiting museums?",
+      "How often do you visit museums?",
+      "Are there any museums in your hometown?",
+      "Do you think there should be more museums in your hometown?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-going-out",
+     "topic": "Going out",
+     "questions": [
+      "Do you bring food or snacks with you when going out?",
+      "Do you always take your mobile phones with you when going out?",
+      "Do you often bring cash with you?",
+      "How often do you use cash?"
+     ],
+     "challenge": []
+    }
+   ],
+   "part2": [
+    {
+     "id": "p2-q1-your-favourite-place-in-your-home-where-you-can-",
+     "title": "Describe your favourite place in your home where you can relax.",
+     "cue_card": [
+      "Where it is",
+      "What it is like",
+      "What you enjoy doing there",
+      "and explain why you feel relaxed at this place"
+     ],
+     "challenge": [],
+     "sample_answer": "My favourite place in my home where I like to relax is actually the living room. I know that most young people say their bedroom, but in fact, my bedroom is quite small and not amazingly comfortable or interesting. The living room is by far the most cozy room in the house – it's warm, has a lovely sofa and armchairs. It has a great TV, rugs, little tables, amazing pictures on the walls. There's something about the room that makes everyone who spends time in it feel comfortable. My friends or family friends come round and all feel comfortable in our living room. This is also because my mother is a great host – she's always very relaxed and welcoming of guests. She doesn't stand on ceremony like a lot of traditional parents, but she warmly welcomes visitors and makes them feel at home. The living room is laid out and decorated in such a way that people seem to feel especially comfortable. I do a lot there… I study on my lap there on the sofa… I watch TV there, I play with the pet cat we have there, I nap in the armchair… We even have dinner there sometimes. So, I do pretty much everything there really… The atmosphere is relaxing, the lighting is comfortable and tasteful and it's big enough to feel there is enough space, but also small enough to feel warm and cozy, especially in winter when it's bitterly cold outside. The view from the window is also really pleasant too."
+    },
+    {
+     "id": "p2-q1-a-shopping-mall",
+     "title": "Describe a shopping mall.",
+     "cue_card": [
+      "What its name is",
+      "Where it is",
+      "How often you visit it",
+      "and what you usually buy at the mall"
+     ],
+     "challenge": [],
+     "sample_answer": "The shopping mall I visit most frequently is called The MixC. It's arguably the most popular mall in my city. It's located right in the CBD area, the city center. What I love about it is that it's directly connected to the subway station. You don't even need to go outside; you just get off the train, walk through an underground tunnel, and boom, you are in the mall. This is super convenient, especially in summer when it's scorching hot outside. I usually go there about two or three times a month, mostly on weekends. It's my go-to place for a bit of retail therapy or just to hang out with friends. As for what I buy, well, it depends. The mall is huge. On the ground floor, it's full of luxury brands like LV and Gucci. To be honest, I mostly just do window shopping there because, you know, I can't really afford them yet! Where I actually spend my money is usually on the basement floor, the B1 level. There is a massive variety of food there. I often buy bubble tea—there's always a long queue at Heytea—or grab some snacks. I also shop at fast-fashion brands like Uniqlo or Zara because they are affordable and trendy."
+    },
+    {
+     "id": "p2-q1-a-place-with-a-lot-of-trees-that-you-would-like-",
+     "title": "Describe a place with a lot of trees that you would like to visit (e.g. a forest, oasis).",
+     "cue_card": [
+      "Where it is",
+      "How you knew this place",
+      "What it is like",
+      "and explain why you would like to visit it"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd really like to visit Zhangjiajie National Forest Park in Hunan Province, which I first discovered through the movie Avatar. Those floating mountains in the film were actually inspired by the towering sandstone pillars there. Zhangjiajie is famous for its thousands of quartzite sandstone pillars that rise dramatically from the ground, some reaching over 200 meters high. The entire area is covered in lush, dense forest with ancient trees creating a misty, almost mystical atmosphere. There are also glass bridges suspended between the peaks, offering breathtaking views of the forest canopy below. The park is home to rare plants and wildlife, including the golden pheasant and giant salamanders. I'm eager to visit because I've always been fascinated by unique natural formations, and Zhangjiajie looks absolutely otherworldly in photos. As someone who spends most of my time in urban environments, I crave the peace and tranquility that only ancient forests can provide. I imagine walking through those mist-covered trails would be incredibly therapeutic. Plus, I think experiencing China's natural heritage firsthand would give me a deeper appreciation for the country's diverse landscapes beyond just the famous historical sites. The combination of adventure and serenity really appeals to me."
+    },
+    {
+     "id": "p2-q1-an-interesting-building-you-saw-during-a-trip",
+     "title": "Describe an interesting building you saw during a trip.",
+     "cue_card": [
+      "Where you saw it",
+      "What it looks like",
+      "What you have known about it",
+      "and explain why you think it is interesting"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to talk about the Guangzhou Opera House that I visited during a family trip to Guangzhou last summer. It's located in the Pearl River New Town area, right along the riverfront. The building looks absolutely stunning - it has this very modern, flowing design that looks almost like two smooth stones sitting by the water. The exterior is covered in granite and glass, and the shape is really unique with these curved, organic lines. At night, it's beautifully lit up and reflects in the Pearl River, which makes it even more impressive. I learned that it was designed by a famous British-Iraqi architect named Zaha Hadid, and it opened in 2010. It's actually one of the largest theaters in southern China and hosts opera, concerts, and other performances. The interior is just as striking as the outside, with this flowing design continuing throughout the building. What I found most interesting was how the building seems to change depending on where you look at it from and what time of day it is. From one angle, it looks like a spaceship, and from another, it resembles flowing water or wind. The way it integrates with the surrounding landscape is really clever too - it doesn't feel like it was just dropped there, but like it grew out of the riverbank naturally. It made me appreciate how modern architecture can be both functional and artistic. The building itself is almost like a piece of sculpture."
+    },
+    {
+     "id": "p2-q1-a-natural-place-e-g-parks-mountains",
+     "title": "Describe a natural place (e.g. parks, mountains).",
+     "cue_card": [
+      "Where this place is",
+      "How you knew this place",
+      "What it is like",
+      "and explain why you like to visit it"
+     ],
+     "challenge": [],
+     "sample_answer": "One of the most breathtaking natural places I have ever visited is the Banff National Park in Alberta, Canada. Nestled in the heart of the Rocky Mountains, Banff is not just a national park, it's a sanctuary of majestic landscapes and wildlife. I first learned about Banff through a travel documentary. The stunning visuals of turquoise lakes, snow-capped peaks, and lush forests were so captivating that I promised myself I would visit it one day. The following year, I made that dream a reality. Banff National Park is like a slice of paradise. The park is vast, covering over 6,000 square kilometers of pristine wilderness. It features some of the most picturesque sceneries such as Lake Louise and Moraine Lake, whose waters reflect the most incredible shades of blue I've ever seen. The peaks of the Canadian Rockies tower over the landscape, providing an awe-inspiring backdrop. There are numerous trails for hiking, which range from easy walks to challenging treks, each offering unique views and encounters with wildlife like elk and bears. I particularly love visiting Banff because it offers a profound sense of peace and connection with nature. The fresh mountain air and the tranquility of the forests and lakes provide a perfect escape from the hustle and bustle of city life. Each visit feels like a new adventure as there's always something different to see or do, whether it's hiking, canoeing, or simply enjoying the natural beauty. This place holds a special spot in my heart because it reminds me of the power and beauty of the natural world, and it recharges my spirit every time I visit. It's a reminder of how important it is to preserve these natural wonders for future generations."
+    }
+   ],
+   "part3": [
+    {
+     "id": "p3-q1-your-favourite-place-in-your-home-where-you-can-",
+     "asks": [
+      "Why is it difficult for someone to relax?",
+      "Do people in your country exercise after work?",
+      "What is the place where people spend most of their time in their home?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-your-favourite-place-in-your-home-where-you-can--2",
+     "asks": [
+      "Do you think there should be classes for training young people and children to relax?",
+      "Which is more important, mental relaxation or physical relaxation?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-shopping-mall",
+     "asks": [
+      "Why do people like shopping?",
+      "Do you think spending money makes people happy?",
+      "Why do people buy things they don't need?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-place-with-a-lot-of-trees-that-you-would-like-",
+     "asks": [
+      "Why do people like visiting places with trees or forests?",
+      "Are natural views better than city views?",
+      "Do all people need some nature?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-an-interesting-building-you-saw-during-a-trip",
+     "asks": [
+      "Should all scenic spots charge an entry fee?",
+      "ls visiting scenic spots the best choice for us while travelling?",
+      "Why do some people like to live in big cities?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-an-interesting-building-you-saw-during-a-trip-2",
+     "asks": [
+      "ls it necessary for tourists to go to visit landmarks when travelling in a place?",
+      "Which do most people prefer, living in a bungalow or in a tall building?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-natural-place-e-g-parks-mountains",
+     "asks": [
+      "What kind of people like to visit natural places?",
+      "What are the differences between a natural place and a city?",
+      "Do you think that going to the park is the only way to get close to nature?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-natural-place-e-g-parks-mountains-2",
+     "asks": [
+      "What can people gain from going to natural places?",
+      "Do you think it is a good idea to let animals stay in local parks for people to see?"
+     ],
+     "challenge": []
+    }
+   ]
+  },
+  {
+   "key": "society",
+   "part1": [
+    {
+     "id": "p1-q1-pets-and-animals",
+     "topic": "Pets and Animals",
+     "questions": [
+      "Did you have any pets when you were a child?",
+      "Do you like to see animals in the zoo?",
+      "What's your favorite animal?",
+      "What is the most popular animal in China?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-rules",
+     "topic": "Rules",
+     "questions": [
+      "Are there any rules for students at your school?",
+      "Do you think students would benefit more from more rules?",
+      "Do you have a teacher who does his or her job very well?"
+     ],
+     "challenge": []
+    }
+   ],
+   "part2": [],
+   "part3": []
+  },
+  {
+   "key": "events",
+   "part1": [
+    {
+     "id": "p1-q1-days-off",
+     "topic": "Days off",
+     "questions": [
+      "Do you usually spend your day off with parents or friends?",
+      "What do you often do on your days off?",
+      "When was the last time you had a few days off?",
+      "What would you like to do if you had a day off tomorrow?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-dreams",
+     "topic": "Dreams",
+     "questions": [
+      "Do you often remember your dreams?",
+      "Are you interested in others' dreams?",
+      "Do you want to make your dreams come true?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-walking",
+     "topic": "Walking",
+     "questions": [
+      "Do you walk a lot?",
+      "Did you often go outside to have a walk when you were a child?",
+      "Why do people like to walk in parks?",
+      "Where would you like to take a long walk if you had the chance?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-morning-routines",
+     "topic": "Morning routines",
+     "questions": [
+      "What is your morning routine?",
+      "Do you like to get up early in the mornings?",
+      "What do you usually eat for breakfast?",
+      "Do you think breakfast is important?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-morning-routines-2",
+     "topic": "Morning routines",
+     "questions": [
+      "Are there any differences between the mornings of your childhood and now?",
+      "Would you like to change your morning routine?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-hobbies",
+     "topic": "Hobbies",
+     "questions": [
+      "Do you have any hobbies?",
+      "Did you have any hobbies when you were a child?",
+      "Do you have the same hobbies as your family members?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-food",
+     "topic": "Food",
+     "questions": [
+      "What is your favourite food?",
+      "What kind of food did you like when you were young?",
+      "Do you eat different foods at different times of the year?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-childhood-activities",
+     "topic": "Childhood activities",
+     "questions": [
+      "What were your favourite activities when you were a child?",
+      "Did you prefer to do activities alone or with a group of people when you were a child?",
+      "Do you think children today play the same games as you did when you were a child?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-growing-vegetables",
+     "topic": "Growing vegetables",
+     "questions": [
+      "Are you interested in growing vegetables and fruits?",
+      "Is growing vegetables popular in your country?",
+      "Do many people grow vegetables in your city?",
+      "Do you think it's easy to grow vegetables?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-taking-a-break",
+     "topic": "Taking a break",
+     "questions": [
+      "How often do you take a break?",
+      "What do you usually do during a break?",
+      "Do you take a nap when you are taking your rest?",
+      "How do you feel after taking a nap?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-sharing",
+     "topic": "Sharing",
+     "questions": [
+      "Did your parents teach you to share when you were a child?",
+      "What kind of things do you like to share with others?",
+      "What kind of things are not suitable for sharing?",
+      "Do you have anything to share with others recently?"
+     ],
+     "challenge": []
+    }
+   ],
+   "part2": [
+    {
+     "id": "p2-q1-a-time-when-you-felt-proud-of-a-family-member",
+     "title": "Describe a time when you felt proud of a family member.",
+     "cue_card": [
+      "When it happened",
+      "Who the person is",
+      "What the person did",
+      "and explain why you felt proud of him/her"
+     ],
+     "challenge": [],
+     "sample_answer": "A time when I felt really proud of a member of my family was when my elder brother completed a 28 mile marathon around the city. This was a huge achievement, as a marathon is a pretty long run. He gathered a lot of sponsorship from people, and the money went to an animal rescue charity. He trained for months to run the marathon. He didn't just want to walk the distance like some people – he wanted to actually do the best he could and run the whole 28 miles. He's not really much of a sporty person, so I was surprised that he wanted to do this, and put so much effort into the training. I'm also really surprised how well he did. He was in the top 30 people to cross the finish line first – there were hundreds of contestants in the race. I'm proud of his achievement because I think it's really admirable when a person decides to take on a challenge which comes difficult to them at first. Like I said, he isn't really much of a sporty guy, so it was more challenging for him than some guys who love sports. This is what I admire the most – it's not easy to take on something that doesn't come so easily to you, and I am not sure what motivated him, but he seemed really inspired to run this marathon and to put all his energy and effort into it. So, I admire him for this, and I think this kind of determination is a very good quality in a person. My family and I watched him from various places along the route, and cheered him on as he passed. It inspired me to want to do something similar when I get the chance. I think I will take part in a marathon next time my city hosts one, or a triathlon or something like this. I think people can get very motivated by seeing and supporting the achievements of others. My brother really motivated me both with his attitude and his success in entering and running this marathon."
+    },
+    {
+     "id": "p2-q1-an-occasion-when-you-were-not-allowed-to-use-a-m",
+     "title": "Describe an occasion when you were not allowed to use a mobile phone.",
+     "cue_card": [
+      "When it was",
+      "Where you were",
+      "Why you were not allowed to use it",
+      "and explain how you felt about that"
+     ],
+     "challenge": [],
+     "sample_answer": "Haha, I remember quite a few situations in which I was not permitted to use a mobile phone, but the last time was in hospital a few weeks ago. I had to have my elbow X-rayed because I had fallen over on an incredibly slippery floor tile outside after it had snowed one morning. Initially, I didn't think I'd done much harm – it hurt a little bit, and after about 24 hours a dark bruise appeared, but I didn't think it was anything too serious, so I didn't go to the doctors or the hospital. Although the bruise had gone away after a few days, the aching feeling in the arm continued, as well as a swelling under the skin at the point of the elbow. So, that's the reason I decided, eventually, perhaps a bit too late, that I should go to the local hospital for a proper check. The doctor said it seemed possible that I had fractured the elbow, and ordered me to take an X-ray. Well, when you go into the X-ray room you are not allowed to carry your mobile phone for safety reasons - something related to the radiation that comes from the X-ray machine. You have to leave your phone outside of the room. I was in there for about 30 minutes. So, during that time I was not allowed to carry my phone. I didn't really mind not having my phone with me to be honest – it's quite nice to be relieved from it - relieved from feeling obliged to read and respond to messages from friends and colleagues. Another recent occasion was when I did my speaking examination. Like the one I'm doing now! It was about a month ago. All the candidates had to leave their phones with the IELTS supervisor and security personnel before going into the waiting room and signing in to the test centre. This is for security reasons - to make sure candidates don't take audio recordings of the speaking tests, or so that their phones don't go off and disturb the test. So, most reasons we are not allowed to use our phones are in situations when there is a security or safety concern."
+    },
+    {
+     "id": "p2-q1-an-occasion-when-many-people-were-smiling",
+     "title": "Describe an occasion when many people were smiling.",
+     "cue_card": [
+      "When it happened",
+      "Who you were with",
+      "What happened",
+      "and explain why many people were smiling"
+     ],
+     "challenge": [],
+     "sample_answer": "The time that sticks firmly in my mind when lots of people were smiling in one place, was when a group of us from my university went to see a comedy performance at the local theatre. It was a sort of end-of-semester thing – we went to dinner, then went to see this great Korean comedy show. It was pretty hilarious really, and a sort of slap-stick humour. Lots of costumes and antics on stage, and acrobatics and conjuring tricks too. So, the whole group I went with was really happy for two reasons: firstly because it was the end of the semester and the holiday was about to start, and secondly because it was a particularly amusing show, with lots of variety. Afterwards we went out for drinks and talked about the bits we liked the most. The humour was a little different to the kinds of humour we were used to because it was a Korean performance, and they have a slightly different style of humour, which I found really quite interesting. So, it was kind of nice to do something different for a change, and it gave us an insight into another culture too. I think performances like this should be encouraged more, as they do help you forget about your daily grind, and just let go and enjoy being entertained. I hope that we can find more performances like this, as I think that it's important to fund and support arts and performance, and it brings people together in a unique way. Because I'm not so into sporting activities, and I don't really like bars or crowded nightclubs and places like this, I'd like to spend more time with friends going to such performances. I hope they become more popular, as I believe it can bring people together, and humour is a very important aspect of life. It helps us really calm down and makes us realise that life doesn't always have to be really serious."
+    },
+    {
+     "id": "p2-q1-a-time-when-you-gave-advice-to-others",
+     "title": "Describe a time when you gave advice to others.",
+     "cue_card": [
+      "When it was",
+      "To whom you gave the advice",
+      "What the advice was",
+      "and explain why you gave the advice"
+     ],
+     "challenge": [],
+     "sample_answer": "Well, a memorable occasion that springs to mind happened about two years ago, during the Spring Festival break when I went back to my hometown. I gave this advice to my grandmother. She's in her late 70s and, to be honest, she's always been a bit technophobic. While everyone else in the family was busy grabbing digital Red Packets on their phones during the holiday dinner, she was just sitting there with her old-fashioned 'brick phone,' looking a bit left out. So, the advice I gave her was to finally embrace technology and switch to a smartphone. But it wasn't just a suggestion; I actually sat down with her for a whole afternoon and gave her a crash course on how to use WeChat. I advised her to stop worrying about typing characters—which is hard for her eyesight—and instead, I taught her how to use the 'hold-to-talk' function to send voice messages. I also strongly recommended that she learn how to make video calls. I told her, 'Grandma, this way, you can actually see us when we are back in the city, not just hear our voices.' The reason I gave this advice was mainly to bridge the digital divide between us. In China nowadays, if you don't use WeChat, you're basically cut off from social life. I really wanted her to feel connected and involved in our family group chats, rather than waiting for a traditional phone call once a week. It took some patience, but she eventually got the hang of it. Now, she sends me 60-second voice messages every morning, so I guess my advice really paid off!"
+    },
+    {
+     "id": "p2-q1-a-bicycle-motorcycle-car-trip-you-would-like-to-",
+     "title": "Describe a bicycle/motorcycle/car trip you would like to go on.",
+     "cue_card": [
+      "Who you would like to go with",
+      "Where you would like to go",
+      "When you would like to go",
+      "and explain why you would like to go by bicycle/motorcycle/car"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to do a car trip across the USA actually. I've seen in plenty of films that the country is really geared towards road trips and has a history of bike and car road trips actually. I think I'm attracted to this idea for two main reasons: firstly because I speak quite good English and so I think I would be able to talk to people along the way, ask for directions and help if necessary, and chat to the locals at different places we might stop off at along the way; and secondly, because I just love the idea of going on a road trip in a foreign country. Somehow, it's a little more exciting, because you've got that sense of newness, of discovery and adventure when you're abroad. I'd like to go with my best friend, Yaxar, because he's confident, speaks great English, and he's also quite tough and strong, so if we got into trouble, I think he'd be able to deal with pretty much any situation. Also, we share some of the same interests and he's a good conversationalist. I think he'd make a great travelling companion and he'd be reliable and probably a good navigator too. Also, he can drive so we could take it in turns to drive the car. Id' choose to go towards the end of the summer when it's not too hot there but not cold either, so that we could stop in different places, perhaps go hiking or sightseeing and feel quite comfortable. I think going by car with a friend is much better than going to just one place by plane and then staying there. You get to control the trip more, and decide when you want to rest and see a variety of places along the way, as well as change your plans and route if you feel like it. I like the sense of freedom that I think a road trip would offer."
+    },
+    {
+     "id": "p2-q1-a-music-event-that-you-didn-t-enjoy",
+     "title": "Describe a music event that you didn't enjoy.",
+     "cue_card": [
+      "What it was",
+      "Who you went with",
+      "Why you decided to go there",
+      "and explain why you didn't enjoy it"
+     ],
+     "challenge": [],
+     "sample_answer": "The event I'd like to talk about is an outdoor music festival I went to last summer. It was held in a huge park in the suburbs of my city. I went there with a group of my university friends. We had been planning this trip for weeks because one of our favorite bands was the headliner—the main act of the night. We were super excited and thought it would be the perfect way to blow off some steam after our final exams. However, the experience turned out to be a total nightmare. The main reason I didn't enjoy it was the weather. The forecast said it would be cloudy, but halfway through the concert, it started to pour with rain. Since it was an open-air event, there was nowhere to hide. Within minutes, we were soaked to the bone. To make matters worse, the ground turned into a giant mud bath. My brand-new sneakers were completely ruined by the sticky mud. Also, because of the rain, the sound system started having technical issues. The microphone kept cutting out, so we couldn't even hear the singer's voice clearly. We were just standing there, shivering in the cold rain, surrounded by thousands of people packed like sardines, trying to listen to static noise. By the time we finally left, we were exhausted, hungry, and covered in mud. It was definitely a huge letdown and a waste of money. I don't think I'll go to an outdoor festival again unless the weather is guaranteed to be perfect."
+    },
+    {
+     "id": "p2-q1-a-time-when-you-used-imagination",
+     "title": "Describe a time when you used imagination.",
+     "cue_card": [
+      "When this happened",
+      "Why you need to use imagination",
+      "How you used your imagination",
+      "and explain how you felt about this experience"
+     ],
+     "challenge": [],
+     "sample_answer": "A time when I distinctly recall using my imagination a lot is when I was in middle school and we were set a project about outer space by our teacher. We all had to work in teams of four or five other students, choose an aspect of space, anything related to space that we liked, and design a poster, and each participate in a presentation – you know, each person talks about a different part of the chosen topic before the class. We had a couple of weeks to plan this together. My group chose The Moon, and we broke the topic down into 4 parts. One of us talked about the science of the moon, you know, the physics and where the moon was located and how far away it was and what the composition of the planet is. The other talked about the history of man and the moon, satellites, moon landings, things like this. The other person showed pictures of the moon from different times in history, pictures by Russian astronauts, Chinese, and American moon- landing photos. And my part was to talk about myths and stories related to the moon throughout history. I decided to also accompany my talk with a big collage, a sort of poster that combined the different myth images into one big picture. I had to really use my imagination to choose which were the best myth images to draw and how to combine them. It's quite hard explain really, but it really required quite a bit of thought and imagination because I'm quite proud of my art abilities, and I'm good at drawing, so I wanted to kind of show off a little bit about my skills. So, I spent quite a long time creating one big design which focused on all the key myths about the moon that I had read about. I felt great about the end result and honestly I think I did a great job. I think my imaginative skills and my artistic skills come from my father, who always told me stories as a child in bed and encouraged me to play all number of imaginative games. I think we learn a lot from stories when we are children, and those usually inspire our imagination."
+    },
+    {
+     "id": "p2-q1-a-time-when-you-encouraged-someone-to-do-somethi",
+     "title": "Describe a time when you encouraged someone to do something that he/she didn't.",
+     "cue_card": [
+      "Who he or she is",
+      "What you encouraged him/her to do",
+      "How he/she reacted",
+      "and explain why you encouraged him/her to do it"
+     ],
+     "challenge": [],
+     "sample_answer": "There is one time that sticks in my mind – the time when I had to really persuade a friend of mine to come out with us on a two-night trip in a village a few hours outside of Beijing. I can't recall the exact name of the place off-hand, because it's not a really well-known tourist site or anything like this. It's a small, really old village set in the foothills of a low mountain range, and it's famous for a particular type of roast fish, and oven-roasted lamb leg. It's also got quite a few really interesting mountain walks around it, and a couple of places of historical interest – a temple dedicated to fertility, where in ancient times women would go to if they were having problems in conceiving, and a Taoist cave. I, and two friends had been there before a couple of times and we were fairly familiar with the village, and knew a really cool place to stay – a sort of family-run guest house where you could rent bedrooms around a central courtyard in the oldest part of the village. Anyway, one friend of mine really didn't fancy coming, because I think she didn't like the idea of staying in an old village, in fairly basic accommodation, and was concerned about being cold at nights and things like this. She really likes her creature comforts, you see, and doesn't like hiking in hills and exerting herself with physical activities! It took me a few days to encourage her that it would do her good, it would be an interesting cultural experience, character- building and adventurous. She was very reluctant, at first, and didn't really like me pressurizing her, but after a couple of days of convincing her it was genuinely a lovely place with friendly locals and excellent food, she came round and agreed. I sincerely felt that it would do her good to get out of the city for a bit and have a new experience, a shared experience with us. Also, I love her company, she's fun and entertaining even though she's a bit spoilt!"
+    },
+    {
+     "id": "p2-q1-a-time-when-you-told-an-important-truth-to-your-",
+     "title": "Describe a time when you told an important truth to your friend.",
+     "cue_card": [
+      "When it happened",
+      "Who this friend is",
+      "What kind of truth you told him or her",
+      "and explain what reactions he or she had then"
+     ],
+     "challenge": [],
+     "sample_answer": "A time I remember telling a friend the truth, and finding it quite difficult, too, was when a friend in our social group had a terrible habit of letting everyone else always pay for things, and not putting his hand in his own pocket to offer to pay or even contribute. This kind of situation is usually quite awkward and embarrassing for everyone involved, as nobody wants to seem like they are moaning about money or being mean. But after so many times of this one friend doing this, my friends and I decided it was about time to be up front with him, direct, and address the issue head on. Because I had the closest relationship with this friend, and I am a fairly diplomatic communicator, everyone agreed that it should be me to break this to him, to tell him. So, one evening when we were walking together, I tentatively opened up the topic, and then told him that this habit of his was starting to put us all off and make us feel bad and uncomfortable. At first he was really defensive about it, but after a while he admitted that he sort of had a problem when it came to money and that his parents were very controlling about how much he spent when he went out. It was good that I was direct and talked to him about this, because it brought about mutual understanding and I realized that he wasn't intentionally being mean or taking advantage of us, but he was under a sort of internal pressure from his family that caused him to act like this when he went out with us. Anyway, I felt good about the way I told him the truth – directly but diplomatically – and I felt we all learned a bit from this experience."
+    },
+    {
+     "id": "p2-q1-an-occasion-when-you-lost-your-way",
+     "title": "Describe an occasion when you lost your way.",
+     "cue_card": [
+      "Where you were",
+      "What happened",
+      "How you felt about it",
+      "and explain how you found your way"
+     ],
+     "challenge": [],
+     "sample_answer": "I've lost my way many times actually – I have a terrible sense of direction! But the one time that I remember when I got really stressed and worried was when I was with a friend in London. We had gone on a holiday together and we didn't go out with our mobile phones so we couldn't use GPS maps to help us. We went to see the Tower of London, which was a long walk from where we were staying, and on the way back we got completely lost, and then it started to rain. We managed to get a paper map from a friendly hotel receptionist, but the map was confusing and we got even more lost, especially as the map started to get soaking wet with all the rain. The English weather is really unpredictable. Eventually we gave up and hailed a taxi – taxis are really expensive in London as well, but anyway, eventually we got back to our hostel, showered and dried off. The thing I got nervous about was that London is quite big and we ended up getting lost in some areas that seemed a bit run-down and perhaps not very safe. You have to be very careful in big cities that you don't know, because you don't know which areas are safe or not to go wandering around in, especially when the sun sets and it gets dark. I felt a bit scared at times. Also when you get lost in a foreign country you feel more nervous because you don't feel in control, you're not on familiar territory, so getting lost can be a very unnerving experience. I was so relieved when we eventually got back to the hostel though. Next time I'm in a foreign country I will certainly make sure I have the international service on my phone open, and take my phone so I can use GPS maps!!"
+    },
+    {
+     "id": "p2-q1-a-trip-you-would-like-to-make-again",
+     "title": "Describe a trip you would like to make again.",
+     "cue_card": [
+      "Where and when you went",
+      "Who you made the trip with",
+      "What you did during the trip",
+      "and explain why you would like to make a trip again"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd love to repeat a trip I took to Lijiang, Yunnan Province, about three years ago with my college roommates during our summer break. We spent five days exploring this charming ancient town. During our stay, we wandered through the cobblestone streets of the Old Town, which is a UNESCO World Heritage site. We visited traditional Naxi courtyard houses, tried local specialties like crossing-the-bridge noodles, and spent hours at small cafes listening to folk musicians. One of the highlights was taking a day trip to Jade Dragon Snow Mountain, where we rode the cable car up to see the spectacular glacier views. In the evenings, we'd sit by the canals watching the sunset reflect off the traditional wooden buildings. I'm eager to return because that trip was pure magic - everything felt so peaceful and authentic compared to busy city life. The combination of stunning natural scenery and rich cultural heritage created this perfect escape from modern stress. Plus, our group dynamic was fantastic; we were all completely relaxed and enjoyed each other's company without any pressure or schedules to follow. Looking back, I realize we barely scratched the surface of what Yunnan has to offer. I'd love to explore more of the region, perhaps visit some nearby villages, and experience that same sense of wonder and tranquility again."
+    },
+    {
+     "id": "p2-q1-a-dinner-that-you-really-enjoyed",
+     "title": "Describe a dinner that you really enjoyed.",
+     "cue_card": [
+      "When it was",
+      "What you ate at the dinner",
+      "Who you had dinner with",
+      "and explain why you enjoyed the dinner"
+     ],
+     "challenge": [],
+     "sample_answer": "I had a really enjoyable dinner with my family on my birthday. It was a few months ago, actually. We went for a buffet meal at a big hotel not far from where I live. I love seafood, and this buffet specializes in great seafood – lobsters, crabs, scallops, all sorts. Myself, my mother and father and a friend attended the dinner, and we had a really great time – we ate a tremendous amount of food, and also lots of desserts and wine. I was completely full by the end of it, and frankly felt a little bit sick. I think I had been way too greedy to be honest. But, like I said, I love seafood and this place is excellent for a stunning variety of seafood and also has an incredible range of sweets and pastries and cakes to finish off with. I'll certainly go back again, perhaps when it's the birthday of one of my friends or family members. Everyone had a fantastic time and said they would certainly like to return again in the future. It was a little on the expensive side, but definitely worth it."
+    },
+    {
+     "id": "p2-q1-a-long-journey-you-had",
+     "title": "Describe a long journey you had.",
+     "cue_card": [
+      "Where you went",
+      "Who you had the journey with",
+      "Why you had the journey",
+      "and explain how you felt about the journey"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to share about a road trip I took from Shanghai to Xiamen about three years ago with my two university friends during our spring break. We rented a car and decided to drive the entire coastal route, which took us about 12 hours with stops. We planned this journey because we wanted to visit Xiamen's beaches and try the famous local seafood, but more importantly, we thought a road trip would be more fun and give us freedom to stop wherever we wanted along the way. None of us had done such a long drive before, so it felt like a real adventure. The journey was quite memorable. We took turns driving and created this amazing playlist that we sang along to for hours. We stopped at several small coastal towns we'd never heard of before, tried local snacks at roadside stalls, and even took a detour to see some ancient temples. Around hour eight, we were getting pretty tired and cranky, arguing about directions and whose turn it was to drive. At first, I felt really excited and free - there's something special about being on the open road with your best friends. But as the hours passed, I started feeling exhausted and a bit car sick from all the winding coastal roads. However, when we finally arrived in Xiamen and saw the beautiful sunset over the ocean, all the fatigue melted away. Looking back, even the uncomfortable moments became funny stories we still laugh about today. It really strengthened our friendship."
+    },
+    {
+     "id": "p2-q1-a-time-when-the-electricity-suddenly-went-off",
+     "title": "Describe a time when the electricity suddenly went off.",
+     "cue_card": [
+      "When/where it happened",
+      "How long it lasted",
+      "What you did during that time",
+      "and explain how you felt about it"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to share about a power outage that happened last summer during a particularly hot evening. I was at home with my family, and we were all using air conditioning when suddenly everything went dark around 8 PM. The blackout lasted for about four hours, which felt like an eternity in that sweltering heat. At first, we just sat there waiting, thinking it would come back quickly, but after an hour we realized we needed to do something. We ended up having quite an adventure actually. My mom found some candles, and we moved to the balcony where it was slightly cooler. We played card games by candlelight, something we hadn't done in years. My dad told us stories about his childhood when power outages were more common. We also opened all the windows and used battery-powered fans. Later, we even went downstairs to chat with neighbors who were also sitting outside trying to cool off. Initially, I felt frustrated and annoyed, especially because I couldn't use my phone once the battery died and I was worried about missing important messages. But as the evening progressed, I actually started enjoying it. There was something peaceful about being disconnected from technology and just talking face-to-face with family. It reminded me how much we rely on electricity for everything, and honestly, it was refreshing to have that forced break from screens and social media."
+    },
+    {
+     "id": "p2-q1-an-exciting-activity-you-have-tried-for-the-firs",
+     "title": "Describe an exciting activity you have tried for the first time.",
+     "cue_card": [
+      "What it is",
+      "When/where you did it",
+      "Why you thought it was exciting",
+      "and explain how you felt about it"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to talk about the first time I went bungee jumping, which happened about a year and a half ago at a tourist spot near Guilin during a weekend trip with some friends. We were visiting the area mainly for sightseeing, but when we saw this bungee jumping platform built over a beautiful valley, my friends dared me to try it. I'm usually pretty cautious about extreme sports, but something about the stunning scenery and the encouraging atmosphere made me think \"why not?\" What made it so exciting was definitely the height - we're talking about jumping from about 60 meters high with nothing but a cord attached to your ankles. The anticipation was incredible. Standing on that platform, looking down at the valley below, my heart was pounding so hard I could hear it. The instructor was very professional and kept reassuring everyone, but still, the idea of voluntarily throwing yourself off a cliff goes against every survival instinct. When I actually jumped, I felt this incredible rush of terror and exhilaration mixed together. Those few seconds of free fall felt like an eternity, and then when the cord caught me and I was bouncing up and down, I couldn't stop laughing and screaming at the same time. Afterwards, I felt this amazing sense of accomplishment and euphoria. I was shaking from adrenaline for about an hour, but I also felt incredibly proud that I'd pushed myself out of my comfort zone. It's definitely something I want to try again, maybe somewhere even higher next time."
+    },
+    {
+     "id": "p2-q1-a-time-when-you-first-talked-to-others-in-a-fore",
+     "title": "Describe a time when you first talked to others in a foreign language.",
+     "cue_card": [
+      "When this happened",
+      "Who you talked to",
+      "What you talked about",
+      "and explain how you felt about this experience"
+     ],
+     "challenge": [],
+     "sample_answer": "The time I remember quite clearly when I spoke in a foreign language for the first time properly was when I was introduced to a new foreign teacher in university. I had, to be honest, spoken English, beforehand, but this was the first “real” time I had had a conversation with a native speaker, so I'd like to talk about this. I recall that she was quite friendly and supportive and spent the entire first class giving us lots of opportunities to speak and talk about ourselves, our ambitions, our family and all sorts of things like this – personal things. I found this quite exciting in a way, although I was quite nervous because I was not used to her pronunciation and so I had to concentrate to listen. But I was pleasantly surprised at how much English I could speak when I was asked questions, and the more I spoke the more I felt confident about speaking more! She then put us in groups of four other students and we had little tasks to complete – questions and answers, oral English tasks. She came round to each table and asked us about our answers and chatted to us more. I must say that I quite enjoyed this. Although it wasn't really any different to what my Chinese teachers had done in English lessons, I found it somehow more exciting because it was a native speaker. It was like an opportunity to show and test my language skills with someone who really did speak that language as their first language and I really liked this chance. From this day onwards I became a lot more confident in speaking English, and I often found this teacher in her breaktimes and made an effort to hang out with her a bit, spend a bit of time drinking tea with her, showing her the local sights, and using this opportunity to practice my language skills. So, I will always remember this first day when I got to speak English with this native speaker, and thereafter becoming good friends with her. So, all in all, I felt great about this whole experience."
+    },
+    {
+     "id": "p2-q1-a-time-when-you-saw-something-interesting-on-soc",
+     "title": "Describe a time when you saw something interesting on social media.",
+     "cue_card": [
+      "When it was",
+      "Where you saw it",
+      "What you saw",
+      "and explain why you think it was interesting"
+     ],
+     "challenge": [],
+     "sample_answer": "Something I saw in the social media which I thought was interesting recently was a blog about animals that some guy posted. He was a student from Chengdu, I believe, and he had a real passion for wild animals, and knew all about them. He was a member of a society that goes bird watching on the weekends, and he posted a lot of pictures of birds and animals that he had seen in national parks all over China. It was a real hobby of his, and he also wrote about the animals and their habitats, their breeding habits, eating habits, all sorts. I was really drawn to his level of professionalism, how he presented the information he found, and how he recommended documentaries and other websites where people could learn more about animals. With the rise of social media these days people are able to really indulge and share their passions and interests like never before, and I think this animal-lover's blog is a really good example how one person's passion and interest can be shared online with millions of other interested parties. I first came across him on one of those online blog sites that I subscribe to. I believe he has also just started to do a podcast, too. I am keen on podcasts and I think they're another good way for individuals to have a voice in society and share their thoughts and views on things. It also helps to raise other people's awareness about important issues in the world too. This guy doesn't just teach people about wildlife but also tries to promote environmental initiatives as well. I think the online medium is ideal for promoting these kinds of good causes."
+    },
+    {
+     "id": "p2-q1-a-time-when-you-broke-something",
+     "title": "Describe a time when you broke something.",
+     "cue_card": [
+      "What it was",
+      "When/where that happened",
+      "How you broke it",
+      "and explain what you did after that"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to talk about the time I accidentally broke my smartphone about eight months ago. It was my iPhone that I'd only had for about six months, so it was still relatively new and I was being extra careful with it. This happened on a Tuesday evening when I was at a coffee shop near my university, studying for an important exam the next day. I had been there for about three hours and was getting ready to leave. As I was packing up my books and notes, I placed my phone on top of my textbooks, thinking it would be safe there while I organized everything else. What happened was pretty stupid, honestly. When I picked up my heavy backpack, I didn't realize my phone was still sitting on top of the books underneath it. As I lifted the bag, my phone slid off and fell directly onto the concrete floor of the café. It landed screen-first with this awful cracking sound that every phone owner dreads. When I picked it up, I saw spider web cracks all across the screen, and the corner was completely shattered. I felt my heart sink because I knew repair costs would be expensive, and I was already tight on money as a student. After it happened, I first tried to see if it still worked - fortunately, the touch screen was still responsive despite the cracks. I immediately called my dad to tell him what happened, expecting him to be upset, but he was actually quite understanding. The next day, I took it to a phone repair shop and ended up paying about 800 yuan to get the screen replaced. I also bought a really sturdy phone case right away to prevent this from happening again."
+    },
+    {
+     "id": "p2-q1-an-important-decision-you-made-with-the-help-of-",
+     "title": "Describe an important decision you made with the help of others.",
+     "cue_card": [
+      "Who helped you make it",
+      "What the decision was",
+      "When it happened",
+      "and explain how you felt about it"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to talk about choosing my university major, which was a really tough decision I made during my final year of high school about two years ago. The people who helped me were my parents, my English teacher Mr. Liu, and my cousin who was studying at university. I was really confused between studying international business, which seemed practical, and English literature, which I genuinely loved but worried wouldn't lead to good job opportunities. This decision process lasted about two months, from October to December. My parents kept pushing for business because they thought it was safer financially. But Mr. Liu encouraged me to follow my passion since I'd always excelled in his classes and enjoyed analyzing literature. My cousin gave me the most balanced perspective - she said I should consider what I could see myself doing every day for the next 40 years. The turning point came when Mr. Liu arranged for me to attend a university literature seminar. Sitting in that lecture hall, discussing themes and ideas with other students, I felt genuinely excited about learning. My cousin then helped me research career paths for English majors, showing me it wasn't as limiting as I'd thought. I finally chose English literature, and I felt both nervous and excited about it. Having different perspectives really helped me make a more informed choice. My parents were initially worried, but they've been supportive. Two years later, I'm really happy with my decision and doing well in my studies."
+    },
+    {
+     "id": "p2-q1-a-time-when-you-waited-for-something-special-to-",
+     "title": "Describe a time when you waited for something special to happen.",
+     "cue_card": [
+      "What you waited for",
+      "Where you waited",
+      "Why it was special",
+      "and explain how you felt while you were waiting"
+     ],
+     "challenge": [],
+     "sample_answer": "A time I remember waiting, actually for quite a long time, for something special to happen, was when my friends and I arranged a surprise birthday party for another friend. It's really fun arranging a surprise party. We actually rented a room in a bar-restaurant, and decorated it with balloons and happy birthday signs and things like this, and organised with the bar owner to lay on a menu of drinks and snacks. Anyway, because it was a surprise party, we obviously didn't tell him that we had arranged all this. One of us simply sent him a message and asked if he'd like to meet for a drink in that bar, on Saturday night. He replied yes. And they arranged to meet there at 8pm on that Saturday. In reality, all of us were waiting there – about 15 of us in total – all with birthday gifts and streamers and so on. So, Saturday night came and we all waited there… and we waited… and we waited… 8 o'clock came and went… and he still hadn't arrived…. We started to get worried. That one friend who had arranged to meet him, texted him, but no reply…. And we continued to wait…. And then it became 9 o'clock… and still he hadn't replied or turned up. We began to get incredibly concerned. It was very out of character for this friend to be late, let alone ignore a text message. It was very strange. In the end, we found that he had had an accident and had to go to hospital. It was not a serious accident, but that's what had delayed him. And in the accident his mobile phone battery had died and he couldn't receive messages. And that's why we had to wait!"
+    },
+    {
+     "id": "p2-q1-a-talk-you-gave-to-a-group-of-people",
+     "title": "Describe a talk you gave to a group of people.",
+     "cue_card": [
+      "Who you gave the talk to",
+      "What the talk was about",
+      "Why you gave the talk",
+      "and explain how you felt about the talk"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to talk about a presentation I gave to my classmates last semester about sustainable living practices. This was for my Environmental Science course, and I had to present to about 25 students in my class. The talk was about simple ways college students can reduce their environmental impact in daily life. I covered things like reducing plastic waste, saving energy in dorms, buying second-hand clothes, and choosing more sustainable food options. I tried to make it practical rather than preachy, focusing on small changes that wouldn't cost extra money. I chose this topic because I'd been trying to live more sustainably myself and realized many of my classmates wanted to help the environment but didn't know where to start. Our professor had given us freedom to pick any environmental topic, so I thought this would be most useful for everyone. Honestly, I was really nervous beforehand because I'm not usually comfortable speaking in front of groups. My hands were shaking when I started, and I was worried people would find it boring or think I was being too serious. But once I got into it, I felt more confident, especially when I saw people taking notes and nodding along. Afterwards, several classmates came up to ask questions and said they found it helpful. One girl even started bringing reusable containers to the cafeteria. That made me feel really good about overcoming my nerves and actually making a small difference."
+    },
+    {
+     "id": "p2-q1-a-positive-change-you-made-in-your-life",
+     "title": "Describe a positive change you made in your life.",
+     "cue_card": [
+      "What the change was",
+      "When it happened",
+      "How it happened",
+      "and explain why it was a positive change"
+     ],
+     "challenge": [],
+     "sample_answer": "A positive change I made in my life was to decide to take up mixed martial arts, MMA, as a hobby. I was never especially good at sport, or that bad at sport really – but I was not really that interested or enthusiastic about sports, so I never got involved in much. And that also meant that I didn't really get much exercise. I enjoyed walking a lot, but living in the centre of a huge city, well… it's not an ideal place to go for pleasant walks. Anyway, one day I was eating in a restaurant and a guy was going round handing out leaflets. I took the leaflet and looked at it, and it was advertising a martial arts centre really near to my home. I stopped the guy and asked him a few questions – the type of martial arts looked different to traditional Chinese ones like wushu, and it attracted my attention, it piqued my interest. We got chatting and he said that I could go for two free sessions before committing to a membership – that way I could decide whether I liked the classes or not. So, I decided to go for the trial lesson the following day, and I loved it. I went to the second free session, and I loved it too. I'd never felt inspired by a physical activity or sport like this before, so it was quite a novelty for me. I signed up and started on the course, and months have gone by and I'm still going twice a week and sometimes also on weekends to. I am aiming to enter a competition this summer – I've made loads of new, motivated and interesting friends, and I've got myself much fitter and stronger. So, all in all, this was a really positive change I made in my life that I'm still really happy with."
+    },
+    {
+     "id": "p2-q1-a-time-when-you-received-good-service-in-a-shop-",
+     "title": "Describe a time when you received good service in a shop/store.",
+     "cue_card": [
+      "Where the shop is",
+      "When you went to the shop",
+      "What service you received from the staff",
+      "and explain how you felt about the service"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to talk about the excellent service I received at a small electronics store near my university last month. It's called Tech Helper and it's located on the main street just outside our campus. I went there because my laptop suddenly stopped working right before my final exams. I was really panicked because all my notes and assignments were on it. When I walked in, I must have looked pretty stressed because the staff member, a guy probably in his thirties, immediately asked if everything was okay. He spent almost an hour diagnosing the problem, even though the store was quite busy. He explained everything in simple terms since I don't know much about computers. It turned out to be a software issue that he could fix on the spot. What really impressed me was that he also backed up all my files to make sure I wouldn't lose anything, and he didn't charge extra for that. The whole repair only cost me 50 yuan, which was much less than I'd expected. He even gave me some tips on how to prevent similar problems in the future. I felt incredibly relieved and grateful. Most repair shops I'd been to before were quite rushed and impersonal, but this guy genuinely seemed to care about helping me. The fact that he took time to explain things and went the extra mile with backing up my files really made my day. I've recommended that shop to several classmates since then."
+    },
+    {
+     "id": "p2-q1-an-experience-when-someone-apologized-to-you",
+     "title": "Describe an experience when someone apologized to you.",
+     "cue_card": [
+      "When it happened",
+      "Who he or she was",
+      "Why he or she apologized to you",
+      "and explain how you felt about it"
+     ],
+     "challenge": [],
+     "sample_answer": "There are not so many times I remember when someone apologized to me to be honest. People don't often say sorry ;) But the time that sticks in my mind the most is when my friend, Liu Xiang, who I also shared a flat with near to campus, apologized to be quite profusely. It was several years ago now and I had been quite upset about some personal problems in my family. He was also upset about some issues with his girlfriend. In fact, we had a big argument one night after dinner because I felt that he had ignored all of my problems and constantly spent all our time together going on and on about his problems and his girlfriend and his feelings. I felt he was selfish. I really needed some support from him, for a change, rather than me always listening to his issues. Anyway, at this dinner I got upset, and then he got quite angry and defensive with me and he walked out of the restaurant in a rage, leaving me sitting there alone. The next day he found me in the library and came to me, gave me a small book as a gift and said he was really sorry. He said he had been reflecting on why I was upset and had realized that he did spend way too much time talking about himself, and no time listening to my problems at a time when I really needed support. He seemed embarrassed and I got the impression he really did care for me. I thanked him and later that day we went for beers together and had a really good laugh. I think it's important to apologise, it can clean the air between friends and promote greater understanding and empathy."
+    },
+    {
+     "id": "p2-q1-a-time-when-you-had-an-unusual-meal",
+     "title": "Describe a time when you had an unusual meal.",
+     "cue_card": [
+      "When you had it",
+      "Where you had it",
+      "Who you had the meal with",
+      "and explain why it was unusual"
+     ],
+     "challenge": [],
+     "sample_answer": "I had an unusual meal which really sticks in my mind, once when I went to Vietnam on holiday. It was a bee salad. Yeah, I know that sounds really strange! But indeed it was a bee salad. It was a salad made of some vegetables and salad leaves, and lots of bees – well, the flesh of bees. Obviously, they did not have their legs and wings and things. Those had been peeled off, I guess. In fact, if it had not been on the menu I would not have known it was a bee salad. At least I would not have known that all those little pieces were bees! Or parts of bees. The taste was, however, not as unusual as you might think. It had a hint of honey flavor, but mainly the dressing (vinegar and oils and spices) covered up any taste that might make one think of bees. It was actually very nice. I had chosen it from the menu mainly because it struck me as something that I may never get the chance to eat ever again. Even the idea seemed quite unusual. I was with a good friend of mine with whom I had been travelling, and we had had a long day in the sun, and I was not that hungry, so I did not want to order anything too big or substantial, but I certainly needed something to eat, and I was feeling in a slightly adventurous mood. I've also tried all sorts of different foods before in my travels around China and Asia, so nothing really surprises me much – but this, when I saw it on the menu, certainly did surprise me! So, I ordered it. I think it's important to try different things in life – it's a bit like challenging one's assumptions – you sometimes never know – what seems strange often isn't that strange when you experience it directly, first hand, yourself. And the bee salad was like that. It was a lot more ‘normal' than anyone would imagine."
+    }
+   ],
+   "part3": [
+    {
+     "id": "p3-q1-a-time-when-you-felt-proud-of-a-family-member",
+     "asks": [
+      "What would children do to make their parents proud?",
+      "What did you do to make your parents proud when you were young?",
+      "What advantages of yours make you proud?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-an-occasion-when-you-were-not-allowed-to-use-a-m",
+     "asks": [
+      "How do young and old people use mobile phones differently?",
+      "What positive and negative impact do mobile phones have on friendship?",
+      "ls it a waste of time to take pictures with mobile phones?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-an-occasion-when-many-people-were-smiling",
+     "asks": [
+      "Do you think people who like to smile are friendlier?",
+      "Why do most people smile in photographs?",
+      "Do people smile more when they are younger or older?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-time-when-you-gave-advice-to-others",
+     "asks": [
+      "Should people prepare before giving advice?",
+      "ls it good to ask advice from strangers online?",
+      "What are the personalities of people whose job is to give advice to others?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-bicycle-motorcycle-car-trip-you-would-like-to-",
+     "asks": [
+      "Which form of vehicle is the most popular in your country? Bikes, cars or motorcycles?",
+      "Do you think air pollution comes mostly from mobile vehicles?",
+      "How are the transportation systems in urban areas and rural areas different?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-music-event-that-you-didn-t-enjoy",
+     "asks": [
+      "What kind of music events do people like today?",
+      "Do you think music education is important?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-time-when-you-used-imagination",
+     "asks": [
+      "Do you think adults can have lots of imagination?",
+      "Do you think imagination is essential for scientists?",
+      "What kinds of jobs need imagination?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-time-when-you-encouraged-someone-to-do-somethi",
+     "asks": [
+      "How can leaders encourage workers to work hard?",
+      "Do you think some people are better than others at persuading?",
+      "When should parents encourage their children?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-time-when-you-told-an-important-truth-to-your-",
+     "asks": [
+      "Do you think telling people truth is important?",
+      "How can you know if someone lies to you?",
+      "Why do people tell white lies?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-an-occasion-when-you-lost-your-way",
+     "asks": [
+      "Why do some people get lost more easily than others?",
+      "Do you think it is important to do some preparation before you travel to new places?",
+      "How can people find their way when they are lost?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-trip-you-would-like-to-make-again",
+     "asks": [
+      "Why do people like travelling?",
+      "What should we prepare before a trip?",
+      "What would happen if no preparation were made before the trip?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-dinner-that-you-really-enjoyed",
+     "asks": [
+      "What's the difference between eating at home and eating out on a special occasion?",
+      "Why do people like to have food on special occasions?",
+      "Is a country's identity associated with its culinary culture?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-long-journey-you-had",
+     "asks": [
+      "Do you think it is a good choice to travel by plane?",
+      "What are the differences between group travelling and travelling alone?",
+      "What do we need to prepare for a long journey?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-long-journey-you-had-2",
+     "asks": [
+      "Why do some people like making long journeys?",
+      "Why do some people prefer to travel in their own country?",
+      "Why do some people prefer to travel abroad?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-time-when-the-electricity-suddenly-went-off",
+     "asks": [
+      "Which is better, electric bicycles or ordinary bicycles?",
+      "Do you think electric bicycles will replace ordinary bicycles in the future?",
+      "Which is better, electric cars or petrol cars?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-an-exciting-activity-you-have-tried-for-the-firs",
+     "asks": [
+      "Why are some people unwilling to try new things?",
+      "Why are some people keen on doing dangerous activities?",
+      "Do you think that children adapt to new things more easily than adults?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-time-when-you-first-talked-to-others-in-a-fore",
+     "asks": [
+      "What difficulties do young people in your country have in learning foreign languages?",
+      "Is it easier for people to learn a new language when they are young or when they get older?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-time-when-you-saw-something-interesting-on-soc",
+     "asks": [
+      "Why do people like to use social media?",
+      "What kinds of things are popular on social media?",
+      "What do you think of making friends on social network?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-time-when-you-broke-something",
+     "asks": [
+      "What kind of things are more likely to be broken by people at home?",
+      "What kind of people like to fix things by themselves?",
+      "Do you think clothes produced in the factory are of better quality than those made by hand?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-an-important-decision-you-made-with-the-help-of-",
+     "asks": [
+      "What kind of decisions do you think are meaningful?",
+      "What important decisions should be made by teenagers themselves?",
+      "Why are some people unwilling to make quick decisions?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-an-important-decision-you-made-with-the-help-of--2",
+     "asks": [
+      "Do people like to ask for advice about their personal life or their work?",
+      "Why do people like to ask others for advice?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-time-when-you-waited-for-something-special-to-",
+     "asks": [
+      "On what occasions do people usually need to wait?",
+      "Who behave better when waiting, children or adults?",
+      "Do you think waiting is harder now?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-talk-you-gave-to-a-group-of-people",
+     "asks": [
+      "What benefits does the internet bring to communication?",
+      "Which one is better, being a communicator or a listener?",
+      "What qualities does a person need to have to be a good communicator?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-talk-you-gave-to-a-group-of-people-2",
+     "asks": [
+      "What qualities do people need to speak in public?",
+      "How important is it to be a good listener when communicating?",
+      "What kinds of people often give speeches?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-positive-change-you-made-in-your-life",
+     "asks": [
+      "What do people normally plan in their daily lives?",
+      "ls time management very important in our daily lives?",
+      "What changes would people often make?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-positive-change-you-made-in-your-life-2",
+     "asks": [
+      "Do you think it is good to change jobs frequently?",
+      "Who do you think would make changes more often, young people or old people?",
+      "Who should get more promotion opportunities in the workplace, young people or older people?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-time-when-you-received-good-service-in-a-shop-",
+     "asks": [
+      "Why are shopping malls so popular in China?",
+      "What are the advantages and disadvantages of shopping in small shops?",
+      "Why do some people not like shopping in small shops?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-time-when-you-received-good-service-in-a-shop--2",
+     "asks": [
+      "What are the differences between online shopping and in-store shopping?",
+      "What are the advantages and disadvantages of shopping online?",
+      "Can consumption drive economic growth?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-an-experience-when-someone-apologized-to-you",
+     "asks": [
+      "Do people in your country like to apologize to each other?",
+      "Why do some people find it hard to apologize?",
+      "Why do some people make feigned apologies?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-time-when-you-had-an-unusual-meal",
+     "asks": [
+      "What are the advantages and disadvantages of eating in restaurants?",
+      "What fast food are there in your country?",
+      "Do people eat fast food at home?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-time-when-you-had-an-unusual-meal-2",
+     "asks": [
+      "Why do some people choose to eat out instead of ordering takeaways?",
+      "Do people in your country socialize in restaurants? Why?",
+      "Do people in your country value food culture?"
+     ],
+     "challenge": []
+    }
+   ]
+  },
+  {
+   "key": "objects",
+   "part1": [
+    {
+     "id": "p1-q1-keys",
+     "topic": "Keys",
+     "questions": [
+      "Do you always bring a lot of keys with you?",
+      "Have you ever lost your keys?",
+      "How can we avoid losing keys?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-gifts",
+     "topic": "Gifts",
+     "questions": [
+      "What kinds of gifts do you usually like receiving?",
+      "Are you good at choosing gifts?",
+      "Have you ever given a person a gift you made yourself?",
+      "What do you consider when choosing a gift?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-shoes",
+     "topic": "Shoes",
+     "questions": [
+      "Do you like shoes or, are you interested in shoes?",
+      "Do you ever buy shoes online?",
+      "Do you prefer comfortable shoes, or good-looking fashionable shoes?",
+      "What kind of shoes do you like the most?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-plants",
+     "topic": "Plants",
+     "questions": [
+      "Have you ever planted trees?",
+      "Where did you plant trees?",
+      "Do you like plants?",
+      "Do you keep plants at home?"
+     ],
+     "challenge": []
+    }
+   ],
+   "part2": [
+    {
+     "id": "p2-q1-something-you-cannot-live-without-not-a-computer",
+     "title": "Describe something you cannot live without (not a computer/.",
+     "cue_card": [
+      "What it is",
+      "What you do with it",
+      "How it helps you in your life",
+      "and explain why you cannot live without it"
+     ],
+     "challenge": [],
+     "sample_answer": "One thing I cannot live without is my bike. I love cycling, and I am part of a cycling club. Cycling has become a really important part of my life, more than just a hobby or an interest. I took up cycling about five years ago, primarily to keep fit, and then I got quite into it. Then I met some people who became my friends, who were part of a local cycling club. I joined the club, and then my hobby took off! I invested in a couple of really good bikes… one for off-road cycling – a kind of mountain bike – and one for road biking. The road bike I also ride to work, too. So, my little adventure into keeping fit became a serious pastime that is a part of my life. So, I couldn't live without my bike. In my free time I always go cycling, even if it's just a short one-hour ride. And on weekends I often go with the club to the mountains – we follow certain routes, choose different places each time, stay in guest houses and hotels, or mountain villages overnight. It's a fantastic way to spend time, get away from the world of work, get out of the city and enjoy being close to nature, compete with yourself and keep fit and healthy, and enjoy the companionship of fellow cycling enthusiasts all at the same time! So, I would say that this bike does help me with my life – hobbies and interests are important in life, and people who have healthy hobbies and goals tend to be healthier in mind and body, I reckon."
+    },
+    {
+     "id": "p2-q1-a-piece-of-technology-not-a-phone-that-you-would",
+     "title": "Describe a piece of technology (not a phone) that you would like to.",
+     "cue_card": [
+      "What it is",
+      "How much it costs",
+      "What you will use it for",
+      "and explain why you would like to own it"
+     ],
+     "challenge": [],
+     "sample_answer": "The piece of technology I've been eyeing for a long time is a drone, specifically the latest DJI Mini. It's incredibly light— I think it weighs less than 250 grams—so you don't need a special license to fly it, which is perfect for a beginner like me. In terms of the price, it's not exactly cheap. The full combo with extra batteries costs around 5,000 RMB. That's a bit of an investment for a student, so I'm planning to wait for the Double 11 shopping festival on JD.com or Taobao to see if I can grab a discount or at least get some free accessories. As for what I'd use it for, mainly for travel photography. China has such amazing landscapes, like the mountains in Yunnan or the coastline in Fujian. Whenever I travel there, I feel like my phone camera just can't capture the full scale of the scenery. With a drone, I could take these stunning aerial shots and record 4K videos from a bird's-eye view. I'd probably edit the footage and post it on Bilibili or my WeChat Moments to share with friends. The reason I really want to own one is that it offers a completely new perspective. We are so used to seeing the world from the ground level, but seeing it from the sky makes everything look cinematic and grand. It would definitely take my travel content to the next level."
+    },
+    {
+     "id": "p2-q1-an-item-on-which-you-spent-more-than-expected",
+     "title": "Describe an item on which you spent more than expected.",
+     "cue_card": [
+      "What it is",
+      "How much you spent on it",
+      "Why you bought it",
+      "and explain why you think you spent more than expected"
+     ],
+     "challenge": [],
+     "sample_answer": "Something that I spent a lot more than I expected on was a jumper I bought the other day, actually, from a boutique store in the city centre. I went out looking for a jumper for the late autumn or winter. Something that I could both wear to work and wear casually on weekends. Something that would match a variety of clothes that I have. I looked in a lot of stores, but I kept seeing the same kind of designs and fashions, and I wanted something a little bit different – you know, something that everyone else didn't have. I don't always like to walk around wearing the same clothes as everybody else. People can be real fashion victims in this sense, I find! Anyway, so I came across this smaller store, run by a local designer. The name of the store isn't famous at all, or the brand, but it's really high quality and very unique in terms of designs and patterns and materials. I was instantly attracted to a lot of the garments on sale. I just loved the style – unique and special, but not outrageous or strange or anything like that. And, perfect colours for autumn too. I found this jumper that I really loved. It was amazing, it was striped with flecks of gold sparkles in it – hard to explain. It was made of very soft wool, actually, cashmere I think, and it felt so lovely to the touch. When I tried it on it fit perfectly. So, even though it was 400 yuan, I immediately, without hesitation, bought it. I had only expected to pay one or two hundred for a jumper, but I fell in love with it at first sight, and like I say, I didn't want something that everyone else in the city was wearing. So, yeah, that jumper is what I spent more money on than I expected."
+    },
+    {
+     "id": "p2-q1-a-wild-animal-that-you-want-to-know-more-about",
+     "title": "Describe a wild animal that you want to know more about.",
+     "cue_card": [
+      "What it is",
+      "When you saw it",
+      "Where you saw it",
+      "and explain why you want to know more about it"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to talk about pandas, which I saw at the Beijing Zoo during a family trip when I was about twelve years old. It was such an unforgettable experience seeing these incredible creatures up close for the first time. At the zoo, I watched this giant panda lazily munching on bamboo, completely absorbed in its meal. What struck me most was how calm and peaceful it seemed, almost like it was meditating while eating. The panda's movements were so slow and deliberate, yet there was something absolutely charming about its clumsiness when it tried to reach for bamboo stalks. I'm fascinated by pandas and want to learn more about them because they seem like such mysterious creatures. Despite being bears, they're completely vegetarian, which is quite unusual in the animal kingdom. I'm curious about how they've evolved to survive on such a low-nutrition diet and why they're so incredibly rare. Their black and white coloring is also intriguing - I wonder if there's a specific reason for this unique pattern. What really draws me to them is their gentle nature combined with their endangered status. Understanding more about their behavior, habitat needs, and conservation efforts could help me appreciate how we can better protect these amazing animals for future generations."
+    },
+    {
+     "id": "p2-q1-something-important-that-your-family-has-kept-fo",
+     "title": "Describe something important that your family has kept for a long time.",
+     "cue_card": [
+      "What it is",
+      "What it is used for",
+      "How your family got it",
+      "and explain why it is important to your family"
+     ],
+     "challenge": [],
+     "sample_answer": "Something important that my family has kept for a really long time is a clock from my great great grandmother. It's a wooden and gold clock that used to sit above the fireplace in her home. It's an antique and it's apparently worth a lot of money. It's been passed down through the generations of my family, and my mother takes great care of it. She makes sure it is serviced every few years, kept perfectly clean and polished, and doesn't let any of us touch it. She's always been very protective over that clock and says she'd be very upset if it was broken or damaged. So, the clock has great sentimental value as well as monetary value. My mother has always been a sensitive and nostalgic person, so she has quite a few things that have been passed down through the family on her side, and she looks after them with great care. However, the clock is the one thing that she treasures more than anything else. I remember one time when I was a kid, I was playing with it and a screw came out of the base – my mum was furious. It was easy to fix, but still she was crazy – she's really particular about things like this, and takes great care of all her possessions, especially these sentimental items."
+    },
+    {
+     "id": "p2-q1-a-book-you-read-that-you-found-useful",
+     "title": "Describe a book you read that you found useful.",
+     "cue_card": [
+      "What it is",
+      "When and where you read it",
+      "Why you think it is useful",
+      "and explain how you feel about this book"
+     ],
+     "challenge": [],
+     "sample_answer": "A book I found exceedingly useful in my studies was quite a boring book actually, I have to say. It was a book on English grammar, by a man called Michael Swan, a famous grammarian. It was given to me by a foreign teacher at university. It's a hugely useful book, as it is organized and laid out in quite a logical way, quite different to other grammar books I've seen. It's really easy to find what you want in it, and the explanations and examples are incredibly clear. I used it a lot when I was writing essays, actually, because I was often unsure how to use certain aspects of English grammar, or in doubt if I was using them correctly. For example, the use of “would” to be “used to” is something that used to confuse me, so I remember looking up “would” in the index of the book and finding numerous examples of the usage, not just the conditional usage, but its usage in terms of meaning “used to”, or “usually” in the past tense. From the examples in the book I quickly grasped the difference in the different uses of “would” in the English language. This is just one example of many times I've used this book to check or clarify English language use in my studies. I feel very happy that my teacher gave me this book as a leaving present when I moved on to another year, and it has helped me immensely. I've often lent it to classmates and colleagues and they always say that it's the best grammar book they've seen. It's not cheap to buy though, so I try to look after it and make sure that whoever I lend it to, gives it me back!"
+    },
+    {
+     "id": "p2-q1-a-toy-you-got-in-your-childhood",
+     "title": "Describe a toy you got in your childhood.",
+     "cue_card": [
+      "What it was",
+      "When you got it",
+      "How you got it",
+      "and explain how you felt about it."
+     ],
+     "challenge": [],
+     "sample_answer": "One of my favourite toys was a train set. Actually I still have it today. Well… I mean, it is still at my parents' house in my hometown. It's a brand of train set that is called Hornby, which is quite famous. It's not only a toy, actually, some adults also have Hornby train sets and if they have the space in their homes they build an entire landscape of mountains, trees, sometimes small towns and stations, that the train track goes around. It's an electric train set you see, with different engines and carriages. I'm still very fond of it today, although it is in its box in pieces and it isn't set up anywhere. I got given the train set for my 11th birthday by my mum and dad. I remember feeling really excited when I received it and my dad and I spent hours setting it up in the attic room above the house. I loved playing with it and I still have really happy memories of it to this day. In fact, I was thinking about it recently, and I decided that if I have a child one day, especially a boy, I might give him the train set to pass this gift down through the generations."
+    },
+    {
+     "id": "p2-q1-an-invention-that-is-useful-in-your-daily-life",
+     "title": "Describe an invention that is useful in your daily life.",
+     "cue_card": [
+      "What the invention is",
+      "What it can do",
+      "How popular it is",
+      "and explain whether it is difficult or easy to use"
+     ],
+     "challenge": [],
+     "sample_answer": "Whenever asked to describe an invention everyone says the computer… but I think that's pretty boring, to be fair. We all tend to forget about the other, more important and essential inventions that have literally transformed the way we live. For this reason, I'd like to talk about the fridge. Yes, the refrigerator! It's so easy to take for granted because today everyone has one, but going back just one generation, everyone didn't have one, and go back two or more generations and they didn't even exist. Imagine living life without a means of effectively storing perishable food for days… It sounds simple, I know, but the fridge is what really makes such a huge difference to our home life, and it also saves us a tremendous amount of time. Food, especially in the peak of summer, can be stored for days and kept fresh – especially things like meat or fish which will most certainly go bad very quickly in hot weather. Did you know that the amount of food-related sickness has declined massively since every household, restaurant and shop started using fridges? As soon as a piece of meat is taken from a cold environment it will start to gather all sorts of bacteria, and begin to go off… to go bad. And when the bacteria take hold inside the meat, or fish, if you eat it the chances of getting sick increase significantly. So, properly refrigerated and stored food has been a huge thing for humanity. Not to be dismissed. Today fridges are not just popular, they are ubiquitous. We don't even consider not needing a fridge. It's just one of those things everyone buys. And.. many families buy two fridges – you know how people in my country love their food! It's so easy to use as well – basically you just plug a fridge into the electricity, and it works – it uses a mechanism and a special motor and liquid, I think, it keeps the ‘box' cool. All you need to do is ensure you set the temperature correctly. Apart from that, it's an item that literally anyone can use without any hassle at all."
+    },
+    {
+     "id": "p2-q1-a-perfect-job-you-want-to-do-in-the-future",
+     "title": "Describe a perfect job you want to do in the future.",
+     "cue_card": [
+      "What it is",
+      "How you can find this job",
+      "What you need to prepare for this job",
+      "and explain why you want to do this job"
+     ],
+     "challenge": [],
+     "sample_answer": "I think a perfect job, at least for me, would be a TV presenter for travel shows. I'd love this. I love watching travel shows, you know, where a charismatic presenter travels to different countries in each episode, talks to the locals, sees the main sights, explores a little bit off the beaten track and so forth. I really enjoy these kinds of shows and my mother always says that I would make a great host or presenter for these kinds of shows. I am not sure that this is a job that I would be able to achieve getting though. I mean, it's not easy to get into this field, even if you feel you have the talent and ability. You have to either study acting and get into the film and television industry this way, and really excel in the field, or you have to have really good connections in the industry already, or ideally, and usually, both! So, it's easy enough for me to see this as my ideal job, but it's not really a realistic goal or anything like this, probably. Perhaps you could say it's more of a fantasy, and something that inside I am very confident that I could really do well at, in an ideal world, but not something that I will achieve. Who knows, maybe if I try and explore the possibilities more, there may be a chance, but I don't think getting one's foot in the door of this field is an easy task at all, and the competition is stiff. Anyway, it's nice to have these dreams and fantasies from time to time."
+    },
+    {
+     "id": "p2-q1-a-program-or-app-on-your-computer-or-phone",
+     "title": "Describe a program or app on your computer or phone.",
+     "cue_card": [
+      "What it is",
+      "When/how you use it",
+      "Where you found it",
+      "and explain how you feel about it"
+     ],
+     "challenge": [],
+     "sample_answer": "The app I'd like to talk about is Xiaohongshu, which translates to 'Little Red Book' in English. It's essentially a lifestyle sharing platform, kind of like a hybrid of Instagram and Pinterest, but it's incredibly popular here in China. I first stumbled upon this app about three or four years ago. My best friend kept sending me links to these really cool, aesthetic cafes and hidden travel spots, and every time I opened the link, it took me to Xiaohongshu. So, I finally decided to download it myself, and I've been hooked ever since. I use it pretty much every single day, maybe even a bit too much! It has actually replaced search engines like Baidu for me. Whenever I want to find a new restaurant for a date night, check honest reviews for a skincare product, or look for a travel itinerary for the Labor Day holiday, I go straight to this app. I usually scroll through it on my commute on the subway or right before bed. The scary thing is, the algorithm is terrifyingly accurate. It knows exactly what I'm interested in—whether it's cat videos or IELTS study tips—and it keeps feeding me content, so I often end up falling down a digital rabbit hole for hours. It's a bit of a love-hate relationship. On the positive side, I find it incredibly practical. It helps me avoid 'tourist traps' and find authentic experiences because the content is user-generated by real people. It's like having a local guide in your pocket. But on the flip side, it can be a source of anxiety. seeing everyone's seemingly perfect lives with their filters and edits can sometimes make you feel a bit inadequate. But overall, I'd say it's an indispensable tool for navigating modern life in China."
+    },
+    {
+     "id": "p2-q1-a-movie-you-watched-recently",
+     "title": "Describe a movie you watched recently.",
+     "cue_card": [
+      "When and where you watched it",
+      "Who you watched it with",
+      "What it was about",
+      "and explain why you chose to watch this movie"
+     ],
+     "challenge": [],
+     "sample_answer": "The movie I watched recently is Zootopia 2. It's the long-awaited sequel to the famous Disney animation. I watched it last weekend at a Wanda Cinema near my university. I went with my best friend, who is a huge Disney fan. We actually booked the tickets on Maoyan three days in advance because we knew it would be packed. The story continues the adventures of Judy the rabbit and Nick the fox. In this movie, they are now established partners working for the Zootopia Police Department. The plot is basically a buddy-cop mystery. This time, they have to go undercover to a new district— I think it was a reptile district—to solve a mysterious disappearance case. There were so many hilarious moments, especially the scenes with Flash the Sloth; he is still as slow as ever, which cracked the whole audience up. The reason I chose to watch it is purely nostalgia. The first movie came out almost ten years ago when I was still in middle school. It was such a big part of my childhood. So, when I saw the trailer on Douyin, I knew I had to see it on the big screen immediately. I absolutely loved it. The visual effects have improved so much—the fur on the animals looked incredibly real. But more importantly, I love the chemistry between Nick and Judy. They are just the perfect duo. It was a feel-good movie that really helped me relax."
+    },
+    {
+     "id": "p2-q1-a-natural-talent-you-want-to-improve",
+     "title": "Describe a natural talent you want to improve.",
+     "cue_card": [
+      "What it is",
+      "When you discovered it",
+      "How you want to improve it",
+      "and explain how you feel about it"
+     ],
+     "challenge": [],
+     "sample_answer": "Well, I think I have a natural talent for art, mainly drawing and painting. I've always been very keen on creative arts, and I've been encouraged by my parents from a young age to enjoy drawing and painting. When I first discovered I was good at art was when I was in nursery school, we did a lot of drawing there with coloured pens and pencils. Since then I think I developed a natural sense of perspective and I started to get really into drawing in a more passionate way. It developed into a real hobby, I'd say, and I started to carry a sketch pad around with me as a teenager, I took some extra art classes on the weekend at a local French school, and became really interested in reading and watching documentaries about painters. I joined a sort of painting club at university run by a teacher who was an oil painter. It's quite hard to paint with oil paints and they're messy and take a long time to dry, and also there are some really complicated and skilled techniques about how to use them. So… if I had the time to improve a talent that I think I already have, I would take a long and intense course in oil painting… That's exactly what I would do. I love oil painting, but I can't seem to be able to do it well, at all. In fact, when I paint with oils, it looks highly unprofessional. I think in life when you have a talent, you need to practice it, but then branch out and take your talent to the next level, which means three things: you've got to have a strong sense of motivation, a sense of discipline, and be good at managing your time. I absolutely love art, so I would love to be able to take my hobby and passion to the next level."
+    },
+    {
+     "id": "p2-q1-an-interesting-traditional-story",
+     "title": "Describe an interesting traditional story.",
+     "cue_card": [
+      "What the story is about",
+      "When/how you know it",
+      "Who told you the story",
+      "and explain how you felt when you first heard it"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to share the traditional story of Chang'e flying to the moon, which I first heard when I was about seven years old. My grandmother told me this tale during Mid-Autumn Festival while we were sitting outside admiring the full moon and eating mooncakes. The story tells of Chang'e, a beautiful woman married to the heroic archer Hou Yi. After Hou Yi shot down nine suns to save the earth, he was rewarded with an elixir of immortality. However, Chang'e secretly consumed the potion and began floating toward the moon, where she remains forever, accompanied only by a jade rabbit. My grandmother had this wonderful way of storytelling - she'd use different voices for each character and gesture dramatically while describing Chang'e's ascent to the moon. She told me that's why we can sometimes see a beautiful lady's silhouette when we look closely at the full moon during Mid-Autumn Festival. When I first heard this story, I felt a mixture of wonder and sadness. The idea of someone living alone on the moon seemed both magical and incredibly lonely. I remember staring at the moon that night, trying to spot Chang'e's figure, feeling amazed that such a romantic yet melancholic tale could explain something as simple as the moon's appearance. It sparked my lifelong fascination with Chinese mythology and made Mid-Autumn Festival feel much more meaningful and mysterious."
+    },
+    {
+     "id": "p2-q1-one-area-of-science-medicine-physics-and-etc-tha",
+     "title": "Describe one area of science (medicine, physics and etc.) that sounds interesting to you.",
+     "cue_card": [
+      "What it is",
+      "When you knew it",
+      "How you knew it",
+      "and explain why it sounds interesting to you"
+     ],
+     "challenge": [],
+     "sample_answer": "An area of science that really interests me is geology. I mean, I don't have a deep interest in the field to be honest, but I had a collection of interesting stones when I was a child and I used to look them up in books and learn about where they came from, how they were formed and things like this. I got quite into it for a time, and I used to read some National Geographic magazines, so this led me into finding geography interesting, especially anything related to volcanoes. So, I guess you could say I am mildly interested in geology and geography and the science behind the earth and plate tectonics and how physical geography works. I also watch, occasionally, documentaries, with my grandfather, about natural history and dinosaurs. I think this kind of fits into the same or a similar area of science really, because we have found a lot of fossils of dinosaurs and other creatures from millions or billions of years ago, in stones in mountains and quarries and other areas. So, all in all I'd say that I'm interested in this field more than any other field really. I've never really had an interest in space, or technology or military science, or physics or chemistry really, or the kind of things we learn in school. I don't read about any of these things today – but when it comes to geology and geography I still have quite an interest. In fact, now you mention it, I think I'd like to develop this interest a bit more, especially as I enjoy travelling to natural places. I once visited the karst mountains in Yangshuo, near to Guilin, and I found this especially fascinating. You can even go into the caves on foot, or in a boat through some underground rivers and tunnels. I'd love to do this again."
+    },
+    {
+     "id": "p2-q1-a-water-sport-you-would-like-to-try-in-the-futur",
+     "title": "Describe a water sport you would like to try in the future.",
+     "cue_card": [
+      "What it is",
+      "What you need to do this sport",
+      "Why you want to learn this sport",
+      "and explain whether it is difficult or easy to learn this sport"
+     ],
+     "challenge": [],
+     "sample_answer": "A water sport that I would really like to try is jet-skiing. I've seen it on TV and I've seen people do it in Hainan at sea, but I've never had the chance to do it myself. A jet-ski is a kind of a motorized machine that you sit on – it has a seat, and handlebars like a bike, I suppose, and instead of a front wheel it has two skis. The motor is located at the back. When you sit on the jet-ski, and get it started, you basically move quickly across the water, as if you're in a speedboat, really, and steer the jet-ski, making it go faster by turning the handle on the handlebars, very much like you would on a motorbike. It looks really really fun, and people say it's not so hard. At least it seems easier than surfboarding, and it's really fast too, or can be when you feel confident enough to go at speed. I've seen a lot of people doing it, and it looks so cool how the jet-ski can shoot across the waves even when the sea isn't very calm. Often you wear a wet-suit or a swimming costume because it's inevitable that you fall off, at least the first few times you try. I believe that when you hire a jet-ski, you also get an hour of instruction from a qualified trainer too, so you do learn the basics of how to get it going, how to steer, and what to do when you fall off, and how to get started again. I can't imagine it's too hard to get to grips with because I've seen quite a few young people and even kids of about 12 years old, doing it. I hope to do it this summer if we go to Hainan on holiday – I'm planning a trip there with a bunch of friends, you see."
+    }
+   ],
+   "part3": [
+    {
+     "id": "p3-q1-something-you-cannot-live-without-not-a-computer",
+     "asks": [
+      "Why are children attracted to electronic devices?",
+      "Why do some adults hate to throw away old things, such as clothes?",
+      "What do you think influences people to buy new things?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-piece-of-technology-not-a-phone-that-you-would",
+     "asks": [
+      "What are the differences between the technology of the past and that of today?",
+      "What technology do young people like to use?",
+      "What are the differences between online and face-to-face communication?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-an-item-on-which-you-spent-more-than-expected",
+     "asks": [
+      "Do you often pay more than you expected?",
+      "What do you think young people spend most of their money on?",
+      "Do you think it is important to save money?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-wild-animal-that-you-want-to-know-more-about",
+     "asks": [
+      "Why should we protect wild animals?",
+      "Why are some people more willing to protect wild animals than others?",
+      "Do you think it's important to take children to the zoo to see animals?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-wild-animal-that-you-want-to-know-more-about-2",
+     "asks": [
+      "Why do people attach more importance to protecting rare animals?",
+      "Should people educate children to protect wild animals?",
+      "Which is more important, protecting wild animals or the environment?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-something-important-that-your-family-has-kept-fo",
+     "asks": [
+      "What kinds of items would a family keep for a long time?",
+      "Are there any differences between the things that are important to a family now and in the past?",
+      "What kinds of things are kept in the museums?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-book-you-read-that-you-found-useful",
+     "asks": [
+      "What kind of books do young people like to read nowadays?",
+      "What's the value of museums?",
+      "Should museums be replaced by the Internet?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-toy-you-got-in-your-childhood",
+     "asks": [
+      "Why do some people think advertising aimed at children should be prohibited?",
+      "Do boys and girls like the same kind of toys?",
+      "What do parents usually buy for their children to make them happy?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-an-invention-that-is-useful-in-your-daily-life",
+     "asks": [
+      "What qualities does inventors have?",
+      "Do all inventions bring benefits to our world?",
+      "Do you think people who haven't been educated in school can invent things?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-an-invention-that-is-useful-in-your-daily-life-2",
+     "asks": [
+      "Do you think only scientists can invent new things?",
+      "What inventions do you think should be improved?",
+      "Are there any other inventions that make the world better?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-perfect-job-you-want-to-do-in-the-future",
+     "asks": [
+      "What kinds of jobs do children want to do?",
+      "What kind of professions are popular in your country?",
+      "Why do some people change their ideal jobs from time to time?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-perfect-job-you-want-to-do-in-the-future-2",
+     "asks": [
+      "What should people consider when choosing jobs?",
+      "Is salary the main reason people choose a certain job?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-program-or-app-on-your-computer-or-phone",
+     "asks": [
+      "What are the differences between old and young people when using apps?",
+      "Why do some people not like using apps?",
+      "What apps are popular in your country? Why?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-program-or-app-on-your-computer-or-phone-2",
+     "asks": [
+      "Should parents limit their children using computer programs and computer games?",
+      "Do you think young people rely more and more on these programs?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-movie-you-watched-recently",
+     "asks": [
+      "What kinds of movies do you think are successful in your country?",
+      "What are the factors that make a successful movie?",
+      "Do Chinese people prefer to watch domestic movies or foreign movies?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-movie-you-watched-recently-2",
+     "asks": [
+      "Do you think only well-known directors can create the best movies?",
+      "Do you think successful movies should have well-known actors or actresses in leading roles?",
+      "Why do people prefer to watch movies in the cinema?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-natural-talent-you-want-to-improve",
+     "asks": [
+      "Why do people like to watch talent shows?",
+      "Do you think artists with talents should focus on their talents?",
+      "Do you think it is more interesting to watch famous people's or ordinary people's show?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-an-interesting-traditional-story",
+     "asks": [
+      "What kind of stories do children like?",
+      "What are the benefits of bedtime stories for children?",
+      "Why do most children like listening to stories before bedtime?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-an-interesting-traditional-story-2",
+     "asks": [
+      "What can children learn from stories?",
+      "Do all stories for children have happy endings?",
+      "Is a good storyline important for a movie?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-one-area-of-science-medicine-physics-and-etc-tha",
+     "asks": [
+      "Why do some children not like learning science subjects at school?",
+      "Should children be encouraged to learn science?",
+      "Should people be encouraged to learn science after graduation?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-one-area-of-science-medicine-physics-and-etc-tha-2",
+     "asks": [
+      "How do you get to know about scientific news?",
+      "Should scientists explain the research process to the public?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-water-sport-you-would-like-to-try-in-the-futur",
+     "asks": [
+      "What are the advantages and disadvantages of water transport?",
+      "What are the popular water sports in your country?",
+      "Do you think schools should teach children how to swim?"
+     ],
+     "challenge": []
+    }
+   ]
+  },
+  {
+   "key": "media",
+   "part1": [
+    {
+     "id": "p1-q1-reading",
+     "topic": "Reading",
+     "questions": [
+      "Do you like reading?",
+      "Do you prefer to read on paper or on a screen?",
+      "When do you need to read carefully, and when not?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-chatting",
+     "topic": "Chatting",
+     "questions": [
+      "Do you often chat with friends?",
+      "Do you prefer to chat online or face to face?",
+      "Do you prefer group chats or individual chats?",
+      "What will you do if you have disagreement with others?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-advertising",
+     "topic": "Advertising",
+     "questions": [
+      "Do you like advertisements on TV or some other products?",
+      "Were there any advertisements that impressed you when you were young?",
+      "Will you do work related to advertising?",
+      "What kind of advertisements are shown in public places?"
+     ],
+     "challenge": []
+    }
+   ],
+   "part2": [],
+   "part3": []
+  },
+  {
+   "key": "tech",
+   "part1": [
+    {
+     "id": "p1-q1-typing",
+     "topic": "Typing",
+     "questions": [
+      "Do you type on a desktop or laptop keyboard every day?",
+      "When did you learn how to type on a keyboard?",
+      "How do you improve your typing?"
+     ],
+     "challenge": []
+    }
+   ],
+   "part2": [],
+   "part3": []
+  },
+  {
+   "key": "people",
+   "part1": [
+    {
+     "id": "p1-q1-sports-teams",
+     "topic": "Sports teams",
+     "questions": [
+      "Have you ever been part of a sports team?",
+      "Is team-sports popular in your culture?",
+      "Do you like watching team games? Why?",
+      "What are the differences between team sports and individual sports?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-staying-with-old-people",
+     "topic": "Staying with old people",
+     "questions": [
+      "Have you ever worked with old people?",
+      "Are you happy to work with people who are older than you?",
+      "What are the advantages of working with old people?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-friends",
+     "topic": "Friends",
+     "questions": [
+      "How important are friends to you?",
+      "Where do you often meet?",
+      "What do you usually do with your friends?",
+      "Do you have many friends?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p1-q1-friends-2",
+     "topic": "Friends",
+     "questions": [
+      "Do your friends use social media?",
+      "What do people do on social media?"
+     ],
+     "challenge": []
+    }
+   ],
+   "part2": [
+    {
+     "id": "p2-q1-a-famous-person-you-would-like-to-meet",
+     "title": "Describe a famous person you would like to meet.",
+     "cue_card": [
+      "Who he/she is",
+      "How you knew him/her",
+      "How/where you would like to meet him/her",
+      "and explain why you would like to meet him/her"
+     ],
+     "challenge": [],
+     "sample_answer": "The famous person I would absolutely love to meet is J.K. Rowling, the British author who is, of course, the mastermind behind the Harry Potter series. She is arguably one of the most influential writers of the 21st century. I first came across her work when I was in primary school. I remember my mother bought me the first book, and I was instantly hooked. I spent my entire childhood growing up with her characters, waiting anxiously for the next installment to be released. So, in a way, she feels like a distant mentor who shaped my love for reading and English literature. If I had the chance to meet her, I wouldn't want it to be at a chaotic book signing or a formal press conference. Instead, I would prefer to meet her in a quaint, cozy café in Edinburgh, Scotland. I've read that she wrote the early drafts of her books in cafés there, so meeting her in that setting would feel incredibly fitting and atmospheric. We could just sit down over a cup of tea or coffee, away from the paparazzi. The reason I am so eager to meet her is twofold. Firstly, I want to pick her brains about her creative process. I am fascinated by how she managed to construct such an intricate and immersive world with its own rules, history, and languages. I'd love to know how she kept track of all those plot twists! Secondly, and perhaps more importantly, I admire her resilience. Her story is a classic rags-to-riches tale. She wrote the first book while she was a struggling single mother living on government benefits. Her sheer determination to get published despite facing numerous rejections is incredibly inspiring to me. Meeting her would be a chance to thank her not just for the magic she created on the page, but for the example she set in real life."
+    },
+    {
+     "id": "p2-q1-a-child-you-know-who-likes-drawing-very-much",
+     "title": "Describe a child you know who likes drawing very much.",
+     "cue_card": [
+      "How you knew him/her",
+      "What he/she is like",
+      "How often he/she draws",
+      "and explain why you think he/she likes drawing"
+     ],
+     "challenge": [],
+     "sample_answer": "The child I want to talk about is my little nephew, Lele. He just turned seven years old last month, and he is, without a doubt, the most artistic kid I know. I know him very well because my sister lives just a few blocks away from me, so I often go over to their place for dinner on weekends. In terms of what he's like, Lele is actually quite different from other boys his age. While most of his classmates are running around screaming or glued to their iPads playing games, Lele is incredibly quiet and observant. He can sit in a corner for hours, just lost in his own world. He has this really vivid imagination—he doesn't just draw stick figures; he creates these elaborate stories about aliens and monsters. As for how often he draws, I'd say it's practically 24/7. Honestly, you rarely see him without a marker or a crayon in his hand. My sister actually signed him up for a weekend art class at a local training center—you know, typical Chinese parenting, wanting him to develop a talent early on. But unlike other kids who complain about going to extra classes, Lele absolutely loves it. He treats every blank piece of paper as an opportunity. He even draws on the back of old calendars or delivery boxes if he runs out of sketchbooks. I think the main reason he loves drawing so much is that it's his primary outlet for expression. He's a bit of an introvert and sometimes struggles to express his feelings with words. But through drawing, he can show us exactly what's going on in his head. Plus, he gets a lot of encouragement. My sister is always posting his 'masterpieces' on her WeChat Moments, and seeing all the likes and compliments from relatives really boosts his confidence. So, for him, drawing isn't just a hobby; it's his superpower."
+    },
+    {
+     "id": "p2-q1-a-person-who-makes-plans-a-lot",
+     "title": "Describe a person who makes plans a lot.",
+     "cue_card": [
+      "Who he/she is",
+      "How you knew him/her",
+      "What plans he/she makes",
+      "and explain how you feel about this person"
+     ],
+     "challenge": [],
+     "sample_answer": "The person who immediately comes to mind is my university roommate, Alice. We lived in the same dorm for four years, and she is, without a doubt, the most organized person I have ever met. Honestly, she plans her life down to the minute. To give you an idea of what she's like, she doesn't just make plans; she engineers them. The most vivid example was when we took a graduation trip to Chengdu last summer. While I was just thinking about eating hotpot and seeing pandas, Alice had already created a comprehensive itinerary in an Excel spreadsheet two weeks in advance. She researched everything on Xiaohongshu to find the most photogenic spots to 'daka'—you know, to check in and take photos. She pre- booked all our museum tickets through various WeChat Mini Programs because she knew they would sell out instantly during the holiday. She even checked Dazhong Dianping to find restaurants with the highest ratings and booked our tables days ahead so we wouldn't have to wait in line. She literally had a 'Plan B' for everything. If it rained, we'd go to the mall; if the subway was crowded, we'd take a Didi. How do I feel about her? Well, it's a bit of a double-edged sword. On one hand, traveling with her is incredibly stress- free. I never have to worry about logistics or getting lost because she has everything under control. She is extremely reliable. But on the other hand, it can sometimes feel a bit rigid. There's very little room for spontaneity. If we spent ten minutes too long at a souvenir shop, she would get a bit anxious about falling behind schedule. But overall, I admire her discipline. In a chaotic world, having a friend who leaves nothing to chance is actually quite a blessing."
+    },
+    {
+     "id": "p2-q1-a-person-who-encouraged-you-to-protect-the-natur",
+     "title": "Describe a person who encouraged you to protect the nature.",
+     "cue_card": [
+      "Who he/she is",
+      "How he/she encouraged you",
+      "What he/she encouraged you to do",
+      "and explain how you feel about this person"
+     ],
+     "challenge": [],
+     "sample_answer": "The person I'd like to talk about is my university friend, Chen. He was the president of the Environmental Club on our campus, and honestly, he is a total eco-warrior. I first met him during my freshman year. At that time, I wasn't really conscious about the environment. I used to order takeout on Meituan or Ele.me almost every day, and I never thought twice about all the plastic boxes and disposable chopsticks I was throwing away. Chen encouraged me to change in a very practical way. He didn't just preach or give boring lectures. Instead, he introduced me to Ant Forest on Alipay. He showed me that by doing small things-like taking the subway instead of a taxi, or choosing the 'no cutlery' option when ordering food-I could collect 'green energy' points on the app. And once you have enough points, Alipay actually plants a real tree in the desert areas of China, like in Gansu province. Motivated by him, I started doing this daily. He also encouraged me to bring my own reusable cup when we went out for bubble tea, instead of using the plastic ones. I truly look up to him. At first, I found his habits a bit troublesome and inconvenient. But seeing his passion really influenced me. Because of him, I've actually 'planted' three trees on my phone! He taught me that protecting nature doesn't mean you have to go live in a forest; it's about making conscious choices in our modern city life. He really opened my eyes to how much impact an individual can have."
+    },
+    {
+     "id": "p2-q1-a-person-who-gave-a-clever-solution-to-a-problem",
+     "title": "Describe a person who gave a clever solution to a problem.",
+     "cue_card": [
+      "Who the person is",
+      "When you met this person",
+      "What the problem was",
+      "and explain why you think it was a clever solution"
+     ],
+     "challenge": [],
+     "sample_answer": "A person I know that gave a really ingenious solution to a problem was my friend, Eric. I remember the occasion well, actually. I had locked my keys in my flat, and couldn't get in through the door. So, the keys were inside, and we were stuck outside. I was in a real panic about it, because I desperately needed to get in, get my stuff and go to work. Plus, I had something really important to do at work that day. Eric, my friend, lived next door. He was an older guy who worked from home, so he was almost always in. I knocked on his door and explained my situation – my keys were locked in the house and I couldn't get in. He had a think about the situation for a short time, then he came up with a possible solution. He first asked me where my keys were. I said that I knew exactly where they were – they were in my trouser pocket of the trousers that I had taken off last night and left on the bed. He asked if my bedroom window was open. I said yes it was a little bit open, but of course there were bars on the window, so there was no way we could climb in through the window anyway. Plus, it was on the third floor, which made it even more difficult. So, climbing in was an impossibility. Eric said that he obviously knew there were bars on the windows, like all apartment windows in the city. But he had an idea… If he climbed out onto the window bars of the apartment below mine, with a long broom handle he could maybe reach the trousers with the broom handle and hook the jeans, and pull them out… rather like fishing! He then got some heavy-duty tape and taped a hook onto the end of the broom handle. Then, he confidently but carefully climbed out onto the bars of the second-floor window, and stretched his arm in through my window, through the bars, with the broom. After some effort, he managed to hook my jeans from the edge of the bed, and pull them out through the window. He then climbed back to safety. I thought this was a great solution to the problem. Eric was always full of good ideas. I'd met him when I first moved in to that apartment block. Which was quite a few years prior to this occasion. We became closer friends after this incident, and we often sit in the community garden and joke about it. I now always leave my bedroom window just a little bit open, just in case the same thing happens again. But I really hope that a burglar doesn't have the same idea as Eric."
+    },
+    {
+     "id": "p2-q1-one-of-your-friends-who-learned-a-skill-from-som",
+     "title": "Describe one of your friends who learned a skill from someone (not a.",
+     "cue_card": [
+      "Who he/she is",
+      "What skill he/she learned",
+      "How he/she learned",
+      "and explain whether it would be easier to learn from a teacher"
+     ],
+     "challenge": [],
+     "sample_answer": "The friend I want to describe is my university roommate, Jerry. We lived in the same dorm for four years, and the skill he picked up was playing the acoustic guitar. He learned it from another guy in our dorm, Tom, who was actually the lead singer of a campus band. It all started in our sophomore year. Jerry wanted to learn a specific song—I think it was a classic by Jay Chou—to perform at the school's Talent Show to impress a girl he liked. Instead of signing up for expensive lessons at a music school, he just asked Tom for help. Their 'classes' were very informal. They would just sit on their bunk beds in our cramped dorm room every evening. Tom didn't teach him boring music theory or how to read sheet music. Instead, he just showed Jerry exactly where to put his fingers to play the chords. It was very hands-on. Tom would say, 'Just hold these three strings and strum like this.' They practiced for weeks, often until the dorm lights were turned off at 11 PM. Regarding whether it would be easier to learn from a teacher, I have mixed feelings. A professional teacher would definitely be more systematic. They would ensure you have the right posture and understand the basics so you don't develop bad habits. However, I think for Jerry, learning from a friend was actually more effective. Because they were friends, the atmosphere was super chill and fun. There was no pressure. If he learned from a teacher, he probably would have gotten bored with practicing scales and quit after a week. But with a friend, they were just jamming and having fun, which kept him motivated. In the end, he actually managed to play that song on stage. Although his technique wasn't perfect, he sounded great!"
+    },
+    {
+     "id": "p2-q1-someone-living-in-your-area-who-often-helps-othe",
+     "title": "Describe someone living in your area who often helps others.",
+     "cue_card": [
+      "What he/she is like",
+      "How he/she helps others",
+      "Why his/her help is beneficial",
+      "and explain why he/she often helps others"
+     ],
+     "challenge": [],
+     "sample_answer": "A person that immediately comes to mind who lives in my area who always helps others, is an elderly lady we call Mrs. Liu or Miss Liu. You see, we live in a fairly old community which consists of about 5 apartment blocks, 5 stories high, set around a fairly nice central garden with pathways and car parking spaces. There's also a sort of trellis with plants growing over it, and some stone tables and stools where a lot of older people sit from spring until autumn. Miss Liu is a pensioner who lives on the bottom floor of our building. She's almost always sitting outside the building in the shade of a dragon claw tree (I think that's what the tree might be called). She is the person who knows absolutely everyone in the community and is friendly with everyone. She's not just friendly, but she's massively helpful. She actually enjoys helping people so much that it has basically become her ‘unofficial role' – she knows everything about everything – or, at least, it seems so! She helps people by putting them in contact with painters and decorators if they are renovating their apartments, by calling an electrician if someone has an electrical problem, and even talking to people about their emotional problems… She also gives people fruits and vegetables sometimes, if she has any leftover. There is a really old man who is not in good health, living in the building opposite, and Miss Liu will often give him soup in a metal bowl, almost every day actually. So, her help is not just beneficial for everyone in the community, I'd say it was almost essential for some of us! She's so remarkably helpful, and always really bouncy and happy and positive too, in a very sincere and genuine way. I think she is motivated by a love for humanity, really. I don't know exactly why she is like this. I've never really thought about it – it's just her personality, I suppose."
+    },
+    {
+     "id": "p2-q1-a-friend-of-yours-who-is-good-at-music-singing",
+     "title": "Describe a friend of yours who is good at music/singing.",
+     "cue_card": [
+      "Who he/she is",
+      "When/Where you listen to his/her music/singing",
+      "What kind of music/songs he/she is good at",
+      "and explain how you feel when listening to his music/singing"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to talk about my close friend Sarah, who has an incredible singing voice. I've known her since university, and she's always been passionate about music. I usually listen to her sing during our weekend gatherings at her apartment. She has this small corner set up with a guitar and keyboard where she loves to perform for friends. Sometimes we also go to local open mic nights where she showcases her talent to a wider audience. Sarah excels at acoustic pop and folk music. She has this warm, soothing voice that's perfect for artists like Taylor Swift's acoustic versions or Ed Sheeran's style songs. She also writes her own lyrics, which often reflect personal experiences and emotions, making her performances feel incredibly authentic and heartfelt. Whenever I listen to Sarah sing, I feel completely relaxed and uplifted. There's something magical about her voice that just washes away all my stress and worries. Her performances always create this intimate, cozy atmosphere that brings everyone together. It's like having a private concert with someone you care about. I genuinely believe she has what it takes to pursue music professionally, and I always encourage her to keep sharing her gift with the world."
+    },
+    {
+     "id": "p2-q1-a-good-friend-who-is-important-to-you",
+     "title": "Describe a good friend who is important to you.",
+     "cue_card": [
+      "Who he/she is",
+      "How/Where you got to know him/her",
+      "How long you have known each other",
+      "and explain why he/she is important to you"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to talk about my best friend Lisa, who has been incredibly important in my life. We first met during our freshman year at university when we were randomly assigned as roommates in the dormitory. I remember our first meeting quite clearly - I was nervous about living with a stranger, but Lisa immediately made me feel comfortable with her warm smile and easygoing personality. We discovered we had similar interests in movies and food, which helped us bond quickly. We've now known each other for about six years, and our friendship has only grown stronger over time. Lisa is important to me for several reasons. First, she's incredibly supportive and always listens without judgment when I need to talk through problems or share good news. During stressful exam periods or when I was dealing with family issues, she was always there offering practical help or just a shoulder to cry on. She's also taught me to be more confident and outgoing - before meeting her, I was quite shy, but she encouraged me to try new things and step out of my comfort zone. What I value most about our friendship is the complete trust and honesty we share. We can be ourselves around each other without any pretense, and that kind of genuine connection is rare to find."
+    },
+    {
+     "id": "p2-q1-a-person-you-know-who-runs-a-family-business",
+     "title": "Describe a person you know who runs a family business.",
+     "cue_card": [
+      "Who he/she is",
+      "What the business is",
+      "What products it sells",
+      "and explain what you have learned from him/her"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to talk about my neighbor Mr. Wang, who runs a traditional noodle restaurant that his family has operated for over thirty years. He's in his fifties and took over the business from his father. The restaurant specializes in hand-pulled noodles and serves various traditional Chinese dishes like beef noodle soup, wontons, and dumplings. Everything is made fresh daily using family recipes that have been passed down through generations. They also sell some packaged sauces and seasonings that customers often request to take home. What's impressive is how Mr. Wang manages every aspect of the business. He arrives at 5 AM to prepare the dough, trains his staff personally, and even handles customer complaints with patience and grace. Despite having opportunities to expand or franchise, he's chosen to keep the restaurant small to maintain quality and the family atmosphere. From observing Mr. Wang, I've learned the value of dedication and consistency. He shows up every single day, treats each customer like family, and never compromises on quality even when it would be easier or more profitable. His approach taught me that success isn't always about rapid growth or making quick money - sometimes it's about building something sustainable that serves your community well. His commitment to preserving family traditions while adapting to modern needs has really inspired my own approach to work and relationships."
+    },
+    {
+     "id": "p2-q1-a-friend-of-yours-who-has-a-good-habit",
+     "title": "Describe a friend of yours who has a good habit.",
+     "cue_card": [
+      "Who he/she is",
+      "What good habit he/she has",
+      "When/how you noticed the good habit",
+      "and explain how you will develop the same habit"
+     ],
+     "challenge": [],
+     "sample_answer": "I'd like to talk about my college roommate Lisa, who has this amazing habit of writing in a journal every single night before going to bed. She's been my friend for about four years now, and we shared a dorm room for two years. Her habit is really simple but consistent - every evening around 10 PM, she sits at her desk with this beautiful leather- bound notebook and writes for about 15-20 minutes. She reflects on her day, writes down things she's grateful for, and sometimes sets goals for the next day. What's impressive is that she never skips a day, even when she's exhausted or stressed about exams. I first noticed this habit during our first week as roommates. I thought it was a bit old-fashioned at first since most people just type on their phones or laptops. But I became curious when I saw how calm and peaceful she always seemed, even during our most stressful periods like finals week. When I asked her about it, she explained that writing by hand helps her process her emotions and sleep better. I really want to develop this same habit because I've noticed how it helps Lisa stay organized and emotionally balanced. I'm planning to start small - maybe just writing three sentences about my day every night for the first month. I've already bought a simple notebook, and I'm going to put it right next to my bed as a visual reminder. I think the key is to start with something manageable and gradually build up the routine, just like Lisa probably did when she first started."
+    },
+    {
+     "id": "p2-q1-a-creative-person-whose-work-you-admire",
+     "title": "Describe a creative person whose work you admire.",
+     "cue_card": [
+      "Who he/she is",
+      "How you knew him/her",
+      "What creative things he/she has done",
+      "and explain why you think he/she is creative"
+     ],
+     "challenge": [],
+     "sample_answer": "A creative person whose work I admire is an uncle of mine who is really into nature photography. It's really his hobby, but I think he is pretty professional. He enjoys hiking in different locations around China and takes a camera and quite a bit of equipment with him, and dedicates his time to taking excellent photos of the things he sees – from views and landscapes to close-ups of flowers, and other natural features like interesting rocks, plants, architecture – all sorts. He doesn't use Photoshop or other tools to edit his photos, because he comes from a more traditional background, and likes things to be as natural as possible. I like this, because today a lot of people are really obsessed with a lot of fake filters and other things they layer over photographs to make them look 'magazine perfect'. He doesn't do this, and his photos, as a result, have a very natural feel to them. I've known my uncle all my life, and he has always lived quite near to us, so we see him pretty often. In fact, I have been on a few day trips with him to the fragrant hills and other places outside of the city, and enjoyed his company, and seen how much passion he has for photography. I think he's creative because he pays particular attention to the light, the shadows and the colours in his shots, and takes great care to get interesting and quite different angles on things. I always feel he should start a small photography gallery to exhibit his photos really, but he's not interested in public recognition really, he just does this to entertain himself."
+    },
+    {
+     "id": "p2-q1-a-popular-person",
+     "title": "Describe a popular person.",
+     "cue_card": [
+      "Who he/she is",
+      "What he/she has done",
+      "Why he/she is popular",
+      "and explain how you feel about him/her"
+     ],
+     "challenge": [],
+     "sample_answer": "The popular person I'd like to describe is Quan Hongchan. She is a young Chinese diver who has become a national sensation. She first became famous at the Tokyo Olympics when she was only 14 years old. She won the gold medal with a record-breaking score. What makes her incredibly popular isn't just her talent, but her signature move. We call it the 'Splash Disappearance Technique'. When she dives into the water, there is almost zero splash; it looks like magic. However, the main reason people love her is her personality. Unlike many serious athletes, she is super down-to-earth and funny. In interviews, she is very candid. She openly talks about loving spicy snacks and collecting turtle dolls. She feels more like a cute little sister next door than a superstar. Her videos on Douyin always go viral because she is so genuine. Explain how I feel about her? I feel extremely proud of her. She came from a very humble background in a rural village and changed her destiny through pure hard work. Whenever I see her standing on the podium watching the national flag rise, I feel inspired. She proves that no matter where you come from, if you work hard enough, you can achieve greatness."
+    }
+   ],
+   "part3": [
+    {
+     "id": "p3-q1-a-famous-person-you-would-like-to-meet",
+     "asks": [
+      "What are the advantages and disadvantages of being a famous child?",
+      "What can today's children do to become famous?",
+      "What can children do with their fame?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-child-you-know-who-likes-drawing-very-much",
+     "asks": [
+      "What is the right age for a child to learn drawing?",
+      "Why do most children draw more often than adults do?",
+      "Why do some people visit galleries or museums instead of viewing artworks online?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-child-you-know-who-likes-drawing-very-much-2",
+     "asks": [
+      "Do you think galleries and museums should be free of charge?",
+      "How do artworks inspire people?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-person-who-makes-plans-a-lot",
+     "asks": [
+      "Do you think it's important to plan ahead?",
+      "Do you think children should plan their future careers?",
+      "Should children ask their teachers or parents for advice when making plans?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-person-who-encouraged-you-to-protect-the-natur",
+     "asks": [
+      "How can parents teach their children to protect nature?",
+      "Should schools teach children to get close to nature?",
+      "Do you think there should be laws to protect nature?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-person-who-gave-a-clever-solution-to-a-problem",
+     "asks": [
+      "What can schools do to students' intellectual development?",
+      "Why do you think some people are really good at something?",
+      "Why do different kinds of intelligence are needed in this modern society?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-one-of-your-friends-who-learned-a-skill-from-som",
+     "asks": [
+      "ls it necessary to keep learning after graduating from school?",
+      "Should teachers make learning in their classes fun?",
+      "Do you think there are too many subjects for students to learn?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-one-of-your-friends-who-learned-a-skill-from-som-2",
+     "asks": [
+      "Is it better to focus on a few subjects or to learn many subjects?",
+      "Do you think enterprises should provide training for their employees?",
+      "Do you think it is good for older adults to continue learning?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-someone-living-in-your-area-who-often-helps-othe",
+     "asks": [
+      "Should children help their parents with household chores?",
+      "What kind of help do people need when looking for a new job?",
+      "Who should people ask for help, colleagues or family members?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-friend-of-yours-who-is-good-at-music-singing",
+     "asks": [
+      "What kind of music is popular in your country?",
+      "What kind of music do young people like?",
+      "Do you think music is beneficial for children at school?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-friend-of-yours-who-is-good-at-music-singing-2",
+     "asks": [
+      "What are the benefits of children learning a musical instrument?",
+      "Do you know what kind of music children like today?",
+      "Do you think the government should invest more money on concerts?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-good-friend-who-is-important-to-you",
+     "asks": [
+      "How do children make friends at school?",
+      "How do children make friends when they are not at school?",
+      "Do you think it is better for children to have a few close friends or many casual friends?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-good-friend-who-is-important-to-you-2",
+     "asks": [
+      "What are the differences between friends made inside and outside the workplace?",
+      "Do you think it's possible for bosses and their employees to become friends?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-person-you-know-who-runs-a-family-business",
+     "asks": [
+      "What are the advantages and disadvantages of family business?",
+      "How to be a successful businessman in your country?",
+      "Do people in your country like to work for big companies or small companies?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-friend-of-yours-who-has-a-good-habit",
+     "asks": [
+      "What good habits should children have?",
+      "What should parents do to help their children develop good habits?",
+      "Why do we develop bad habits?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-friend-of-yours-who-has-a-good-habit-2",
+     "asks": [
+      "What can we do to get rid of bad habits?",
+      "Do you think a person's good habits would influence those around him or her? How?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-creative-person-whose-work-you-admire",
+     "asks": [
+      "Do you think children should learn to play musical instruments?",
+      "How do artists acquire inspiration?",
+      "Do you think pictures and videos in news reports are important?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-creative-person-whose-work-you-admire-2",
+     "asks": [
+      "What can we do to help children keep creative?",
+      "What can we do to help older children learn music?"
+     ],
+     "challenge": []
+    },
+    {
+     "id": "p3-q1-a-popular-person",
+     "asks": [
+      "Why do some students want to become popular?",
+      "What kinds of people are more popular at school?",
+      "Do you think a good teacher should become popular?"
+     ],
+     "challenge": []
+    }
+   ]
+  }
+ ]
+}
