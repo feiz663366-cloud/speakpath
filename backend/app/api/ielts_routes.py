@@ -158,6 +158,38 @@ async def topic_detail(family_key: str, _: dict = Depends(require_active_user)):
     raise HTTPException(status_code=404, detail="话题族不存在")
 
 
+_vocab_cache: dict | None = None
+
+
+def load_vocab() -> dict:
+    """场景词汇表。67KB，一次读进内存，改词表后重启即可生效。"""
+    global _vocab_cache
+    if _vocab_cache is None:
+        path = ielts_service.DATA_DIR / "ielts_vocab.json"
+        if not path.exists():
+            raise HTTPException(status_code=503, detail="词汇库文件缺失")
+        import json
+
+        try:
+            _vocab_cache = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise HTTPException(status_code=503, detail=f"词汇库文件格式错误：{exc}") from exc
+    return _vocab_cache
+
+
+@router.get("/vocab")
+async def vocab(_: dict = Depends(require_active_user)):
+    """场景词汇：租房 / 旅游 / 校园 / 图书馆 等场景的主题词。
+
+    一次全给（856 条 / 67KB）：前端本地搜索比每敲一个字打一次接口更顺，
+    而且这份数据是静态内容资产，不存在越权问题——激活闸只是防止未付费看内容。
+    """
+    data = load_vocab()
+    scenes = data.get("scenes") or []
+    total = sum(len(theme.get("items") or []) for scene in scenes for theme in scene.get("themes") or [])
+    return {"version": data.get("version"), "total": total, "scenes": scenes}
+
+
 def _rotate(items: list[dict], *, key: str, round_no: int) -> dict:
     """同一族里的 Part 1 / Part 3 也按轮次轮换。
 

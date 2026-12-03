@@ -24,6 +24,8 @@ backend/data/*
 !backend/data/ielts_topics.json
 # 机经季更题库（由资料/_extract 解析生成，脚本在 _verify/build_bank.py）
 !backend/data/ielts_topics_2026q1.json
+# 场景词汇（由资料/听力/雅思听力场景词汇.pdf 按版面还原，脚本 _verify/build_vocab.py）
+!backend/data/ielts_vocab.json
 
 # 原始教研资料（第三方版权 + 45MB）：只在本地做解析原料，不入库。
 # 入库的只有派生出来的题库 JSON 与报告里引用的范文片段。

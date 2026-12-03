@@ -101,6 +101,27 @@
 **踩到的坑**：`script_id` 的 `max_length=40` 会把机经题号（Describe 句子转 slug，最长 48）
 全部挡成 422；已放宽到 64，改题号格式时记得同步。
 
+### 0.4 场景词汇栏目（2026-12-03，承接 §0.3）
+
+把《雅思听力场景词汇》做成了产品里的「场景词汇」页：2 个场景 / 41 个小节 / **856 条**。
+
+| 层 | 做法 |
+|---|---|
+| 数据 | `backend/data/ielts_vocab.json`（67KB，`_verify/build_vocab.py` 生成） |
+| 接口 | `GET /ielts/vocab`（需激活）；一次全给，前端本地搜，不打分页 |
+| 页面 | `pages/vocab/vocab`：搜索（中英都行，跨场景）+ 场景切换 + 分组词表 |
+| 入口 | 我的 → 场景词汇（过 `promptActivation`，与题库同规则） |
+
+**这份 PDF 必须按版面还原，不能按文字顺序抓**：册子是双栏，且每个大场景里又纵向切
+2–3 个小节，纯文本顺序会把「房东/租客」归到「费用」下面。`build_vocab.py` 用
+PyMuPDF 的 span 坐标做三件事：字号 ≥13 的是标题（19=场景、14=小节）；同一行
+（y 差 <3）的英文 span 配右侧最近的中文 span；标题以下的词条按纵向分区归属。
+`tests/test_ielts_vocab.py` 锁了三个锚点（landlord→people、deposit→fees、
+theme park→tourist-attraction），换解析方式必须先过这三条。
+
+**验收**：pytest 98 passed；`_verify/e2e_vocab.mjs` 11 项（总数 / 首组是「人物」/
+行数 / 中英齐全 / 场景切换 / 搜 rent 命中 4 条 / 中文搜「押金」/ 未激活看不到词条且有提示）。
+
 **未接入的资料**（看过、判断不该硬塞）：听力/阅读/写作讲义与词汇、剑10–20 同义替换词、
 阅读错题表、写作机经——程序里没有对应的练习栏目，硬塞只能塞成「资料下载区」，
 那不是产品。官方《口语评分标准》PDF 与代码里 `BAND_DESCRIPTORS`（overall band 的 9 档措辞）

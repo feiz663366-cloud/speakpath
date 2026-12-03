@@ -67,6 +67,13 @@
       }
     },
     {
+      "path": "pages/vocab/vocab",
+      "style": {
+        "navigationBarTitleText": "场景词汇",
+        "navigationBarBackgroundColor": "#EAF2F7"
+      }
+    },
+    {
       "path": "pages/settings/settings",
       "style": {
         "navigationBarTitleText": "设置",

@@ -149,6 +149,12 @@ export type TopicFamily = {
   part2: TopicCard[]
 }
 
+/** 场景词汇（听力场景词，按场景 → 小节分组） */
+export type VocabItem = { en: string; zh: string }
+export type VocabTheme = { key: string; name_en: string; name_cn: string; items: VocabItem[] }
+export type VocabScene = { key: string; name_en: string; name_cn: string; themes: VocabTheme[] }
+export type VocabLibrary = { version?: string; total: number; scenes: VocabScene[] }
+
 export type TopicLibrary = {
   version?: string
   prep_sec: number
@@ -283,6 +289,9 @@ export const ieltsApi = {
     if (opts.scriptId) query.push(`script_id=${encodeURIComponent(opts.scriptId)}`)
     return authRequest<IeltsScript>({ path: `/ielts/scripts?${query.join('&')}` })
   },
+
+  /** 场景词汇。静态内容资产，一次全给，前端本地搜索 */
+  vocab: () => authRequest<VocabLibrary>({ path: '/ielts/vocab' }),
 
   /** 英文识别会话。必须走 /ielts 这条，/practice 那条是中文模型 */
   createSession: () =>

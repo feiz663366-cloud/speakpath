@@ -107,6 +107,11 @@ const goTopics = async () => {
   if (!(await promptActivation())) return
   uni.navigateTo({ url: '/pages/topics/topics' })
 }
+/** 场景词汇同样是训练内容：词表也是付费内容的一部分 */
+const goVocab = async () => {
+  if (!(await promptActivation())) return
+  uni.navigateTo({ url: '/pages/vocab/vocab' })
+}
 const goSettings = () => uni.navigateTo({ url: '/pages/settings/settings' })
 
 onShow(() => {
@@ -175,6 +180,10 @@ onShow(() => {
       </view>
       <view class="menu-item" @click="goTopics">
         <text class="menu-label">题库</text>
+        <text class="menu-arrow">›</text>
+      </view>
+      <view class="menu-item" @click="goVocab">
+        <text class="menu-label">场景词汇</text>
         <text class="menu-arrow">›</text>
       </view>
       <view class="menu-item" :class="{ highlight: !activated }" @click="goActivate">

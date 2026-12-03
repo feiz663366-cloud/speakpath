@@ -1,0 +1,3731 @@
+{
+ "_comment": "雅思听力场景词汇（新东方在线教研）按版面还原生成，脚本 _verify/build_vocab.py，勿手改。",
+ "version": "2026q1",
+ "scenes": [
+  {
+   "key": "survival-scenario",
+   "name_en": "Survival Scenario",
+   "name_cn": "生存场景",
+   "themes": [
+    {
+     "key": "people",
+     "name_en": "People",
+     "name_cn": "人物",
+     "items": [
+      {
+       "en": "landlord/landlady",
+       "zh": "（女）房东"
+      },
+      {
+       "en": "guest",
+       "zh": "客⼈"
+      },
+      {
+       "en": "tenant",
+       "zh": "房客"
+      },
+      {
+       "en": "neighbour",
+       "zh": "邻居"
+      },
+      {
+       "en": "agent/agency",
+       "zh": "中介"
+      },
+      {
+       "en": "student adviser/advisor",
+       "zh": "学生顾问"
+      },
+      {
+       "en": "host family",
+       "zh": "接待家庭"
+      },
+      {
+       "en": "coordinator",
+       "zh": "协调者"
+      }
+     ]
+    },
+    {
+     "key": "fees",
+     "name_en": "Fees",
+     "name_cn": "费用",
+     "items": [
+      {
+       "en": "rental price/rent",
+       "zh": "租金"
+      },
+      {
+       "en": "insurance",
+       "zh": "保险"
+      },
+      {
+       "en": "deposit",
+       "zh": "押金"
+      },
+      {
+       "en": "contract",
+       "zh": "合同，合约"
+      },
+      {
+       "en": "utility bills",
+       "zh": "水电费"
+      },
+      {
+       "en": "pay for contract/lease",
+       "zh": "为合约付款"
+      },
+      {
+       "en": "water/gas/electricity",
+       "zh": "水/ 燃气/ 电/ 电话"
+      },
+      {
+       "en": "phone bill",
+       "zh": "费"
+      },
+      {
+       "en": "refundable",
+       "zh": "可退回的"
+      }
+     ]
+    },
+    {
+     "key": "location",
+     "name_en": "Location",
+     "name_cn": "位置",
+     "items": [
+      {
+       "en": "downtown/city centre",
+       "zh": "市中心"
+      },
+      {
+       "en": "east",
+       "zh": "东"
+      },
+      {
+       "en": "urban",
+       "zh": "城市"
+      },
+      {
+       "en": "west",
+       "zh": "西"
+      },
+      {
+       "en": "countryside",
+       "zh": "乡村"
+      },
+      {
+       "en": "northern",
+       "zh": "北边的"
+      },
+      {
+       "en": "suburbs/outskirts",
+       "zh": "郊区"
+      },
+      {
+       "en": "southern",
+       "zh": "南边的"
+      },
+      {
+       "en": "rural area",
+       "zh": "郊县"
+      },
+      {
+       "en": "eastern",
+       "zh": "东边的"
+      },
+      {
+       "en": "road/street/avenue",
+       "zh": "街道"
+      },
+      {
+       "en": "western",
+       "zh": "西边的"
+      },
+      {
+       "en": "community",
+       "zh": "社区"
+      },
+      {
+       "en": "northwest",
+       "zh": "西北"
+      },
+      {
+       "en": "neighbourhood",
+       "zh": "邻舍"
+      },
+      {
+       "en": "southwest",
+       "zh": "西南"
+      },
+      {
+       "en": "north",
+       "zh": "北"
+      },
+      {
+       "en": "northeast",
+       "zh": "东北"
+      },
+      {
+       "en": "south",
+       "zh": "南"
+      }
+     ]
+    },
+    {
+     "key": "accommodation",
+     "name_en": "Accommodation",
+     "name_cn": "住宿",
+     "items": [
+      {
+       "en": "property",
+       "zh": "房产"
+      },
+      {
+       "en": "homestay",
+       "zh": "寄宿家庭"
+      },
+      {
+       "en": "guest house",
+       "zh": "招待所"
+      },
+      {
+       "en": "flat/apartment",
+       "zh": "公寓"
+      },
+      {
+       "en": "studio apartment",
+       "zh": "单身公寓"
+      },
+      {
+       "en": "single room",
+       "zh": "单人间"
+      },
+      {
+       "en": "en-suite dormitory",
+       "zh": "宿舍"
+      },
+      {
+       "en": "twin room",
+       "zh": "双人间（两个床）"
+      },
+      {
+       "en": "halls of residence",
+       "zh": "公寓楼"
+      },
+      {
+       "en": "triple room",
+       "zh": "三⼈间"
+      },
+      {
+       "en": "cottage",
+       "zh": "小屋"
+      },
+      {
+       "en": "villa",
+       "zh": "郊区别墅"
+      }
+     ]
+    },
+    {
+     "key": "diet",
+     "name_en": "Diet",
+     "name_cn": "饮食",
+     "items": [
+      {
+       "en": "refreshments/snack",
+       "zh": "点心"
+      },
+      {
+       "en": "vegetarian",
+       "zh": "素食主义者"
+      },
+      {
+       "en": "seafood",
+       "zh": "海鲜"
+      },
+      {
+       "en": "red meat",
+       "zh": "牛羊肉"
+      }
+     ]
+    },
+    {
+     "key": "room-area",
+     "name_en": "Room/Area",
+     "name_cn": "区域",
+     "items": [
+      {
+       "en": "living room",
+       "zh": "客厅"
+      },
+      {
+       "en": "garage",
+       "zh": "车库"
+      },
+      {
+       "en": "dining room",
+       "zh": "饭厅"
+      },
+      {
+       "en": "car park",
+       "zh": "停车场"
+      },
+      {
+       "en": "kitchen",
+       "zh": "厨房"
+      },
+      {
+       "en": "lift",
+       "zh": "电梯"
+      },
+      {
+       "en": "fire gate/exit",
+       "zh": "紧急出口"
+      },
+      {
+       "en": "kitchen-diner bathroom",
+       "zh": "卫⽣间"
+      },
+      {
+       "en": "toilet",
+       "zh": "厕所"
+      },
+      {
+       "en": "garden",
+       "zh": "花园"
+      },
+      {
+       "en": "foyer",
+       "zh": "门厅"
+      },
+      {
+       "en": "yard",
+       "zh": "庭院"
+      },
+      {
+       "en": "corridor",
+       "zh": "走廊"
+      },
+      {
+       "en": "cloakroom",
+       "zh": "衣帽间"
+      },
+      {
+       "en": "laundry room",
+       "zh": "洗衣房"
+      },
+      {
+       "en": "study",
+       "zh": "书房"
+      }
+     ]
+    },
+    {
+     "key": "furniture",
+     "name_en": "Furniture",
+     "name_cn": "家具",
+     "items": [
+      {
+       "en": "well/half/un-furnished",
+       "zh": "精装/ 简装/ 毛胚"
+      },
+      {
+       "en": "cupboard",
+       "zh": "橱柜"
+      },
+      {
+       "en": "wardrobe",
+       "zh": "衣柜"
+      },
+      {
+       "en": "closed-circuit TV/video",
+       "zh": "闭路电视/ 监"
+      },
+      {
+       "en": "bookshelf air conditioner/conditioning heating furnace",
+       "zh": "火炉"
+      },
+      {
+       "en": "surveillance",
+       "zh": "控系统"
+      },
+      {
+       "en": "oven",
+       "zh": "烤炉"
+      },
+      {
+       "en": "couch/sofa",
+       "zh": "沙发"
+      },
+      {
+       "en": "washing machine",
+       "zh": "洗衣机"
+      },
+      {
+       "en": "curtain",
+       "zh": "窗帘"
+      },
+      {
+       "en": "vacuum cleaner",
+       "zh": "吸尘机"
+      },
+      {
+       "en": "fridge",
+       "zh": "冰箱"
+      },
+      {
+       "en": "basin",
+       "zh": "盆"
+      },
+      {
+       "en": "cooker",
+       "zh": "厨具"
+      }
+     ]
+    },
+    {
+     "key": "travel-arrangement",
+     "name_en": "Travel arrangement",
+     "name_cn": "旅游安排",
+     "items": [
+      {
+       "en": "travel agency",
+       "zh": "旅行社"
+      },
+      {
+       "en": "book/booking",
+       "zh": "预定"
+      },
+      {
+       "en": "tour guide",
+       "zh": "导游"
+      },
+      {
+       "en": "guided tours",
+       "zh": "带导游的旅行"
+      },
+      {
+       "en": "recreation/entertainment/ leisure backpacker",
+       "zh": "背包客"
+      },
+      {
+       "en": "reserve/reservation",
+       "zh": "预定"
+      }
+     ]
+    },
+    {
+     "key": "tourist-attraction",
+     "name_en": "Tourist Attraction",
+     "name_cn": "旅游景点",
+     "items": [
+      {
+       "en": "highlight",
+       "zh": "热点"
+      },
+      {
+       "en": "theme park",
+       "zh": "主题公园"
+      },
+      {
+       "en": "rainforest",
+       "zh": "雨林"
+      },
+      {
+       "en": "organic farm",
+       "zh": "有机农场"
+      },
+      {
+       "en": "swamp/marsh",
+       "zh": "沼泽"
+      },
+      {
+       "en": "aquarium",
+       "zh": "水族馆"
+      },
+      {
+       "en": "wetland",
+       "zh": "湿地"
+      },
+      {
+       "en": "undersea worlds",
+       "zh": "海底世界"
+      },
+      {
+       "en": "desert",
+       "zh": "沙漠"
+      },
+      {
+       "en": "amusement park",
+       "zh": "游乐园"
+      },
+      {
+       "en": "grassland",
+       "zh": "草原"
+      },
+      {
+       "en": "orchard",
+       "zh": "果园"
+      },
+      {
+       "en": "bush",
+       "zh": "灌木丛"
+      },
+      {
+       "en": "beach/coast/shore",
+       "zh": "沙滩、海滨"
+      },
+      {
+       "en": "waterfall",
+       "zh": "瀑布"
+      },
+      {
+       "en": "hot spring",
+       "zh": "温泉"
+      },
+      {
+       "en": "water mill",
+       "zh": "水磨坊"
+      },
+      {
+       "en": "viewpoint viewing shelter",
+       "zh": "观景棚"
+      },
+      {
+       "en": "dock",
+       "zh": "港口"
+      },
+      {
+       "en": "historic(al) interest",
+       "zh": "历史遗迹"
+      },
+      {
+       "en": "dam",
+       "zh": "水坝"
+      },
+      {
+       "en": "castle",
+       "zh": "城堡"
+      },
+      {
+       "en": "footbridge",
+       "zh": "人行小桥"
+      },
+      {
+       "en": "cathedral",
+       "zh": "大教堂"
+      },
+      {
+       "en": "Great Barrier Reef",
+       "zh": "大堡礁"
+      },
+      {
+       "en": "botanical garden",
+       "zh": "植物园"
+      },
+      {
+       "en": "Stonehenge",
+       "zh": "巨石阵"
+      },
+      {
+       "en": "art gallery",
+       "zh": "画廊"
+      },
+      {
+       "en": "Sydney Opera House",
+       "zh": "悉尼歌剧院"
+      },
+      {
+       "en": "museum",
+       "zh": "博物馆"
+      },
+      {
+       "en": "Tower of London",
+       "zh": "伦敦塔"
+      },
+      {
+       "en": "ancient temple",
+       "zh": "古寺"
+      }
+     ]
+    },
+    {
+     "key": "entertainment",
+     "name_en": "Entertainment",
+     "name_cn": "娱乐",
+     "items": [
+      {
+       "en": "musical instrument",
+       "zh": "乐器"
+      },
+      {
+       "en": "flute",
+       "zh": "笛子"
+      },
+      {
+       "en": "keyboard",
+       "zh": "键盘"
+      },
+      {
+       "en": "drum",
+       "zh": "鼓"
+      },
+      {
+       "en": "piano",
+       "zh": "钢琴"
+      },
+      {
+       "en": "pop",
+       "zh": "流行音乐"
+      },
+      {
+       "en": "pianist",
+       "zh": "钢琴家"
+      },
+      {
+       "en": "jazz",
+       "zh": "爵士乐"
+      },
+      {
+       "en": "string instrument",
+       "zh": "弦乐器"
+      },
+      {
+       "en": "folk",
+       "zh": "民谣"
+      },
+      {
+       "en": "violin",
+       "zh": "小提琴"
+      },
+      {
+       "en": "easy listening",
+       "zh": "轻音乐"
+      },
+      {
+       "en": "violinist",
+       "zh": "小提琴家"
+      },
+      {
+       "en": "classical",
+       "zh": "古典音乐"
+      },
+      {
+       "en": "cello",
+       "zh": "大提琴"
+      },
+      {
+       "en": "live music",
+       "zh": "现场音乐"
+      },
+      {
+       "en": "cellist",
+       "zh": "大提琴家"
+      },
+      {
+       "en": "disco",
+       "zh": "跳舞厅"
+      },
+      {
+       "en": "guitar",
+       "zh": "吉他"
+      },
+      {
+       "en": "pub",
+       "zh": "酒吧"
+      },
+      {
+       "en": "guitarist",
+       "zh": "吉他手"
+      },
+      {
+       "en": "clubhouse",
+       "zh": "会所"
+      },
+      {
+       "en": "concert hall",
+       "zh": "音乐厅"
+      },
+      {
+       "en": "Studio Theatre",
+       "zh": "演播剧场"
+      },
+      {
+       "en": "opera house",
+       "zh": "歌剧院"
+      },
+      {
+       "en": "theatre",
+       "zh": "剧院"
+      },
+      {
+       "en": "karaoke bars",
+       "zh": "卡拉OK"
+      },
+      {
+       "en": "theatrical events",
+       "zh": "戏剧"
+      },
+      {
+       "en": "concert",
+       "zh": "音乐会"
+      },
+      {
+       "en": "exhibition",
+       "zh": "展览"
+      },
+      {
+       "en": "cinema",
+       "zh": "电影院"
+      },
+      {
+       "en": "department stores",
+       "zh": "百货商场"
+      }
+     ]
+    },
+    {
+     "key": "activities",
+     "name_en": "Activities",
+     "name_cn": "活动",
+     "items": [
+      {
+       "en": "bushwalk",
+       "zh": "林中漫步"
+      },
+      {
+       "en": "rock climbing/cliff walks",
+       "zh": "攀岩"
+      },
+      {
+       "en": "hiking",
+       "zh": "徒步旅⾏"
+      },
+      {
+       "en": "workshop",
+       "zh": "工作间"
+      },
+      {
+       "en": "trekking",
+       "zh": "跋涉"
+      },
+      {
+       "en": "exhibition",
+       "zh": "展览"
+      },
+      {
+       "en": "camping",
+       "zh": "野营"
+      },
+      {
+       "en": "excursion",
+       "zh": "远足"
+      },
+      {
+       "en": "campsite",
+       "zh": "营地"
+      },
+      {
+       "en": "horse riding",
+       "zh": "骑马"
+      },
+      {
+       "en": "cycling",
+       "zh": "骑自行车"
+      }
+     ]
+    },
+    {
+     "key": "transportation",
+     "name_en": "Transportation",
+     "name_cn": "交通",
+     "items": [
+      {
+       "en": "vehicle",
+       "zh": "车辆"
+      },
+      {
+       "en": "helicopter",
+       "zh": "直升⻜机"
+      },
+      {
+       "en": "railway station",
+       "zh": "火车站"
+      },
+      {
+       "en": "shuttle bus",
+       "zh": "班车"
+      },
+      {
+       "en": "Central Station",
+       "zh": "中央车站"
+      },
+      {
+       "en": "cab/taxi",
+       "zh": "计程车"
+      },
+      {
+       "en": "airport",
+       "zh": "机场"
+      },
+      {
+       "en": "four-wheel driver",
+       "zh": "四驱车"
+      },
+      {
+       "en": "river cruise",
+       "zh": "游艇游览"
+      },
+      {
+       "en": "coach",
+       "zh": "长途客车"
+      },
+      {
+       "en": "jeep",
+       "zh": "吉普车"
+      },
+      {
+       "en": "minibus",
+       "zh": "中巴"
+      },
+      {
+       "en": "boat trips",
+       "zh": "游船"
+      },
+      {
+       "en": "underground/subway/tube/ metro ferry",
+       "zh": "渡船"
+      }
+     ]
+    },
+    {
+     "key": "divisions",
+     "name_en": "Divisions",
+     "name_cn": "分区",
+     "items": [
+      {
+       "en": "sports club",
+       "zh": "健身俱乐部"
+      },
+      {
+       "en": "dance studio",
+       "zh": "舞蹈教室"
+      },
+      {
+       "en": "fitness centre",
+       "zh": "健身俱乐部"
+      },
+      {
+       "en": "swimming pool",
+       "zh": "游泳池"
+      },
+      {
+       "en": "gym",
+       "zh": "健身房"
+      },
+      {
+       "en": "salad bar",
+       "zh": "沙拉吧"
+      },
+      {
+       "en": "reception",
+       "zh": "前台"
+      },
+      {
+       "en": "indoor stadium",
+       "zh": "室内体育馆"
+      },
+      {
+       "en": "locker room",
+       "zh": "更衣室"
+      },
+      {
+       "en": "tennis/squash court",
+       "zh": "网/ 壁球场"
+      },
+      {
+       "en": "keep-fit studio",
+       "zh": "健身室"
+      }
+     ]
+    },
+    {
+     "key": "staff",
+     "name_en": "Staff",
+     "name_cn": "员工",
+     "items": [
+      {
+       "en": "receptionist",
+       "zh": "前台接待人员"
+      },
+      {
+       "en": "dietician",
+       "zh": "饮食专家"
+      },
+      {
+       "en": "coach/trainer",
+       "zh": "教练"
+      },
+      {
+       "en": "internal member",
+       "zh": "内部人员"
+      },
+      {
+       "en": "instructor",
+       "zh": "指导教练"
+      },
+      {
+       "en": "external member",
+       "zh": "外部人员"
+      }
+     ]
+    },
+    {
+     "key": "registration",
+     "name_en": "Registration",
+     "name_cn": "注册",
+     "items": [
+      {
+       "en": "bank statement",
+       "zh": "银行对账单"
+      },
+      {
+       "en": "reference number",
+       "zh": "档案号"
+      },
+      {
+       "en": "utility bills",
+       "zh": "水电费账单"
+      },
+      {
+       "en": "passport photo",
+       "zh": "护照照片"
+      },
+      {
+       "en": "reference letter from employer",
+       "zh": "雇主证明信"
+      },
+      {
+       "en": "documents for ID/ID card",
+       "zh": "身份证明"
+      },
+      {
+       "en": "joining fee",
+       "zh": "入会费"
+      },
+      {
+       "en": "driver's license",
+       "zh": "驾照"
+      },
+      {
+       "en": "annual fee",
+       "zh": "年费"
+      },
+      {
+       "en": "passport",
+       "zh": "护照"
+      },
+      {
+       "en": "student card",
+       "zh": "学生证"
+      }
+     ]
+    },
+    {
+     "key": "sports",
+     "name_en": "Sports",
+     "name_cn": "运动",
+     "items": [
+      {
+       "en": "soccer/football",
+       "zh": "足球"
+      },
+      {
+       "en": "squash",
+       "zh": "壁球"
+      },
+      {
+       "en": "beach volleyball",
+       "zh": "沙滩排球"
+      },
+      {
+       "en": "boxing",
+       "zh": "拳击"
+      },
+      {
+       "en": "basketball",
+       "zh": "篮球"
+      },
+      {
+       "en": "kick-boxing",
+       "zh": "搏击"
+      },
+      {
+       "en": "baseball",
+       "zh": "棒球"
+      },
+      {
+       "en": "judo",
+       "zh": "柔道"
+      },
+      {
+       "en": "hockey",
+       "zh": "曲棍球"
+      },
+      {
+       "en": "yoga",
+       "zh": "瑜伽"
+      },
+      {
+       "en": "handball",
+       "zh": "⼿球"
+      },
+      {
+       "en": "jogging",
+       "zh": "慢跑"
+      },
+      {
+       "en": "golf",
+       "zh": "高尔夫"
+      },
+      {
+       "en": "aerobics",
+       "zh": "有氧运动"
+      },
+      {
+       "en": "badminton",
+       "zh": "羽毛球"
+      },
+      {
+       "en": "stretchclass",
+       "zh": "拉伸训练课程"
+      },
+      {
+       "en": "table tennis",
+       "zh": "乒乓球"
+      },
+      {
+       "en": "ballet",
+       "zh": "芭蕾"
+      },
+      {
+       "en": "tennis",
+       "zh": "网球"
+      }
+     ]
+    },
+    {
+     "key": "car",
+     "name_en": "CAR",
+     "name_cn": "汽车",
+     "items": [
+      {
+       "en": "model",
+       "zh": "型号"
+      },
+      {
+       "en": "manufacturer",
+       "zh": "⼚商"
+      },
+      {
+       "en": "gear change",
+       "zh": "变速器"
+      },
+      {
+       "en": "engine size",
+       "zh": "排量"
+      },
+      {
+       "en": "manual",
+       "zh": "手动挡"
+      },
+      {
+       "en": "frame",
+       "zh": "车架"
+      },
+      {
+       "en": "automatic",
+       "zh": "自动挡"
+      },
+      {
+       "en": "wheel (front, rear)",
+       "zh": "车轮（ 前轮，后轮）"
+      },
+      {
+       "en": "top speed",
+       "zh": "最高速"
+      },
+      {
+       "en": "steering wheel",
+       "zh": "方向盘"
+      },
+      {
+       "en": "mileage",
+       "zh": "里程数"
+      },
+      {
+       "en": "car bumper",
+       "zh": "保险杠"
+      },
+      {
+       "en": "instrument panel",
+       "zh": "仪表盘"
+      },
+      {
+       "en": "insurance company",
+       "zh": "保险公司"
+      },
+      {
+       "en": "part exchange",
+       "zh": "部分抵换"
+      }
+     ]
+    },
+    {
+     "key": "transaction",
+     "name_en": "Transaction",
+     "name_cn": "开户业务",
+     "items": [
+      {
+       "en": "deposit",
+       "zh": "存款"
+      },
+      {
+       "en": "interest rate",
+       "zh": "利率"
+      },
+      {
+       "en": "withdraw (withdrawal)",
+       "zh": "取款"
+      },
+      {
+       "en": "teller",
+       "zh": "（银行）出纳员"
+      },
+      {
+       "en": "overdraft/overdraw",
+       "zh": "透支"
+      },
+      {
+       "en": "transfer",
+       "zh": "转账"
+      },
+      {
+       "en": "balance",
+       "zh": "余额"
+      },
+      {
+       "en": "loan",
+       "zh": "贷款"
+      },
+      {
+       "en": "interest",
+       "zh": "利息"
+      }
+     ]
+    },
+    {
+     "key": "opening-an-account",
+     "name_en": "Opening an account",
+     "name_cn": "开户",
+     "items": [
+      {
+       "en": "current account",
+       "zh": "活期账户"
+      },
+      {
+       "en": "opening sum",
+       "zh": "开户额"
+      },
+      {
+       "en": "deposit account",
+       "zh": "定期账户"
+      },
+      {
+       "en": "identity security",
+       "zh": "身份认证"
+      },
+      {
+       "en": "joint account",
+       "zh": "联合账户"
+      },
+      {
+       "en": "bank statement",
+       "zh": "银行对账单"
+      },
+      {
+       "en": "instant account",
+       "zh": "速成账户"
+      },
+      {
+       "en": "select account",
+       "zh": "高级账户"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "academic-scenario",
+   "name_en": "Academic Scenario",
+   "name_cn": "学术场景",
+   "themes": [
+    {
+     "key": "education",
+     "name_en": "Education",
+     "name_cn": "教育",
+     "items": [
+      {
+       "en": "primary school",
+       "zh": "小学"
+      },
+      {
+       "en": "Bachelor",
+       "zh": "学士"
+      },
+      {
+       "en": "secondary school",
+       "zh": "初中"
+      },
+      {
+       "en": "Master",
+       "zh": "硕士"
+      },
+      {
+       "en": "undergraduate",
+       "zh": "本科"
+      },
+      {
+       "en": "Doctor",
+       "zh": "博士"
+      },
+      {
+       "en": "postgraduate",
+       "zh": "研究生"
+      }
+     ]
+    },
+    {
+     "key": "faculty",
+     "name_en": "Faculty",
+     "name_cn": "师资",
+     "items": [
+      {
+       "en": "tutor",
+       "zh": "导师"
+      },
+      {
+       "en": "director",
+       "zh": "主任"
+      },
+      {
+       "en": "lecturer",
+       "zh": "讲师"
+      },
+      {
+       "en": "staff",
+       "zh": "员工"
+      },
+      {
+       "en": "professor",
+       "zh": "教授"
+      },
+      {
+       "en": "Teaching Assistant",
+       "zh": "助教"
+      },
+      {
+       "en": "associate professor",
+       "zh": "副教授"
+      },
+      {
+       "en": "mentor",
+       "zh": "导师"
+      },
+      {
+       "en": "convener",
+       "zh": "召集人"
+      },
+      {
+       "en": "student adviser",
+       "zh": "学生顾问"
+      },
+      {
+       "en": "counselor",
+       "zh": "顾问"
+      },
+      {
+       "en": "course convener",
+       "zh": "课程组织者"
+      },
+      {
+       "en": "principal",
+       "zh": "校长"
+      }
+     ]
+    },
+    {
+     "key": "student",
+     "name_en": "Student",
+     "name_cn": "学生",
+     "items": [
+      {
+       "en": "mature/adult students",
+       "zh": "成人学生"
+      },
+      {
+       "en": "senior student",
+       "zh": "大四学生"
+      },
+      {
+       "en": "undergraduate",
+       "zh": "大学生"
+      },
+      {
+       "en": "graduate",
+       "zh": "大学毕业生"
+      },
+      {
+       "en": "overseas/international students freshman",
+       "zh": "大一学生"
+      },
+      {
+       "en": "postgraduate student",
+       "zh": "研究生"
+      },
+      {
+       "en": "sophomore",
+       "zh": "大二学生"
+      },
+      {
+       "en": "junior student",
+       "zh": "大三学生"
+      }
+     ]
+    },
+    {
+     "key": "sessions",
+     "name_en": "Sessions",
+     "name_cn": "学年",
+     "items": [
+      {
+       "en": "enroll",
+       "zh": "报名参加"
+      },
+      {
+       "en": "modular course",
+       "zh": "模块课程"
+      },
+      {
+       "en": "session",
+       "zh": "（一节）课"
+      },
+      {
+       "en": "training session",
+       "zh": "培训课程"
+      },
+      {
+       "en": "lecture",
+       "zh": "讲座"
+      },
+      {
+       "en": "refresher course",
+       "zh": "补习课程"
+      },
+      {
+       "en": "seminar",
+       "zh": "研讨会"
+      },
+      {
+       "en": "intensive course",
+       "zh": "强化课程"
+      },
+      {
+       "en": "tutorial",
+       "zh": "辅导课"
+      },
+      {
+       "en": "studies",
+       "zh": "研究"
+      },
+      {
+       "en": "group discussion",
+       "zh": "小组讨论"
+      },
+      {
+       "en": "semester/term",
+       "zh": "学期"
+      },
+      {
+       "en": "workshop",
+       "zh": "讨论会"
+      },
+      {
+       "en": "course outline",
+       "zh": "课程大纲"
+      },
+      {
+       "en": "diploma course",
+       "zh": "文凭课程"
+      },
+      {
+       "en": "handout(s)",
+       "zh": "讲义"
+      },
+      {
+       "en": "part-time course",
+       "zh": "业余制课程"
+      },
+      {
+       "en": "orientation week curriculum",
+       "zh": "课程"
+      },
+      {
+       "en": "extracurricular",
+       "zh": "课外课程"
+      },
+      {
+       "en": "compulsory course",
+       "zh": "必修课"
+      },
+      {
+       "en": "foundation/basic/elementary/ primary course secondary/intermediate course",
+       "zh": "中级课程"
+      },
+      {
+       "en": "optional course",
+       "zh": "选修课"
+      },
+      {
+       "en": "advanced course",
+       "zh": "高级课程"
+      },
+      {
+       "en": "specialized course",
+       "zh": "专业课"
+      },
+      {
+       "en": "night class",
+       "zh": "晚课"
+      },
+      {
+       "en": "general course",
+       "zh": "通识课"
+      },
+      {
+       "en": "weekend class",
+       "zh": "双休日班"
+      },
+      {
+       "en": "core programme",
+       "zh": "核心课程"
+      },
+      {
+       "en": "module",
+       "zh": "课程"
+      },
+      {
+       "en": "full-time course",
+       "zh": "全日制课程"
+      },
+      {
+       "en": "duration",
+       "zh": "持续时间"
+      }
+     ]
+    },
+    {
+     "key": "subject",
+     "name_en": "Subject",
+     "name_cn": "学科",
+     "items": [
+      {
+       "en": "Marketing",
+       "zh": "市场"
+      },
+      {
+       "en": "Linguistics",
+       "zh": "语言学"
+      },
+      {
+       "en": "Politics",
+       "zh": "政治"
+      },
+      {
+       "en": "Psychology",
+       "zh": "心理学"
+      },
+      {
+       "en": "Sociology",
+       "zh": "社会学"
+      },
+      {
+       "en": "Philosophy",
+       "zh": "哲学"
+      },
+      {
+       "en": "Statistics",
+       "zh": "统计学"
+      },
+      {
+       "en": "Anthropology",
+       "zh": "人类学"
+      },
+      {
+       "en": "Social Science",
+       "zh": "社会科学"
+      },
+      {
+       "en": "Archaeology",
+       "zh": "考古学"
+      },
+      {
+       "en": "Topography",
+       "zh": "地形学"
+      },
+      {
+       "en": "Education",
+       "zh": "教育"
+      },
+      {
+       "en": "History",
+       "zh": "历史"
+      },
+      {
+       "en": "Geography",
+       "zh": "地理"
+      },
+      {
+       "en": "Accounting",
+       "zh": "会计"
+      },
+      {
+       "en": "Journalism",
+       "zh": "新闻学"
+      },
+      {
+       "en": "Law",
+       "zh": "法律"
+      },
+      {
+       "en": "Literature",
+       "zh": "文学"
+      },
+      {
+       "en": "Sciences",
+       "zh": "理科"
+      },
+      {
+       "en": "Biology",
+       "zh": "⽣物"
+      },
+      {
+       "en": "Computer Science",
+       "zh": "计算机科学"
+      },
+      {
+       "en": "Biophysics",
+       "zh": "生理"
+      },
+      {
+       "en": "Architecture",
+       "zh": "建筑学"
+      },
+      {
+       "en": "Cartography",
+       "zh": "绘图法"
+      },
+      {
+       "en": "Engineering",
+       "zh": "工程学"
+      },
+      {
+       "en": "Economics",
+       "zh": "经济学"
+      },
+      {
+       "en": "Finance",
+       "zh": "金融"
+      },
+      {
+       "en": "Chemistry",
+       "zh": "化学"
+      },
+      {
+       "en": "Mathematics",
+       "zh": "数学"
+      }
+     ]
+    },
+    {
+     "key": "courses",
+     "name_en": "Courses",
+     "name_cn": "课程",
+     "items": [
+      {
+       "en": "Gender Studies",
+       "zh": "性别研究"
+      },
+      {
+       "en": "Advanced English Studies General English",
+       "zh": "普通英语"
+      },
+      {
+       "en": "Second Language Acquisition",
+       "zh": "第二语言习得"
+      },
+      {
+       "en": "Academic English",
+       "zh": "学术英语"
+      }
+     ]
+    },
+    {
+     "key": "countries-regions-and-languages",
+     "name_en": "Countries, regions and languages",
+     "name_cn": "国家/ 地区/ 语言",
+     "items": [
+      {
+       "en": "Countries",
+       "zh": "国家"
+      },
+      {
+       "en": "China",
+       "zh": "中国"
+      },
+      {
+       "en": "Spain",
+       "zh": "西班牙"
+      },
+      {
+       "en": "America",
+       "zh": "美国"
+      },
+      {
+       "en": "France",
+       "zh": "法国"
+      },
+      {
+       "en": "Australia",
+       "zh": "澳大利亚"
+      },
+      {
+       "en": "New Zealand",
+       "zh": "新西兰"
+      },
+      {
+       "en": "Japan",
+       "zh": "日本"
+      },
+      {
+       "en": "Netherland/the Netherlands",
+       "zh": "荷兰"
+      },
+      {
+       "en": "Korea",
+       "zh": "韩国"
+      },
+      {
+       "en": "Sweden",
+       "zh": "瑞典"
+      },
+      {
+       "en": "Portugal",
+       "zh": "葡萄牙"
+      },
+      {
+       "en": "Switzerland",
+       "zh": "瑞士"
+      },
+      {
+       "en": "Iceland",
+       "zh": "冰岛"
+      },
+      {
+       "en": "Greece",
+       "zh": "希腊"
+      },
+      {
+       "en": "Egypt",
+       "zh": "埃及"
+      },
+      {
+       "en": "Finland",
+       "zh": "芬兰"
+      },
+      {
+       "en": "Cities/regions",
+       "zh": "城市/ 地区"
+      },
+      {
+       "en": "Alaska",
+       "zh": "阿拉斯加"
+      },
+      {
+       "en": "Queensland Sydney",
+       "zh": "悉尼"
+      },
+      {
+       "en": "Washington",
+       "zh": "华盛顿"
+      },
+      {
+       "en": "New South Wales",
+       "zh": "新南威尔士州"
+      },
+      {
+       "en": "York",
+       "zh": "约克"
+      },
+      {
+       "en": "Athens",
+       "zh": "雅典"
+      },
+      {
+       "en": "Berlin",
+       "zh": "柏林"
+      },
+      {
+       "en": "Languages",
+       "zh": "语言"
+      },
+      {
+       "en": "Portuguese",
+       "zh": "葡萄牙语"
+      },
+      {
+       "en": "Polish",
+       "zh": "波兰语"
+      },
+      {
+       "en": "Spanish",
+       "zh": "西班牙语"
+      },
+      {
+       "en": "Scottish",
+       "zh": "苏格兰语"
+      },
+      {
+       "en": "French",
+       "zh": "法语"
+      },
+      {
+       "en": "Swedish",
+       "zh": "瑞典语"
+      },
+      {
+       "en": "Greek",
+       "zh": "希腊语言"
+      }
+     ]
+    },
+    {
+     "key": "coursework",
+     "name_en": "Coursework",
+     "name_cn": "作业",
+     "items": [
+      {
+       "en": "assignment",
+       "zh": "作业"
+      },
+      {
+       "en": "dissertation",
+       "zh": "学位论文"
+      },
+      {
+       "en": "essay",
+       "zh": "论文"
+      },
+      {
+       "en": "experiment",
+       "zh": "实验"
+      },
+      {
+       "en": "report",
+       "zh": "报告"
+      },
+      {
+       "en": "written work",
+       "zh": "书面作业"
+      },
+      {
+       "en": "case study",
+       "zh": "案例分析"
+      },
+      {
+       "en": "journal",
+       "zh": "杂志"
+      },
+      {
+       "en": "project",
+       "zh": "项⽬"
+      },
+      {
+       "en": "paper",
+       "zh": "论文"
+      },
+      {
+       "en": "presentation",
+       "zh": "演示，报告"
+      },
+      {
+       "en": "research",
+       "zh": "研究"
+      }
+     ]
+    },
+    {
+     "key": "requirements",
+     "name_en": "Requirements",
+     "name_cn": "要求",
+     "items": [
+      {
+       "en": "deadline",
+       "zh": "最后期限"
+      },
+      {
+       "en": "subheadings",
+       "zh": "副标题"
+      },
+      {
+       "en": "extension",
+       "zh": "延期"
+      },
+      {
+       "en": "formatting",
+       "zh": "格式"
+      },
+      {
+       "en": "submit/hand in",
+       "zh": "上交"
+      },
+      {
+       "en": "numbering",
+       "zh": "编码"
+      },
+      {
+       "en": "page numbers",
+       "zh": "页码"
+      },
+      {
+       "en": "length/word limit outline",
+       "zh": "大纲"
+      },
+      {
+       "en": "headers",
+       "zh": "页眉"
+      },
+      {
+       "en": "title",
+       "zh": "标题"
+      },
+      {
+       "en": "footers",
+       "zh": "页脚"
+      },
+      {
+       "en": "chapter/section",
+       "zh": "章，节"
+      },
+      {
+       "en": "bullet points",
+       "zh": "要点列举"
+      },
+      {
+       "en": "bibliography",
+       "zh": "参考书目"
+      },
+      {
+       "en": "draft",
+       "zh": "初稿"
+      },
+      {
+       "en": "literature review",
+       "zh": "文献综述"
+      },
+      {
+       "en": "typos",
+       "zh": "拼写错误"
+      },
+      {
+       "en": "reference",
+       "zh": "参考书目"
+      },
+      {
+       "en": "layout",
+       "zh": "排版"
+      },
+      {
+       "en": "author",
+       "zh": "作者"
+      },
+      {
+       "en": "contents page",
+       "zh": "目录"
+      },
+      {
+       "en": "publisher",
+       "zh": "出版者"
+      },
+      {
+       "en": "heading",
+       "zh": "标题"
+      },
+      {
+       "en": "year of publication",
+       "zh": "出版年代"
+      }
+     ]
+    },
+    {
+     "key": "methodology",
+     "name_en": "Methodology",
+     "name_cn": "方法论",
+     "items": [
+      {
+       "en": "study",
+       "zh": "研究"
+      },
+      {
+       "en": "questionnaire",
+       "zh": "问卷调查"
+      },
+      {
+       "en": "branch",
+       "zh": "分支"
+      },
+      {
+       "en": "response rate",
+       "zh": "回复率"
+      },
+      {
+       "en": "identify",
+       "zh": "鉴定，验明"
+      },
+      {
+       "en": "interview",
+       "zh": "采访"
+      },
+      {
+       "en": "research",
+       "zh": "研究"
+      },
+      {
+       "en": "telephone interview",
+       "zh": "电话采访"
+      },
+      {
+       "en": "investigation",
+       "zh": "调查"
+      },
+      {
+       "en": "face-to-face interview",
+       "zh": "面对面的采访"
+      },
+      {
+       "en": "survey",
+       "zh": "调查"
+      },
+      {
+       "en": "taped interview",
+       "zh": "录音采访"
+      },
+      {
+       "en": "data, statistics, figure",
+       "zh": "数据"
+      },
+      {
+       "en": "observation",
+       "zh": "观察"
+      },
+      {
+       "en": "main method",
+       "zh": "主要方式"
+      },
+      {
+       "en": "field research",
+       "zh": "实地调查研究"
+      }
+     ]
+    },
+    {
+     "key": "assessment",
+     "name_en": "Assessment",
+     "name_cn": "评估",
+     "items": [
+      {
+       "en": "review",
+       "zh": "批改"
+      },
+      {
+       "en": "feedback",
+       "zh": "反馈"
+      },
+      {
+       "en": "evaluation",
+       "zh": "评估"
+      },
+      {
+       "en": "oral/written test",
+       "zh": "口（笔）试"
+      },
+      {
+       "en": "marking criteria",
+       "zh": "评分标准"
+      },
+      {
+       "en": "placement test",
+       "zh": "分级考试"
+      },
+      {
+       "en": "examination/test",
+       "zh": "考试"
+      },
+      {
+       "en": "mark/score/grade",
+       "zh": "成绩"
+      },
+      {
+       "en": "oral test",
+       "zh": "口头测试"
+      }
+     ]
+    },
+    {
+     "key": "loan",
+     "name_en": "Loan",
+     "name_cn": "借出",
+     "items": [
+      {
+       "en": "catalogue",
+       "zh": "目录"
+      },
+      {
+       "en": "classification",
+       "zh": "分类"
+      },
+      {
+       "en": "credential",
+       "zh": "凭证"
+      },
+      {
+       "en": "press",
+       "zh": "出版社"
+      },
+      {
+       "en": "multimedia materials textbooks audio-visual materials periodical",
+       "zh": "期刊"
+      },
+      {
+       "en": "student card",
+       "zh": "学生证"
+      },
+      {
+       "en": "video",
+       "zh": "录像"
+      },
+      {
+       "en": "library card",
+       "zh": "借书证"
+      },
+      {
+       "en": "current/back issue",
+       "zh": "现（过）  刊"
+      },
+      {
+       "en": "driving license",
+       "zh": "驾驶证"
+      },
+      {
+       "en": "cassette",
+       "zh": "磁带"
+      },
+      {
+       "en": "document",
+       "zh": "文件"
+      },
+      {
+       "en": "journal",
+       "zh": "学术期刊"
+      },
+      {
+       "en": "reference book",
+       "zh": "参考书"
+      },
+      {
+       "en": "tape",
+       "zh": "录像带"
+      },
+      {
+       "en": "author",
+       "zh": "作者"
+      },
+      {
+       "en": "newspaper",
+       "zh": "报纸"
+      },
+      {
+       "en": "fiction",
+       "zh": "小说"
+      },
+      {
+       "en": "magazine",
+       "zh": "杂志"
+      },
+      {
+       "en": "category",
+       "zh": "种类"
+      },
+      {
+       "en": "atlas",
+       "zh": "地图册"
+      },
+      {
+       "en": "stacks",
+       "zh": "书库"
+      },
+      {
+       "en": "publisher",
+       "zh": "出版人"
+      },
+      {
+       "en": "printed version",
+       "zh": "纸质版"
+      }
+     ]
+    },
+    {
+     "key": "book-conditions",
+     "name_en": "Book conditions",
+     "name_cn": "书本情况",
+     "items": [
+      {
+       "en": "available/in circulation",
+       "zh": "可借"
+      },
+      {
+       "en": "on shelf",
+       "zh": "在架"
+      },
+      {
+       "en": "out of loan/out of circulation",
+       "zh": "借出"
+      },
+      {
+       "en": "in stack",
+       "zh": "在库的"
+      },
+      {
+       "en": "closed reserved",
+       "zh": "只读不借的"
+      }
+     ]
+    },
+    {
+     "key": "facilities",
+     "name_en": "Facilities",
+     "name_cn": "设施",
+     "items": [
+      {
+       "en": "CD-ROM",
+       "zh": "只读光盘"
+      },
+      {
+       "en": "scanner",
+       "zh": "扫描仪"
+      },
+      {
+       "en": "database",
+       "zh": "数据库"
+      },
+      {
+       "en": "photocopier",
+       "zh": "复机"
+      },
+      {
+       "en": "Internet access",
+       "zh": "网络接入"
+      },
+      {
+       "en": "laser printer",
+       "zh": "激光打机"
+      },
+      {
+       "en": "laptop",
+       "zh": "笔记本电脑"
+      },
+      {
+       "en": "microscope",
+       "zh": "显微镜"
+      }
+     ]
+    },
+    {
+     "key": "procedures",
+     "name_en": "Procedures",
+     "name_cn": "流程",
+     "items": [
+      {
+       "en": "borrowing/loan period",
+       "zh": "借阅期限"
+      },
+      {
+       "en": "fines",
+       "zh": "罚款"
+      },
+      {
+       "en": "date of expiry",
+       "zh": "截止日期"
+      },
+      {
+       "en": "renew",
+       "zh": "续借"
+      },
+      {
+       "en": "due date",
+       "zh": "还书日"
+      },
+      {
+       "en": "recall",
+       "zh": "召回"
+      },
+      {
+       "en": "overdue",
+       "zh": "过期"
+      }
+     ]
+    },
+    {
+     "key": "college-facilities",
+     "name_en": "COLLEGE FACILITIES",
+     "name_cn": "大学设施",
+     "items": [
+      {
+       "en": "equipment room",
+       "zh": "器材室"
+      },
+      {
+       "en": "student health centre",
+       "zh": "医务室"
+      },
+      {
+       "en": "media room",
+       "zh": "媒体室"
+      },
+      {
+       "en": "insurance centre",
+       "zh": "保险中心"
+      },
+      {
+       "en": "resources room",
+       "zh": "资源室"
+      },
+      {
+       "en": "refectory",
+       "zh": "食堂"
+      },
+      {
+       "en": "computer centre",
+       "zh": "计算机中⼼"
+      },
+      {
+       "en": "canteen",
+       "zh": "食堂，餐厅"
+      },
+      {
+       "en": "laboratory",
+       "zh": "实验室"
+      },
+      {
+       "en": "cafeteria",
+       "zh": "自助餐厅"
+      },
+      {
+       "en": "main hall",
+       "zh": "大厅，礼堂"
+      },
+      {
+       "en": "dining room",
+       "zh": "食堂"
+      },
+      {
+       "en": "lecture room",
+       "zh": "阶梯教室"
+      },
+      {
+       "en": "diner",
+       "zh": "饭馆"
+      },
+      {
+       "en": "lecture theater",
+       "zh": "演讲厅"
+      },
+      {
+       "en": "nursery",
+       "zh": "托儿所"
+      },
+      {
+       "en": "drama theater",
+       "zh": "剧院"
+      },
+      {
+       "en": "child care centre",
+       "zh": "托儿所"
+      },
+      {
+       "en": "halls of residence",
+       "zh": "宿舍"
+      },
+      {
+       "en": "counseling centre",
+       "zh": "咨询中心"
+      },
+      {
+       "en": "living quarters",
+       "zh": "居住区"
+      },
+      {
+       "en": "stadium",
+       "zh": "体育馆"
+      }
+     ]
+    },
+    {
+     "key": "economics",
+     "name_en": "Economics",
+     "name_cn": "经济",
+     "items": [
+      {
+       "en": "overheads",
+       "zh": "经费"
+      },
+      {
+       "en": "innovation",
+       "zh": "创新"
+      },
+      {
+       "en": "outlay",
+       "zh": "经费"
+      },
+      {
+       "en": "outdated",
+       "zh": "落后的"
+      },
+      {
+       "en": "investment",
+       "zh": "投资"
+      },
+      {
+       "en": "machinery",
+       "zh": "机器（总称）"
+      },
+      {
+       "en": "capital",
+       "zh": "资本"
+      },
+      {
+       "en": "management team/layers",
+       "zh": "管理层"
+      },
+      {
+       "en": "strike",
+       "zh": "罢工"
+      },
+      {
+       "en": "employer",
+       "zh": "雇主"
+      },
+      {
+       "en": "takeover",
+       "zh": "收购"
+      },
+      {
+       "en": "employee",
+       "zh": "雇员"
+      },
+      {
+       "en": "issue",
+       "zh": "发行"
+      },
+      {
+       "en": "staff",
+       "zh": "员工"
+      },
+      {
+       "en": "stock",
+       "zh": "股票"
+      },
+      {
+       "en": "share",
+       "zh": "股份"
+      },
+      {
+       "en": "corporate",
+       "zh": "公司"
+      },
+      {
+       "en": "stock market",
+       "zh": "股市"
+      },
+      {
+       "en": "organisation",
+       "zh": "组织"
+      },
+      {
+       "en": "market share",
+       "zh": "市场份额"
+      },
+      {
+       "en": "corporate crime",
+       "zh": "集团犯罪"
+      },
+      {
+       "en": "outlet",
+       "zh": "商店"
+      },
+      {
+       "en": "embezzlement",
+       "zh": "盗用，侵吞"
+      },
+      {
+       "en": "chain",
+       "zh": "连锁"
+      },
+      {
+       "en": "fraud",
+       "zh": "诈骗"
+      },
+      {
+       "en": "retail",
+       "zh": "零售"
+      },
+      {
+       "en": "import",
+       "zh": "进口"
+      },
+      {
+       "en": "wholesale",
+       "zh": "批发"
+      },
+      {
+       "en": "export",
+       "zh": "出口"
+      },
+      {
+       "en": "distributor",
+       "zh": "分销商"
+      },
+      {
+       "en": "marketing",
+       "zh": "市场营销"
+      },
+      {
+       "en": "wealth/fortune",
+       "zh": "财富"
+      },
+      {
+       "en": "campaign",
+       "zh": "战略"
+      },
+      {
+       "en": "advertising",
+       "zh": "广告"
+      },
+      {
+       "en": "market strategy",
+       "zh": "营销策略"
+      },
+      {
+       "en": "sales",
+       "zh": "销售额"
+      },
+      {
+       "en": "sales figure",
+       "zh": "销售额"
+      },
+      {
+       "en": "profit",
+       "zh": "利润"
+      },
+      {
+       "en": "cost control",
+       "zh": "控制成本"
+      },
+      {
+       "en": "product",
+       "zh": "产品"
+      },
+      {
+       "en": "taxation",
+       "zh": "税"
+      },
+      {
+       "en": "production",
+       "zh": "生产"
+      },
+      {
+       "en": "expansion",
+       "zh": "扩张"
+      },
+      {
+       "en": "manufacture",
+       "zh": "生产"
+      },
+      {
+       "en": "consumption",
+       "zh": "消费"
+      },
+      {
+       "en": "manufacturer",
+       "zh": "出厂商"
+      },
+      {
+       "en": "superiority",
+       "zh": "优越性"
+      },
+      {
+       "en": "storehouse/warehouse",
+       "zh": "仓库"
+      },
+      {
+       "en": "aspiration/ambition",
+       "zh": "抱负"
+      },
+      {
+       "en": "competition",
+       "zh": "竞争"
+      },
+      {
+       "en": "mediator",
+       "zh": "调停者"
+      },
+      {
+       "en": "cooperation",
+       "zh": "合作"
+      },
+      {
+       "en": "vision",
+       "zh": "远见"
+      },
+      {
+       "en": "interest rates",
+       "zh": "利率"
+      },
+      {
+       "en": "logo",
+       "zh": "公司标识"
+      },
+      {
+       "en": "training",
+       "zh": "培训"
+      },
+      {
+       "en": "creative",
+       "zh": "创新的"
+      },
+      {
+       "en": "favorable terms",
+       "zh": "优惠的条款"
+      },
+      {
+       "en": "update",
+       "zh": "更新"
+      }
+     ]
+    },
+    {
+     "key": "biology",
+     "name_en": "Biology",
+     "name_cn": "生物",
+     "items": [
+      {
+       "en": "species",
+       "zh": "物种"
+      },
+      {
+       "en": "dolphin",
+       "zh": "海豚"
+      },
+      {
+       "en": "sub-species",
+       "zh": "亚种"
+      },
+      {
+       "en": "shark",
+       "zh": "鲨鱼"
+      },
+      {
+       "en": "gene pool",
+       "zh": "基因库"
+      },
+      {
+       "en": "kiwi",
+       "zh": "几维鸟"
+      },
+      {
+       "en": "ancestor",
+       "zh": "祖先"
+      },
+      {
+       "en": "emus",
+       "zh": "鸸鹋"
+      },
+      {
+       "en": "descend",
+       "zh": "传承"
+      },
+      {
+       "en": "ostrich",
+       "zh": "鸵鸟"
+      },
+      {
+       "en": "breed",
+       "zh": "繁殖"
+      },
+      {
+       "en": "goose",
+       "zh": "鹅（复数geese）"
+      },
+      {
+       "en": "rear",
+       "zh": "养育"
+      },
+      {
+       "en": "penguin",
+       "zh": "企鹅"
+      },
+      {
+       "en": "extinction",
+       "zh": "灭绝"
+      },
+      {
+       "en": "pollinate",
+       "zh": "授粉"
+      },
+      {
+       "en": "endanger",
+       "zh": "濒临灭绝"
+      },
+      {
+       "en": "flora",
+       "zh": "植物群"
+      },
+      {
+       "en": "threaten",
+       "zh": "威胁"
+      },
+      {
+       "en": "sting",
+       "zh": "（昆虫）叮咬"
+      },
+      {
+       "en": "eradicate",
+       "zh": "灭绝"
+      },
+      {
+       "en": "sense of smell",
+       "zh": "嗅觉"
+      },
+      {
+       "en": "infest",
+       "zh": "寄生于"
+      },
+      {
+       "en": "vision",
+       "zh": "视觉，视野"
+      },
+      {
+       "en": "introduced animals",
+       "zh": "外来动物"
+      },
+      {
+       "en": "eye-sight",
+       "zh": "视⼒"
+      },
+      {
+       "en": "skeleton",
+       "zh": "骨骼"
+      },
+      {
+       "en": "wildlife reserve nature reserve",
+       "zh": "自然保护区"
+      },
+      {
+       "en": "limbs",
+       "zh": "四肢"
+      },
+      {
+       "en": "sanctuary",
+       "zh": "保护区"
+      },
+      {
+       "en": "hoof",
+       "zh": "蹄子"
+      },
+      {
+       "en": "refuge",
+       "zh": "保护区"
+      },
+      {
+       "en": "horn",
+       "zh": "角"
+      },
+      {
+       "en": "habitat",
+       "zh": "栖息地"
+      },
+      {
+       "en": "hair/fur",
+       "zh": "皮毛"
+      },
+      {
+       "en": "prohibit",
+       "zh": "禁止"
+      },
+      {
+       "en": "skin/hide",
+       "zh": "兽皮"
+      },
+      {
+       "en": "quarantine service",
+       "zh": "检疫局"
+      },
+      {
+       "en": "leather",
+       "zh": "皮革"
+      },
+      {
+       "en": "creature",
+       "zh": "生物"
+      },
+      {
+       "en": "mane",
+       "zh": "鬃毛"
+      },
+      {
+       "en": "parasite",
+       "zh": "寄生虫"
+      },
+      {
+       "en": "pouch",
+       "zh": "育儿袋"
+      },
+      {
+       "en": "mite(s)",
+       "zh": "螨"
+      },
+      {
+       "en": "scale",
+       "zh": "鱼鳞"
+      },
+      {
+       "en": "pest",
+       "zh": "害虫"
+      },
+      {
+       "en": "tail",
+       "zh": "尾巴"
+      },
+      {
+       "en": "insect",
+       "zh": "昆虫"
+      },
+      {
+       "en": "fin(s)",
+       "zh": "鱼鳍"
+      },
+      {
+       "en": "honey bee",
+       "zh": "蜜蜂"
+      },
+      {
+       "en": "beak",
+       "zh": "喙"
+      },
+      {
+       "en": "reptile",
+       "zh": "爬行动物"
+      },
+      {
+       "en": "feather",
+       "zh": "羽毛"
+      },
+      {
+       "en": "snake",
+       "zh": "蛇"
+      },
+      {
+       "en": "wings",
+       "zh": "翅膀"
+      },
+      {
+       "en": "dinosaur",
+       "zh": "恐龙"
+      },
+      {
+       "en": "flightless",
+       "zh": "不会飞的"
+      },
+      {
+       "en": "mammal",
+       "zh": "哺乳动物"
+      },
+      {
+       "en": "chick",
+       "zh": "雏鸟"
+      },
+      {
+       "en": "lion",
+       "zh": "狮子"
+      },
+      {
+       "en": "hatch",
+       "zh": "孵化"
+      },
+      {
+       "en": "whale",
+       "zh": "鲸鱼"
+      },
+      {
+       "en": "pellet(s)",
+       "zh": "坚硬小球，团粒"
+      },
+      {
+       "en": "zebra",
+       "zh": "斑马"
+      },
+      {
+       "en": "rare breed animal",
+       "zh": "稀有动物"
+      },
+      {
+       "en": "elephant",
+       "zh": "大象"
+      }
+     ]
+    },
+    {
+     "key": "agriculture",
+     "name_en": "Agriculture",
+     "name_cn": "农业",
+     "items": [
+      {
+       "en": "produce",
+       "zh": "农产品"
+      },
+      {
+       "en": "cottage",
+       "zh": "农舍"
+      },
+      {
+       "en": "livestock",
+       "zh": "牲畜"
+      },
+      {
+       "en": "stables",
+       "zh": "马厩"
+      },
+      {
+       "en": "poultry",
+       "zh": "家禽"
+      },
+      {
+       "en": "iron forge",
+       "zh": "打铁铺，锻铁厂"
+      },
+      {
+       "en": "cattle",
+       "zh": "牛群"
+      },
+      {
+       "en": "furnace",
+       "zh": "熔炉"
+      },
+      {
+       "en": "herd",
+       "zh": "（兽）群"
+      },
+      {
+       "en": "industry",
+       "zh": "工业"
+      },
+      {
+       "en": "crops",
+       "zh": "农作物"
+      },
+      {
+       "en": "bull",
+       "zh": "公牛"
+      },
+      {
+       "en": "cereal crops",
+       "zh": "谷物"
+      },
+      {
+       "en": "goat",
+       "zh": "山羊"
+      },
+      {
+       "en": "wheat",
+       "zh": "小麦"
+      },
+      {
+       "en": "root",
+       "zh": "根"
+      },
+      {
+       "en": "barley",
+       "zh": "大麦"
+      },
+      {
+       "en": "leaf",
+       "zh": "叶子（复数leaves）"
+      },
+      {
+       "en": "grain",
+       "zh": "谷粒"
+      },
+      {
+       "en": "fruit",
+       "zh": "果实"
+      },
+      {
+       "en": "farmland",
+       "zh": "农地"
+      },
+      {
+       "en": "core",
+       "zh": "核"
+      },
+      {
+       "en": "plough",
+       "zh": "犁；耕地"
+      },
+      {
+       "en": "seed",
+       "zh": "种子"
+      },
+      {
+       "en": "cultivation",
+       "zh": "耕作"
+      },
+      {
+       "en": "stem",
+       "zh": "茎"
+      },
+      {
+       "en": "husbandry",
+       "zh": "农业，耕作"
+      },
+      {
+       "en": "branch",
+       "zh": "树枝"
+      },
+      {
+       "en": "animal husbandry",
+       "zh": "畜牧"
+      },
+      {
+       "en": "wood",
+       "zh": "木材"
+      },
+      {
+       "en": "irrigation",
+       "zh": "灌溉"
+      },
+      {
+       "en": "crop",
+       "zh": "农作物"
+      },
+      {
+       "en": "pottery",
+       "zh": "陶器"
+      },
+      {
+       "en": "clay",
+       "zh": "粘土"
+      },
+      {
+       "en": "bamboo",
+       "zh": "竹子"
+      },
+      {
+       "en": "engine room",
+       "zh": "发动机房"
+      },
+      {
+       "en": "artificial flower",
+       "zh": "人造花"
+      },
+      {
+       "en": "steam engine",
+       "zh": "蒸汽机"
+      },
+      {
+       "en": "rose",
+       "zh": "玫瑰"
+      },
+      {
+       "en": "stone age",
+       "zh": "石器时代"
+      },
+      {
+       "en": "grass",
+       "zh": "草"
+      },
+      {
+       "en": "weed",
+       "zh": "野草"
+      },
+      {
+       "en": "bloom/blossom",
+       "zh": "开花"
+      },
+      {
+       "en": "cultivate",
+       "zh": "种植"
+      },
+      {
+       "en": "Neolithic hunter-gatherer dwellings",
+       "zh": "居住地"
+      },
+      {
+       "en": "soil",
+       "zh": "土壤"
+      },
+      {
+       "en": "dweller",
+       "zh": "居民"
+      },
+      {
+       "en": "inhabitant",
+       "zh": "居民"
+      },
+      {
+       "en": "mud",
+       "zh": "泥土"
+      },
+      {
+       "en": "craftsman",
+       "zh": "工匠"
+      },
+      {
+       "en": "vegetation",
+       "zh": "植被"
+      },
+      {
+       "en": "carpenter",
+       "zh": "木匠"
+      },
+      {
+       "en": "plant",
+       "zh": "植物"
+      },
+      {
+       "en": "merchant",
+       "zh": "商人"
+      },
+      {
+       "en": "forest",
+       "zh": "森林"
+      },
+      {
+       "en": "money-lender",
+       "zh": "借贷者"
+      },
+      {
+       "en": "gardening",
+       "zh": "园艺"
+      },
+      {
+       "en": "water wheel",
+       "zh": "水车"
+      },
+      {
+       "en": "water mill",
+       "zh": "水磨坊"
+      },
+      {
+       "en": "grinding shop",
+       "zh": "磨坊"
+      },
+      {
+       "en": "quarry",
+       "zh": "采石场"
+      }
+     ]
+    },
+    {
+     "key": "environment",
+     "name_en": "Environment",
+     "name_cn": "环境",
+     "items": [
+      {
+       "en": "incineration plants",
+       "zh": "垃圾焚化场"
+      },
+      {
+       "en": "gust",
+       "zh": "阵风；狂风"
+      },
+      {
+       "en": "landfill sites",
+       "zh": "垃圾填埋场"
+      },
+      {
+       "en": "canyon",
+       "zh": "峡谷"
+      },
+      {
+       "en": "ocean currents",
+       "zh": "洋流"
+      },
+      {
+       "en": "carbon dioxide emission greenhouse effect",
+       "zh": "温室效应"
+      },
+      {
+       "en": "atmosphere",
+       "zh": "大气"
+      },
+      {
+       "en": "greenhouse gas",
+       "zh": "温室气体"
+      },
+      {
+       "en": "climate change",
+       "zh": "气候变化"
+      },
+      {
+       "en": "fuel",
+       "zh": "燃料"
+      },
+      {
+       "en": "air quality",
+       "zh": "空气质量"
+      },
+      {
+       "en": "coal",
+       "zh": "煤"
+      },
+      {
+       "en": "global warming",
+       "zh": "全球变暖"
+      },
+      {
+       "en": "firewood",
+       "zh": "柴火"
+      },
+      {
+       "en": "ecosystem",
+       "zh": "生态系统"
+      },
+      {
+       "en": "fossil fuels",
+       "zh": "矿物燃料"
+      },
+      {
+       "en": "oxygen",
+       "zh": "氧气"
+      },
+      {
+       "en": "recycling",
+       "zh": "回收再利用"
+      },
+      {
+       "en": "ozone layer",
+       "zh": "臭氧层"
+      },
+      {
+       "en": "household waste",
+       "zh": "家庭垃圾"
+      },
+      {
+       "en": "emission",
+       "zh": "排放"
+      },
+      {
+       "en": "soil conditioner",
+       "zh": "土壤调节剂"
+      },
+      {
+       "en": "rainfall",
+       "zh": "降雨"
+      },
+      {
+       "en": "recycling containers",
+       "zh": "回收容器"
+      },
+      {
+       "en": "evaporate",
+       "zh": "蒸发"
+      },
+      {
+       "en": "raw materials",
+       "zh": "原始材料"
+      },
+      {
+       "en": "virgin materials",
+       "zh": "原材料"
+      },
+      {
+       "en": "fog",
+       "zh": "雾"
+      },
+      {
+       "en": "drop-off sites",
+       "zh": "回收站"
+      },
+      {
+       "en": "weather",
+       "zh": "天气"
+      },
+      {
+       "en": "bring banks",
+       "zh": "回收站"
+      },
+      {
+       "en": "windy",
+       "zh": "有风的"
+      },
+      {
+       "en": "toughened glass",
+       "zh": "强化玻璃"
+      },
+      {
+       "en": "snowy",
+       "zh": "有雪的"
+      },
+      {
+       "en": "plastic bags",
+       "zh": "塑料袋"
+      },
+      {
+       "en": "cloudy",
+       "zh": "多云的"
+      },
+      {
+       "en": "water filtration",
+       "zh": "水处理"
+      },
+      {
+       "en": "humid/moist",
+       "zh": "潮湿的"
+      },
+      {
+       "en": "alternative energy",
+       "zh": "可替换能源"
+      },
+      {
+       "en": "fiberglass manufacture crushed glass",
+       "zh": "碎玻璃"
+      },
+      {
+       "en": "renewable resources",
+       "zh": "可再生资源"
+      },
+      {
+       "en": "predictable",
+       "zh": "可预测的"
+      },
+      {
+       "en": "filter",
+       "zh": "过滤"
+      },
+      {
+       "en": "polystyrene cups temperature",
+       "zh": "温度"
+      },
+      {
+       "en": "pollution",
+       "zh": "污染"
+      },
+      {
+       "en": "humid",
+       "zh": "潮湿"
+      },
+      {
+       "en": "contamination",
+       "zh": "污染"
+      },
+      {
+       "en": "humidity",
+       "zh": "潮湿"
+      },
+      {
+       "en": "waste disposal",
+       "zh": "垃圾处理"
+      },
+      {
+       "en": "landscape",
+       "zh": "风景， 地形"
+      },
+      {
+       "en": "plastic collection",
+       "zh": "回收塑料"
+      },
+      {
+       "en": "vegetation",
+       "zh": "植被"
+      },
+      {
+       "en": "container",
+       "zh": "容器"
+      },
+      {
+       "en": "erosion",
+       "zh": "侵蚀"
+      },
+      {
+       "en": "inland",
+       "zh": "内陆的"
+      },
+      {
+       "en": "damage/destruction",
+       "zh": "破坏"
+      },
+      {
+       "en": "shady",
+       "zh": "有树荫的"
+      },
+      {
+       "en": "acid rain",
+       "zh": "酸雨"
+      },
+      {
+       "en": "flood",
+       "zh": "洪水"
+      },
+      {
+       "en": "leaf",
+       "zh": "叶子"
+      },
+      {
+       "en": "drought",
+       "zh": "干旱"
+      },
+      {
+       "en": "constant supply",
+       "zh": "持续供应"
+      },
+      {
+       "en": "deforestation",
+       "zh": "森林砍伐"
+      },
+      {
+       "en": "solar energy/solar power",
+       "zh": "太阳能"
+      },
+      {
+       "en": "hunting",
+       "zh": "打猎"
+      },
+      {
+       "en": "tide",
+       "zh": "潮汐"
+      },
+      {
+       "en": "sustainable development",
+       "zh": "可持续发展"
+      },
+      {
+       "en": "wind force",
+       "zh": "风力"
+      },
+      {
+       "en": "public awareness",
+       "zh": "公众意识"
+      },
+      {
+       "en": "conservation/preservation",
+       "zh": "保护"
+      }
+     ]
+    },
+    {
+     "key": "geography",
+     "name_en": "Geography",
+     "name_cn": "地理",
+     "items": [
+      {
+       "en": "geographical features",
+       "zh": "地理特征"
+      },
+      {
+       "en": "aboriginal",
+       "zh": "土著的"
+      },
+      {
+       "en": "physical features",
+       "zh": "物理特征"
+      },
+      {
+       "en": "two-dimensional",
+       "zh": "二维的"
+      },
+      {
+       "en": "dome",
+       "zh": "穹顶"
+      },
+      {
+       "en": "lifestyle",
+       "zh": "生活方式"
+      },
+      {
+       "en": "census",
+       "zh": "人口普查"
+      },
+      {
+       "en": "density",
+       "zh": "密度"
+      },
+      {
+       "en": "population",
+       "zh": "人口"
+      },
+      {
+       "en": "myths and legends",
+       "zh": "神话和传说"
+      },
+      {
+       "en": "impact of tourism",
+       "zh": "旅游业影响"
+      },
+      {
+       "en": "dynamic",
+       "zh": "相互作用的方式"
+      },
+      {
+       "en": "surface",
+       "zh": "地表"
+      },
+      {
+       "en": "cause and effect",
+       "zh": "因果关系"
+      },
+      {
+       "en": "Earth",
+       "zh": "地球"
+      },
+      {
+       "en": "technology",
+       "zh": "技术"
+      },
+      {
+       "en": "Planet",
+       "zh": "行星"
+      },
+      {
+       "en": "pattern",
+       "zh": "模式"
+      },
+      {
+       "en": "desert",
+       "zh": "沙漠"
+      },
+      {
+       "en": "monitor",
+       "zh": "监查"
+      },
+      {
+       "en": "monoliths",
+       "zh": "巨石"
+      },
+      {
+       "en": "interact",
+       "zh": "互动"
+      },
+      {
+       "en": "spires",
+       "zh": "尖顶"
+      },
+      {
+       "en": "migration",
+       "zh": "迁移"
+      },
+      {
+       "en": "hectares",
+       "zh": "公顷"
+      },
+      {
+       "en": "traffic density",
+       "zh": "交通密度"
+      },
+      {
+       "en": "caves",
+       "zh": "洞穴"
+      },
+      {
+       "en": "population density",
+       "zh": "人口密度"
+      },
+      {
+       "en": "drought",
+       "zh": "干旱"
+      },
+      {
+       "en": "ocean floor",
+       "zh": "海床"
+      },
+      {
+       "en": "rainwater",
+       "zh": "雨水"
+      },
+      {
+       "en": "satellite",
+       "zh": "卫星"
+      },
+      {
+       "en": "vegetation",
+       "zh": "植被"
+      },
+      {
+       "en": "distortion",
+       "zh": "扭曲"
+      },
+      {
+       "en": "wildlife",
+       "zh": "野生动物"
+      },
+      {
+       "en": "aerial",
+       "zh": "空气的"
+      },
+      {
+       "en": "shallow-rooted species",
+       "zh": "浅根物种"
+      },
+      {
+       "en": "Antarctic",
+       "zh": "南极"
+      },
+      {
+       "en": "fossil",
+       "zh": "化石"
+      },
+      {
+       "en": "dweller/inhabitant",
+       "zh": "居民"
+      },
+      {
+       "en": "territory",
+       "zh": "领地"
+      },
+      {
+       "en": "race",
+       "zh": "种族"
+      },
+      {
+       "en": "minorities",
+       "zh": "少数民族"
+      },
+      {
+       "en": "outcrop plain",
+       "zh": "平原"
+      },
+      {
+       "en": "slave",
+       "zh": "奴隶"
+      },
+      {
+       "en": "plateau(x)",
+       "zh": "高原"
+      },
+      {
+       "en": "cliff",
+       "zh": "悬崖"
+      },
+      {
+       "en": "language",
+       "zh": "语言"
+      },
+      {
+       "en": "landscape",
+       "zh": "地形"
+      },
+      {
+       "en": "slang",
+       "zh": "俚语"
+      },
+      {
+       "en": "erode",
+       "zh": "腐蚀"
+      },
+      {
+       "en": "culture",
+       "zh": "文化"
+      },
+      {
+       "en": "sandstone",
+       "zh": "砂岩"
+      }
+     ]
+    },
+    {
+     "key": "chemistry",
+     "name_en": "Chemistry",
+     "name_cn": "化学",
+     "items": [
+      {
+       "en": "carbon dioxide",
+       "zh": "⼆氧化碳"
+      },
+      {
+       "en": "indigestible",
+       "zh": "无法消化的"
+      },
+      {
+       "en": "ozone",
+       "zh": "臭氧"
+      },
+      {
+       "en": "coal",
+       "zh": "煤"
+      },
+      {
+       "en": "metal",
+       "zh": "金属"
+      },
+      {
+       "en": "mine",
+       "zh": "矿"
+      },
+      {
+       "en": "iron",
+       "zh": "铁"
+      },
+      {
+       "en": "marble",
+       "zh": "大理石"
+      },
+      {
+       "en": "mineral",
+       "zh": "矿物质"
+      },
+      {
+       "en": "firewood",
+       "zh": "柴火"
+      },
+      {
+       "en": "nutrition",
+       "zh": "营养物"
+      },
+      {
+       "en": "oil",
+       "zh": "油类"
+      },
+      {
+       "en": "salinity",
+       "zh": "盐分"
+      },
+      {
+       "en": "petrol/gasoline",
+       "zh": "汽油"
+      },
+      {
+       "en": "carbohydrate",
+       "zh": "碳水化合物"
+      },
+      {
+       "en": "natural resources",
+       "zh": "自然资源"
+      },
+      {
+       "en": "amino acid",
+       "zh": "氨基酸"
+      },
+      {
+       "en": "raw material",
+       "zh": "原材料"
+      },
+      {
+       "en": "protein",
+       "zh": "蛋白质"
+      },
+      {
+       "en": "water treatment",
+       "zh": "水处理"
+      },
+      {
+       "en": "vitamin",
+       "zh": "维生素"
+      },
+      {
+       "en": "electric power plants",
+       "zh": "发电厂"
+      },
+      {
+       "en": "cholesterol",
+       "zh": "胆固醇"
+      },
+      {
+       "en": "nuclear power plants",
+       "zh": "核发电"
+      },
+      {
+       "en": "bitterness",
+       "zh": "苦味"
+      },
+      {
+       "en": "fossil fuels",
+       "zh": "化石燃料"
+      },
+      {
+       "en": "sourness",
+       "zh": "酸味"
+      },
+      {
+       "en": "crystal",
+       "zh": "晶体"
+      },
+      {
+       "en": "kilocalorie",
+       "zh": "千卡"
+      },
+      {
+       "en": "fiberglass",
+       "zh": "玻璃纤维"
+      },
+      {
+       "en": "metabolism",
+       "zh": "新陈代谢"
+      },
+      {
+       "en": "timber",
+       "zh": "木材"
+      },
+      {
+       "en": "photosynthesis",
+       "zh": "光合作⽤"
+      },
+      {
+       "en": "solid",
+       "zh": "固体"
+      },
+      {
+       "en": "fossil",
+       "zh": "化石"
+      },
+      {
+       "en": "liquid",
+       "zh": "液体"
+      },
+      {
+       "en": "toxin",
+       "zh": "毒素"
+      },
+      {
+       "en": "gas",
+       "zh": "气体"
+      },
+      {
+       "en": "digest",
+       "zh": "消化"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

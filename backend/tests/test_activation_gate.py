@@ -79,6 +79,7 @@ def test_require_active_user_allows_dev_bypass():
     [
         ("get", "/api/v1/ielts/topics", None),
         ("get", "/api/v1/ielts/topics/places", None),
+        ("get", "/api/v1/ielts/vocab", None),
         ("get", "/api/v1/ielts/scripts?mode=drill_p1", None),
         ("post", "/api/v1/ielts/asr/session", {}),
         ("post", "/api/v1/ielts/evaluate", EVALUATE_BODY),
