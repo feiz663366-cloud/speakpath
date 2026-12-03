@@ -124,8 +124,64 @@ const referenceAnswer = computed(() => {
 })
 const referenceWordCount = computed(() => countEnglishWords(referenceAnswer.value))
 
+/**
+ * 答题骨架：这类问题分三步怎么答 + 一个填好的范例。
+ * 与后端 answer_frames.clean_frame 同规则再闸一次（归档记录不会被后端重洗）：
+ * 三步齐全、英文里不许有汉字、范例长度按 mode 定长。任一不过整块不渲染。
+ */
+const FRAME_WORDS: Record<string, [number, number]> = {
+  drill_p1: [25, 90],
+  drill_p3: [45, 140],
+}
+const answerFrame = computed(() => {
+  const frame = report.value?.answer_frame
+  if (!frame) return null
+  const steps = (frame.steps || []).filter((s) => s && s.cn && s.en)
+  if (steps.length !== 3) return null
+  if (steps.some((s) => hasCJK(s.en))) return null
+  const example = String(frame.example || '').trim()
+  if (!example || hasCJK(example)) return null
+  const mode = String(report.value?.mode || '')
+  const [low, high] = FRAME_WORDS[mode] || [25, 140]
+  const words = countEnglishWords(example)
+  if (words < low || words > high) return null
+  return { ...frame, steps, example, words }
+})
+const frameMeta = computed(() => {
+  if (!answerFrame.value) return ''
+  const part = report.value?.mode === 'drill_p3' ? 'PART 3' : 'PART 1'
+  return `${part} · ${answerFrame.value.name_cn}`
+})
+
 /** 这次练的是哪道题。没有它，报告无法回看、无法和下一次对比。 */
 const topicLine = computed(() => String(report.value?.topic || '').trim())
+
+/**
+ * 同义替换：考生用过、真题里出现过更具体说法的词。
+ * 闸门与后端 clean_hints 同规则：词本身不能含中文，每组至少一个说法，最多四组。
+ * 这里是渲染前第二道闸——归档记录是旧版本写进去的，不会再被后端重洗一遍。
+ */
+const vocabHints = computed(() => {
+  const raw = report.value?.vocab_hints || []
+  return raw
+    .filter((item) => item && item.used && (item.alts || []).length)
+    .filter((item) => !hasCJK(item.used) && !(item.alts || []).some((a) => hasCJK(a)))
+    .map((item) => ({
+      ...item,
+      alts: item.alts.slice(0, 3),
+      // 出处拼成一行：中文释义 · 剑14 听力。放在这里而不是模板里，
+      // 是因为小程序模板里嵌套三元表达式既难读也容易被编译器报错。
+      note: [
+        item.zh || '同义',
+        item.book
+          ? `剑${item.book.replace('C', '')}${item.src === 'reading' ? ' 阅读' : ' 听力'}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    }))
+    .slice(0, 4)
+})
 
 /* -------------------------------------------------- 转写全文 + 引文定位（B2）
  *
@@ -498,6 +554,20 @@ onUnload(() => {
           </view>
         </yl-section>
 
+        <!-- 3d. 同义替换：把「词汇」从分数变成可换的说法。
+             数据出自剑 10–20 真题的同义替换表，所以只算「真题里这样换过」，不是「必须这样换」 -->
+        <yl-section v-if="vocabHints.length" label="VOCAB" :meta="`${vocabHints.length} 组同义替换`">
+          <view v-for="(hint, i) in vocabHints" :key="i" class="vh">
+            <view class="vh__line">
+              <text class="vh__used">{{ hint.used }}</text>
+              <text class="vh__arrow">→</text>
+              <text class="vh__alts">{{ hint.alts.join(' / ') }}</text>
+            </view>
+            <text class="vh__note">{{ hint.note }}</text>
+          </view>
+          <text class="vh__caveat">出自剑 10–20 真题的同义替换表；换用时留意词性与语境。</text>
+        </yl-section>
+
         <!-- 4. 第四格：有位置、无读数 -->
         <criterion-absent
           v-if="report.pronunciation"
@@ -564,6 +634,29 @@ onUnload(() => {
           :meta="`教研范文 · ${referenceWordCount} 词`"
         >
           <text class="sample sample--ref">{{ referenceAnswer }}</text>
+        </yl-section>
+
+        <!-- 5d. 答题骨架：上面几节讲「这次说得怎么样」，这一节讲「这类问题下次怎么开口」。
+             来自后端静态骨架库（按问句类型判定），同一类问题每次给同样的结构。 -->
+        <yl-section v-if="answerFrame" label="STRUCTURE" :meta="frameMeta">
+          <view v-if="answerFrame.question" class="frame__q">
+            <text class="frame__q-label">题目</text>
+            <text class="frame__q-text">{{ answerFrame.question }}</text>
+          </view>
+          <view v-for="(step, i) in answerFrame.steps" :key="i" class="frame__step">
+            <text class="frame__n">{{ i + 1 }}</text>
+            <view class="frame__body">
+              <text class="frame__cn">{{ step.cn }}</text>
+              <text class="frame__en">{{ step.en }}</text>
+            </view>
+          </view>
+          <view class="frame__example">
+            <text class="frame__ex-label">填好的范例 · {{ answerFrame.words }} 词</text>
+            <text class="frame__ex-text">{{ answerFrame.example }}</text>
+            <!-- 范例是按类型写的通用示范，话题不一定和本题相同。不说明会让人以为答偏了 -->
+            <text class="frame__ex-note">示例话题与本题不同，对照的是这三步怎么用。</text>
+          </view>
+          <text v-if="answerFrame.trap" class="frame__trap">常见错法 · {{ answerFrame.trap }}</text>
         </yl-section>
 
         <!-- 6. Part 2 时长：只放实测（TimeScale + 等宽数值行），整节同源 -->
@@ -946,6 +1039,164 @@ onUnload(() => {
 .sample--ref {
   padding-left: $sp-4;
   border-left: 1px solid $paper-300;
+}
+
+/* ---------------- 同义替换 ----------------
+   一行两组信息：英文的「你用的 → 真题里的说法」在上，中文释义与出处在下。
+   不用箭头图标，直接用字符 →：这一节的重点是词，图标只会多一个要解释的符号。 */
+.vh {
+  margin-bottom: $sp-3;
+}
+
+.vh:last-of-type {
+  margin-bottom: 0;
+}
+
+.vh__line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.vh__used {
+  font-family: $font-en;
+  font-size: $fs-body-sm;
+  color: $ink-500;
+}
+
+.vh__arrow {
+  margin: 0 $sp-2;
+  font-family: $font-en;
+  font-size: $fs-body-sm;
+  color: $ink-500;
+}
+
+.vh__alts {
+  font-family: $font-en;
+  font-size: $fs-body-sm;
+  font-weight: $fw-medium;
+  color: $ink-900;
+}
+
+.vh__note {
+  display: block;
+  margin-top: $sp-1;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-500;
+}
+
+.vh__caveat {
+  display: block;
+  margin-top: $sp-4;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-500;
+}
+
+/* ---------------- 答题骨架 ----------------
+   三步用序号 + 两句一组：中文讲「做什么」，英文是能直接套的句式。
+   英文句走 $font-en，且刻意用等宽感的空位符 ___，让人一眼看出哪里要填自己的词。 */
+.frame__q {
+  padding-bottom: $sp-4;
+  margin-bottom: $sp-4;
+  border-bottom: 1px solid $paper-200;
+}
+
+.frame__q-label {
+  @include label;
+  display: block;
+}
+
+.frame__q-text {
+  display: block;
+  margin-top: $sp-2;
+  font-family: $font-en;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-700;
+  max-width: $prose-max;
+}
+
+.frame__step {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: $sp-4;
+}
+
+.frame__step:last-of-type {
+  margin-bottom: 0;
+}
+
+.frame__n {
+  @include num($fs-caption, $fw-medium);
+  width: 32rpx;
+  flex-shrink: 0;
+  line-height: $lh-body;
+  color: $ink-500;
+}
+
+.frame__body {
+  flex: 1;
+}
+
+.frame__cn {
+  display: block;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-700;
+}
+
+.frame__en {
+  display: block;
+  margin-top: $sp-1;
+  font-family: $font-en;
+  font-size: $fs-body-sm;
+  line-height: $lh-body;
+  color: $ink-900;
+}
+
+.frame__example {
+  margin-top: $sp-5;
+  padding: $sp-4;
+  background-color: $paper-100;
+}
+
+.frame__ex-label {
+  @include meta;
+  display: block;
+  margin-bottom: $sp-2;
+}
+
+.frame__ex-text {
+  display: block;
+  font-family: $font-en;
+  font-size: $fs-body-sm;
+  line-height: $lh-loose;
+  color: $ink-800;
+  max-width: $prose-max;
+}
+
+.frame__ex-note {
+  display: block;
+  margin-top: $sp-3;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-500;
+}
+
+/* 常见错法用 caption 级灰字：它是提醒，不该和骨架正文抢注意力 */
+.frame__trap {
+  display: block;
+  margin-top: $sp-4;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: $lh-body;
+  color: $ink-500;
 }
 
 /* ---------------- 转写全文（备查，默认收起） ---------------- */

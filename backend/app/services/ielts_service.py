@@ -31,6 +31,7 @@ from pathlib import Path
 from threading import Lock
 
 from app.core.config import settings
+from app.services import answer_frames, synonyms
 from app.services.http_client import get_client
 
 CST = timezone(timedelta(hours=8))
@@ -642,6 +643,7 @@ def build_report(
     record_id: str | None = None,
     script_id: str | None = None,
     reference_answer: str | None = None,
+    answer_frame: dict | None = None,
 ) -> dict:
     """把校验过的分维结果 + 客观测量拼成前端契约（IeltsReport）。"""
     dimensions = assessed["dimensions"]
@@ -688,6 +690,12 @@ def build_report(
         # 教研范文（机经库自带）：与 AI 现写的示范答案并存，
         # 前者是稳定的对照样本，后者是针对这次转写的改法。
         "reference_answer": _clean_reference(reference_answer),
+        # 答题骨架：Tell 型建议（「多练连贯」）之外，给出这类问题的实体结构。
+        # 只对 Part 1 / Part 3 快练出现，模考为 None（见 answer_frames 的说明）。
+        "answer_frame": answer_frames.clean_frame(answer_frame, mode),
+        # 同义替换：考生用过、且剑 10–20 真题里出现过更具体说法的词。
+        # 没有命中就是空数组，前端整节不渲染。
+        "vocab_hints": synonyms.clean_hints(synonyms.hints(transcript)),
         "next_task": next_task_payload(assessed.get("next_task"), mode, script_id),
         "meta": meta,
     }

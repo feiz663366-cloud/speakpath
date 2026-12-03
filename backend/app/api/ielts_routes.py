@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import settings
-from app.services import activation_service, asr_en_service, auth_service, ielts_service
+from app.services import activation_service, answer_frames, asr_en_service, auth_service, ielts_service
 from app.services.activation_service import require_active_user
 from app.services.auth_service import current_user
 
@@ -540,6 +540,19 @@ async def evaluate(request: EvaluateRequest, user: dict = Depends(require_active
         if card:
             reference_answer = str(card.get("sample_answer") or "").strip() or None
 
+    # 答题骨架：按这次真的问到的那组题判类型。不能拿 request.topic 判——
+    # Part 1 的 topic 是话题名（Study / Your home），不是问句，分类会永远落到兜底类。
+    answer_frame = None
+    if request.mode in answer_frames.SUPPORTED_MODES:
+        card = _find_script(load_topics(), request.script_id, request.mode) if request.script_id else None
+        if card:
+            key = "questions" if request.mode == "drill_p1" else "asks"
+            questions = card.get(key) or []
+        else:
+            # 没有 script_id（旧客户端 / 深链）时退化成用 topic 单句判类，判不出就用兜底类
+            questions = [request.topic] if request.topic else []
+        answer_frame = answer_frames.build_frame(request.mode, questions)
+
     report = ielts_service.build_report(
         transcript=transcript,
         assessed=assessed,
@@ -554,6 +567,7 @@ async def evaluate(request: EvaluateRequest, user: dict = Depends(require_active
         # next_task 要能带着「练哪一道题」回前端，所以这次用的 script_id 必须传进去
         script_id=request.script_id,
         reference_answer=reference_answer,
+        answer_frame=answer_frame,
     )
 
     record_id = None

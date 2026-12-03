@@ -109,6 +109,37 @@ export type IeltsReportMeta = {
   dimension_count?: number
 }
 
+/** 答题骨架里的一步：中文讲「做什么」，英文句是可直接套用的模板（含 ___ 空位） */
+export type AnswerFrameStep = { cn: string; en: string }
+
+/**
+ * 答题骨架：这类问题分三步怎么答 + 一个填好的英文范例。
+ * 来自后端静态骨架库（按问句类型判定），不是模型现写，所以同一类问题每次一样。
+ * 只有 Part 1 / Part 3 快练有；模考与 Part 2 是 null。
+ */
+export type AnswerFrame = {
+  key: string
+  name_cn: string
+  name_en?: string
+  /** 这次问到的第一题，用来告诉用户「这个骨架配的是哪道题」 */
+  question?: string
+  steps: AnswerFrameStep[]
+  example: string
+  /** 这类问题最常见的错法，一句话 */
+  trap?: string
+}
+
+/** 同义替换提示：考生用过 used，真题里出现过 alts 这些说法 */
+export type VocabHint = {
+  used: string
+  alts: string[]
+  zh?: string
+  /** listening / reading —— 来源是听力还是阅读的同义替换表 */
+  src?: string
+  /** 剑几，如 C14 */
+  book?: string
+}
+
 export type IeltsReport = {
   id?: string
   mode?: IeltsMode
@@ -128,6 +159,10 @@ export type IeltsReport = {
   sample_answer?: string | null
   /** 教研范文（机经库给这道题配的高分示范，非模型输出）；没配就没有 */
   reference_answer?: string | null
+  /** 答题骨架（仅 Part 1 / Part 3 快练）；没有就是 null */
+  answer_frame?: AnswerFrame | null
+  /** 同义替换提示（剑 10–20 真题里的说法）；没命中就是空数组 */
+  vocab_hints?: VocabHint[]
   meta?: IeltsReportMeta
   next_task?: IeltsNextTask
 }
