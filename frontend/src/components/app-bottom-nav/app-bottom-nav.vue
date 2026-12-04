@@ -87,4 +87,48 @@ const goMid = async () => {
   line-height: 1;
   font-weight: $fw-semibold;
 }
+
+/* 桌面档（H5）：rpx 按视口放大，112rpx 会变成两百多像素高的导航条；
+   满宽横条在 1440 屏上也像被拉长的手机底栏。这里改成居中的悬浮胶囊。
+   小程序端视口 < 900px，整块不会命中。 */
+@media (min-width: 680px) {
+  .nav {
+    left: 50%;
+    right: auto;
+    bottom: 18px;
+    transform: translateX(-50%);
+    width: auto;
+    height: 58px;
+    padding: 0 10px;
+    padding-bottom: 0;
+    border: 1px solid $paper-300;
+    border-radius: 29px;
+    box-shadow: 0 10px 30px rgba(32, 54, 75, 0.1);
+  }
+
+  .nav__item {
+    flex: 0 0 132px;
+  }
+
+  .nav__icon {
+    height: 22px;
+    font-size: 24px;
+    line-height: 22px;
+  }
+
+  .nav__icon--chart {
+    font-size: 28px;
+    line-height: 20px;
+  }
+
+  .nav__icon--person {
+    font-size: 26px;
+    line-height: 21px;
+  }
+
+  .nav__label {
+    margin-top: 3px;
+    font-size: 12px;
+  }
+}
 </style>

@@ -189,3 +189,36 @@ $z-bar: 40;
 $z-mask: 80;
 $z-sheet: 90;
 $z-toast: 100;
+
+/* ---------- 15. 首页 Cover 视觉层（2026-12 UI 升级） ----------
+   只服务 pages/index「口语训练中心」，属于**局部换肤**：
+   这里不覆盖上面任何 $ink-* / $accent-* / $paper-*，所以报告页、考试页
+   的纸墨语义完全不受影响；首页也不再使用朱砂（$accent-500）。
+
+   数值来自本轮 UI 需求：页面底 #F4F7FA、雅思蓝 #2869A5、四张模式卡片
+   用四种低饱和浅底。卡片圆角 14–18px ←→ 32rpx（375 宽下 = 16px）。 */
+$cover-bg: #F4F7FA;
+$cover-blue: #2869A5; /* 主色：图标 / 强调文字 / 进度条 */
+$cover-blue-deep: #1D5182; /* 深一档：数字、按下态 */
+$cover-blue-soft: #E8F2FC; /* Ready 卡底 */
+$cover-blue-line: rgba(40, 105, 165, 0.16);
+$cover-text: #20364B;
+$cover-text-2: #718096;
+$cover-text-3: #94A3B8;
+$cover-line: #E4EAF2;
+
+/* 四种模式：底色 + 图标色（一一对应，不要交叉取用） */
+$cover-tint-blue: #E8F2FC;
+$cover-ink-blue: #2869A5;
+$cover-tint-orange: #FFF0E7;
+$cover-ink-orange: #C46E3B;
+$cover-tint-green: #E9F4EE;
+$cover-ink-green: #368365;
+$cover-tint-purple: #F0ECFA;
+$cover-ink-purple: #8064B3;
+
+$cover-r-card: 32rpx; /* 卡片圆角 16px @375 */
+$cover-r-tile: 24rpx; /* 图标底托圆角 12px */
+$cover-shadow: 0 8rpx 24rpx rgba(32, 54, 75, 0.05);
+$cover-shadow-hover: 0 16rpx 40rpx rgba(32, 54, 75, 0.11);
+$cover-white-72: rgba(255, 255, 255, 0.72);
