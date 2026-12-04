@@ -24,6 +24,8 @@ export type HomeMode = {
   mark: string
   theme: HomeModeTheme
   icon: HomeModeIcon
+  /** 卡片左侧插画（PNG，见 docs/art/build_illustrations.mjs） */
+  art: string
   url: string
   query?: Record<string, string>
 }
@@ -38,6 +40,7 @@ export const HOME_MODES: HomeMode[] = [
     mark: '话',
     theme: 'blue',
     icon: 'mic',
+    art: '/static/illustrations/mode-talk.png',
     url: '/pages/english-call/english-call',
     query: { mode: 'scene', topic: 'daily', level: 'beginner' },
   },
@@ -49,6 +52,7 @@ export const HOME_MODES: HomeMode[] = [
     mark: '问',
     theme: 'orange',
     icon: 'qa',
+    art: '/static/illustrations/mode-qa.png',
     url: '/pages/exam/exam',
     query: { mode: 'drill_p1' },
   },
@@ -60,6 +64,7 @@ export const HOME_MODES: HomeMode[] = [
     mark: '聊',
     theme: 'green',
     icon: 'chat',
+    art: '/static/illustrations/mode-chat.png',
     url: '/pages/english-chat/english-chat',
     query: { mode: 'free', topic: 'daily', level: 'beginner' },
   },
@@ -71,6 +76,7 @@ export const HOME_MODES: HomeMode[] = [
     mark: '听',
     theme: 'purple',
     icon: 'headphones',
+    art: '/static/illustrations/mode-listen.png',
     url: '/pages/listening/listening',
   },
 ]

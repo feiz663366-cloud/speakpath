@@ -3049,6 +3049,9 @@ grep -rn "box-shadow: [0-9]"    frontend/src/pages --include=*.vue   # 期望：
 | 2 | **模式卡从竖向长条改为两列网格**（`calc(50% - 16rpx)` + `space-between`，不用 flex `gap`，见附录 C.0）；桌面档（≥680px）改「图标在左、文字在右」的 grid 结构，内容区 `max-width: 1200px` 居中 | 同上 | 小程序端仍是两列竖向卡；桌面端不再出现「宽 580px 的卡片里只有一行字」。`display: grid` 只出现在桌面档，小程序 webview 不受影响 |
 | 3 | **新增 `@media (min-width: 680px)` 桌面档**（px 覆盖字号 / 间距 / 图标）；底部导航在桌面收为居中悬浮胶囊 | 自查：H5 的 rpx 按视口换算，1440 宽下 `112rpx` = 215px，底栏会变成一条巨型横条，`44rpx` 标题 = 84px | 小程序端视口永远 < 680px，该档不命中。已按 1440 / 834 / 390 / 360 四档截图核对，`overflow-x` 均为 false |
 
+| 4 | **插画改为「SVG 源 → 3 倍图 PNG」的构建产物**（`docs/art/build_illustrations.mjs` + `optimize_png.py` → `static/illustrations/`，14 张 68 KB）。首页不再用 `view` 拼的线性图标 | 参考图明确要求「麦克风 / 气泡 / 耳机 / 书本是视觉主体，不能用简单线性图标代替」；小程序 `<image>` 对 SVG 支持不稳 | 新增构建前置步骤（改插画后必须重跑脚本）；主包 777 KB。**画布比例必须等于容器比例**，否则 `aspectFit` 会留白缩水（见附录 E.2） |
+| 5 | 底部导航图标换成 PNG 线描（灰/蓝两套）+ 选中项底部 4rpx 蓝条 | 同上：`⌂ ⌁ ♙` 三个字符图标是「不像产品」的直接来源 | 导航组件首次依赖静态资源；`active` 变化即切图 |
+
 **未落地、因此不写进本节的**：`docs/IA_AND_FLOWS.md` 的首页信息层级没有改动（仍是「四入口 + 记录 + 我的」）；新增的「学习状态卡」「每日口语挑战」属于既有数据的重排，不是新流程。
 
 ### v1.8.0（容器三族裁定 + 文档冻结）
@@ -3289,45 +3292,75 @@ v1.7.5 提交后 10 分钟的追加。**不改任何冻结数值**，只补一�
 
 ---
 
-## 附录 E：首页 Cover 视觉层（2026-12 改版）
+## 附录 E：首页 Cover 视觉层（2026-12 视觉重构）
 
-> 施工文件：`frontend/src/pages/index/index.vue`（唯一使用方）。
-> 这一层是**局部换肤**：只覆盖首页，不进 `App.vue` 的全局 CSS 变量，不进 `mixins.scss`。
-> 原因见 v1.8.0「给 fe 的施工顺序」末句——页面级覆盖层是第一次配色被误删的直接原因，所以这次把颜色全部收在 `tokens.scss` §15 的具名变量里，页面内不出现色值字面量。
+> 施工文件：`frontend/src/pages/index/index.vue` + `frontend/src/components/app-bottom-nav/app-bottom-nav.vue`。
+> 这一层是**局部换肤**：只覆盖首页与底部导航，不进 `App.vue` 的全局 CSS 变量，不进 `mixins.scss`。
+> 理由见 v1.8.0「给 fe 的施工顺序」末句——页面级覆盖层是第一次配色被误删的直接原因，所以颜色全部收在 `tokens.scss` §15 的具名变量里，页面内不出现色值字面量。
 
 ### E.1 色板（`tokens.scss` §15）
 
 | 变量 | 值 | 用途 |
 |---|---|---|
 | `$cover-bg` | `#F4F7FA` | 页面底 |
-| `$cover-blue` | `#2869A5` | 主色：图标、进度条、强调文字 |
-| `$cover-blue-deep` | `#1D5182` | 深一档（预留：按下态） |
-| `$cover-blue-soft` | `#E8F2FC` | 学习状态卡底 / 对话模式卡底 / PART 徽标底 |
-| `$cover-text` | `#20364B` | 标题、读数 |
-| `$cover-text-2` | `#718096` | 正文 |
-| `$cover-text-3` | `#94A3B8` | 辅助文字、栏目标签 |
-| `$cover-line` | `#E4EAF2` | 卡片描边、分隔点 |
+| `$cover-blue` | `#2869A5` | 主色：按钮底、进度条、强调文字 |
+| `$cover-blue-deep` | `#1D4E7E` | 深一档：Band 数字 |
+| `$cover-blue-soft` | `#E8F2FC` | PART 徽标底 / 浅底标签 |
+| `$cover-text` | `#1F2A37` | 标题、题目、读数 |
+| `$cover-text-2` | `#5B7183` | 正文 |
+| `$cover-text-3` | `#93A7B8` | 辅助文字、meta 行 |
+| `$cover-line` | `#E3EAF3` | 分隔点 |
 
-四种模式（底色 / 图标色**一一对应，不得交叉取用**）：`$cover-tint-blue`+`$cover-ink-blue`（对话）、`-orange`（问答）、`-green`（日常聊天）、`-purple`（听力）。
+四种模式用**渐变**（不是纯色块，参考图的卡片有极轻的斜向渐变）：
+`$cover-grad-blue` / `-orange` / `-green` / `-purple`，图标色 `$cover-ink-*` 与之一一对应，**不得交叉取用**。
+Hero 卡单独一支 `$cover-grad-hero`（`#E9F3FD → #D8E9FB`）。
 
-### E.2 尺寸
+### E.2 插画资源（这一层最容易被改坏的地方）
 
-| 项 | 值 | 备注 |
+**插画是 PNG，不是图标字体、也不是内联 SVG。** 微信小程序 `<image>` 对 SVG 支持不稳（iOS 端时常直接不渲染），
+所以统一在构建前把 SVG 渲染成 3 倍图：源文件 `docs/art/build_illustrations.mjs`（内含全部图形定义），
+产物 `frontend/src/static/illustrations/`，改完跑：
+
+```
+node docs/art/build_illustrations.mjs     # 渲染 14 张 PNG（411 KB）
+python docs/art/optimize_png.py           # 量化到 256 色（→ 68 KB，肉眼无差）
+```
+
+| 资源 | 用途 | 画布 | 容器 |
+|---|---|---|---|
+| `hero-art.png` | 顶部主插画（麦克风 + 气泡 + 书本 + 大本钟） | 248×212 | 196×168 |
+| `band-ring.png` | Band 圆环（**不含文字**，文字是真实节点） | 140×140 | 104px / 140rpx |
+| `mode-talk / qa / chat / listen` | 四张卡片的插画 | 246×160 | 148×96 |
+| `daily-art.png` | 每日挑战的题卡 + 笔 | 260×160 | 152×94 |
+| `nav-*.png` | 底部导航线描图标（灰 / 蓝两套） | 24×24 @4x | 22px |
+| `icon-calendar.png` | 日期 pill 的日历图标 | 24×24 @4x | 14px |
+
+**硬规则：画布比例必须等于容器比例。** `<image mode="aspectFit">` 按「两边都不超出」缩放，
+画布比容器扁/窄都会留白，把主体整体缩小一圈——这一条踩过一次，插画看起来「莫名其妙变小了」就是它。
+
+**插画风格**：扁平 + 轻微渐变，不描边勾线；主蓝四阶 `#2F5E9E / #3E71B8 / #6D9BD8 / #A9C9EE`；
+橙色 `#EE9A56`、绿色 `#4EA985`、紫色 `#7461C4` 只出现在各自卡片。
+
+### E.3 尺寸与断点
+
+| 项 | 移动（rpx） | 桌面（px，≥680） |
 |---|---|---|
-| 卡片圆角 | `$cover-r-card` = 32rpx（16px @375） | 需求「14–18px」取中值 |
-| 图标底托 | 72rpx 方块 / `$cover-r-tile` = 24rpx | 图标本体 44rpx |
-| 卡片间距 | 列间 32rpx（`calc(50% - 16rpx)`），行间 `$sp-6` | 不用 flex `gap`（附录 C.0 ③） |
-| 卡片阴影 | `$cover-shadow`，悬停 `$cover-shadow-hover` + `translateY(-4rpx)` | 悬停只在 `@media (hover: hover)` 下生效 |
+| 内容区 | 全宽 − 40rpx | `max-width: 1120px`，居中 |
+| Hero 卡 | 圆角 32rpx / 内边距 24rpx | 圆角 18px / `padding: 20px 0 42px 32px` |
+| Hero 标题 | 42rpx | 26px |
+| 三个读数 | 标签 20rpx / 数值 36rpx | 10px / 22px |
+| 模式卡 | 单列，插画左、文字右 | 两列 `calc(50% - 10px)`，高 100px |
+| 每日挑战 | 题卡 + 全宽按钮 | 单行：文字 / 题卡 / 蓝色按钮 |
+| 底部导航 | 112rpx | 48px |
 
-### E.3 桌面档（≥680px）
+**为什么要 680px 断点**：H5 的 rpx 按视口宽度换算，1440 宽下 1rpx≈1.92px，
+`112rpx` 的底栏会变成 215px；而如果断点定在 900px，iPad 竖屏（834px）会落回移动档、字号被放大一倍。
+桌面档里 `display: grid` / `position: absolute` 只出现在这个媒体查询内，小程序 webview 不会命中。
 
-- 内容区 `max-width: 1200px`，居中；内边距 40/48px。
-- 字号、间距、图标几何一律换成 px；图标内部几何用百分比，所以只需改 `.ico` 尺寸与描边宽度。
-- 卡片改 grid：`"icon label" / "icon en" / "desc desc" / "go go"`。
-- 底部导航：`left: 50%` + `translateX(-50%)`，58px 高、29px 圆角胶囊。
-
-### E.4 三条不许越界
+### E.4 四条不许越界
 
 1. **首页不出现 `$accent-500`（朱砂）**。朱砂在全站的含义是「正在录音 / 未达标 / 错误」，首页三者都不是。
-2. **不引入图片资源**。四个图标、Band 徽标、声波、题卡插画全部用 `view` 拼（不用伪元素，附录 C.0 ③），所以不需要新增 png/svg，也不用担心小程序包体。
-3. **数字不编**。`TARGET` 取 `/ielts/prefs.target_band`（没设过用产品默认 6.5）；`DAYS PRACTICED` 按 `/ielts/records` 的 `created_at` 日期去重计数；`PROGRESS` = `(当前分 - 5.0) / (目标分 - 5.0)`。拿不到就是 0，不显示占位假数据。
+2. **圆环里的字必须是真实节点**，不能画进 PNG——`6.5` 会随目标分变化，日后要接 `prefers-reduced-motion` / 多语言也只有节点能改。
+3. **数字不编**。`TARGET` 取 `/ielts/prefs.target_band`（没设过用产品默认 6.5）；`DAYS PRACTICED` 按 `/ielts/records` 的 `created_at` 日期去重；`PROGRESS` = `(当前分 - 5.0) / (目标分 - 5.0)`。拿不到就是 0。
+4. **移动端不能简单等比缩小桌面稿**。Hero 右侧视觉区在手机上整行换行（环靠左、插画靠右），
+   模式卡从两列改单列——这两处是布局级差异，不是字号级差异，改字号解决不了。

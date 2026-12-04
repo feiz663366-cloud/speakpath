@@ -35,3 +35,6 @@ backend/data/*
 
 # 启动器运行日志（每次启动覆盖，不入库）
 launcher.log
+
+# 插画渲染的中间产物（源文件是 docs/art/build_illustrations.mjs）
+docs/art/*.svg

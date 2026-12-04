@@ -199,15 +199,21 @@ $z-toast: 100;
    用四种低饱和浅底。卡片圆角 14–18px ←→ 32rpx（375 宽下 = 16px）。 */
 $cover-bg: #F4F7FA;
 $cover-blue: #2869A5; /* 主色：图标 / 强调文字 / 进度条 */
-$cover-blue-deep: #1D5182; /* 深一档：数字、按下态 */
-$cover-blue-soft: #E8F2FC; /* Ready 卡底 */
-$cover-blue-line: rgba(40, 105, 165, 0.16);
-$cover-text: #20364B;
-$cover-text-2: #718096;
-$cover-text-3: #94A3B8;
-$cover-line: #E4EAF2;
+$cover-blue-deep: #1D4E7E; /* 深一档：Band 数字、按下态 */
+$cover-blue-soft: #E8F2FC; /* Ready 卡底 / PART 徽标底 */
+$cover-blue-line: rgba(40, 105, 165, 0.14);
+$cover-text: #1F2A37;
+$cover-text-2: #5B7183;
+$cover-text-3: #93A7B8;
+$cover-line: #E3EAF3;
 
-/* 四种模式：底色 + 图标色（一一对应，不要交叉取用） */
+/* 四种模式：底色（渐变）+ 图标色（一一对应，不要交叉取用） */
+$cover-grad-blue: linear-gradient(135deg, #EAF4FD 0%, #DCEBFA 100%);
+$cover-grad-orange: linear-gradient(135deg, #FFF4EA 0%, #FDE5D3 100%);
+$cover-grad-green: linear-gradient(135deg, #EFF8F3 0%, #DDEFE5 100%);
+$cover-grad-purple: linear-gradient(135deg, #F4F1FC 0%, #E5DFF7 100%);
+$cover-grad-hero: linear-gradient(135deg, #E9F3FD 0%, #D8E9FB 100%);
+
 $cover-tint-blue: #E8F2FC;
 $cover-ink-blue: #2869A5;
 $cover-tint-orange: #FFF0E7;
@@ -219,6 +225,6 @@ $cover-ink-purple: #8064B3;
 
 $cover-r-card: 32rpx; /* 卡片圆角 16px @375 */
 $cover-r-tile: 24rpx; /* 图标底托圆角 12px */
-$cover-shadow: 0 8rpx 24rpx rgba(32, 54, 75, 0.05);
-$cover-shadow-hover: 0 16rpx 40rpx rgba(32, 54, 75, 0.11);
+$cover-shadow: 0 8rpx 22rpx rgba(31, 58, 90, 0.06);
+$cover-shadow-hover: 0 16rpx 36rpx rgba(31, 58, 90, 0.12);
 $cover-white-72: rgba(255, 255, 255, 0.72);

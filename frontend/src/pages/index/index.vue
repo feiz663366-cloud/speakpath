@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * 首页 · 口语训练中心（2026-12 UI 升级）
+ * 首页 · 口语训练中心（2026-12 视觉重构，对齐设计参考图）
  *
- * 视觉：从「纸墨封面」换成「国际化语言学习平台」——
- * 浅灰蓝底 + 雅思蓝主色 + 四张浅色模式卡 + 一张学习状态卡 + 每日挑战。
- * 局部换肤，配色集中在 tokens.scss §15（$cover-*），不影响报告页 / 考试页。
+ * 视觉：浅灰蓝底 + 雅思蓝主色 + 插画（麦克风 / 气泡 / 耳机 / 书本 / 题卡）。
+ * 插画是 PNG（`static/illustrations/`），源文件在 `docs/art/build_illustrations.mjs`，
+ * 因为微信小程序 <image> 对 SVG 支持不稳，统一在构建前渲染成 3 倍图。
  *
- * 功能一行没动（仍是最初的 IA）：
+ * 功能一行没动（仍是最初的信息架构）：
  * - 四个模式入口 → HOME_MODES，点击走 activation-guard 的 promptActivation 再跳转
  * - 考试日期 / 目标分 ← /ielts/prefs（本地缓存先渲染，后端异步覆盖）
  * - 当前分 / 累计天数 ← /ielts/records（只有已激活才读，未激活必然 403）
@@ -101,7 +101,7 @@ const pickerValue = computed(() => {
 const headMeta = computed(() => {
   if (examDays.value == null) return ''
   if (examDays.value >= 0) return `距考试 ${examDays.value} 天`
-  return '考试日期已过'
+  return '考试已过'
 })
 
 const load = async () => {
@@ -208,9 +208,10 @@ onShow(() => void load())
 <template>
   <view class="cover">
     <view :style="sbStyle" />
+    <view class="glow" />
 
     <view class="cover__inner">
-      <text v-if="preview" class="cover__preview">PREVIEW · 示例数据，非真实成绩</text>
+      <text v-if="preview" class="note">PREVIEW · 示例数据，非真实成绩</text>
 
       <!-- 品牌行：左边品牌，右边考试倒计时（没设日期时是设定入口） -->
       <view class="brand">
@@ -218,70 +219,59 @@ onShow(() => void load())
           <view class="brand__dot" />
           <text class="brand__name">IELTS SPEAKING</text>
         </view>
-        <view v-if="headMeta" class="brand__pill">
-          <text class="brand__pill-text">{{ headMeta }}</text>
+        <view v-if="headMeta" class="pill">
+          <image class="pill__ico" src="/static/illustrations/icon-calendar.png" mode="aspectFit" />
+          <text class="pill__t">{{ headMeta }}</text>
         </view>
         <picker v-else mode="date" :value="pickerValue" @change="onPickDate">
-          <view class="brand__pill brand__pill--ghost">
-            <text class="brand__pill-text">设定考试日期</text>
+          <view class="pill">
+            <image class="pill__ico" src="/static/illustrations/icon-calendar.png" mode="aspectFit" />
+            <text class="pill__t">设置考试日期</text>
           </view>
         </picker>
       </view>
 
       <!-- 标题区 -->
-      <view class="hero">
-        <text class="hero__title">口语训练中心</text>
-        <text class="hero__sub">Practice makes progress.</text>
-      </view>
+      <text class="page-title">口语训练中心</text>
+      <text class="page-sub">Practice makes progress.</text>
 
       <!-- 学习状态卡 -->
-      <view class="ready">
-        <view class="ready__top">
-          <view class="ready__copy">
-            <text class="ready__en">Ready to speak?</text>
-            <text class="ready__sub">Your journey to IELTS {{ targetLabel }} starts here.</text>
+      <view class="hero">
+        <view class="hero__main">
+          <text class="hero__title">Ready to speak!</text>
+          <text class="hero__sub">Your journey to IELTS {{ targetLabel }} starts here.</text>
+
+          <view class="hero__stats">
+            <view
+              v-for="(item, index) in stats"
+              :key="item.label"
+              class="stat"
+              :class="{ 'stat--div': index > 0 }"
+            >
+              <text class="stat__k">{{ item.label }}</text>
+              <text class="stat__v">{{ item.value }}</text>
+            </view>
           </view>
 
-          <!-- 右侧插画：Band 徽标 + 声波。纯 view 拼，不引图片资源 -->
-          <view class="art">
-            <view class="art__circle">
-              <text class="art__band">{{ targetLabel }}</text>
-              <text class="art__cap">BAND</text>
-            </view>
-            <view class="art__waves">
-              <view class="art__wave art__wave--1" />
-              <view class="art__wave art__wave--2" />
-              <view class="art__wave art__wave--3" />
-            </view>
+          <view class="hero__bar">
+            <view class="hero__bar-fill" :style="{ width: `${progressPct}%` }" />
           </view>
         </view>
 
-        <view class="ready__stats">
-          <view
-            v-for="(item, index) in stats"
-            :key="item.label"
-            class="stat"
-            :class="{ 'stat--div': index > 0 }"
-          >
-            <text class="stat__label">{{ item.label }}</text>
-            <text class="stat__value">{{ item.value }}</text>
+        <view class="hero__visual">
+          <view class="band">
+            <image class="band__ring" src="/static/illustrations/band-ring.png" mode="aspectFit" />
+            <view class="band__txt">
+              <text class="band__k">IELTS</text>
+              <text class="band__k2">Band Score</text>
+              <text class="band__v">{{ targetLabel }}</text>
+            </view>
           </view>
-        </view>
-
-        <view class="ready__bar">
-          <view class="ready__bar-fill" :style="{ width: `${progressPct}%` }" />
+          <image class="hero__art" src="/static/illustrations/hero-art.png" mode="widthFix" />
         </view>
       </view>
 
-      <!-- 模式入口 -->
-      <view class="section-head">
-        <view class="section-head__left">
-          <text class="section-head__en">PRACTICE MODE</text>
-          <text class="section-head__cn">四种练法，都在练英语</text>
-        </view>
-        <text class="section-head__hint">选一个开始</text>
-      </view>
-
+      <!-- 四种练习模式 -->
       <view class="modes">
         <view
           v-for="mode in HOME_MODES"
@@ -292,81 +282,43 @@ onShow(() => void load())
           :hover-stay-time="80"
           @click="openMode(mode)"
         >
-          <view class="mode__icon">
-            <!-- 麦克风 -->
-            <view v-if="mode.icon === 'mic'" class="ico">
-              <view class="mic__body" />
-              <view class="mic__arc" />
-              <view class="mic__stem" />
-              <view class="mic__base" />
-            </view>
-            <!-- 问答气泡：气泡里一个问号 -->
-            <view v-else-if="mode.icon === 'qa'" class="ico">
-              <view class="qa__bubble">
-                <text class="qa__mark">?</text>
-              </view>
-              <view class="qa__tail" />
-            </view>
-            <!-- 聊天气泡 -->
-            <view v-else-if="mode.icon === 'chat'" class="ico">
-              <view class="chat__bubble">
-                <view class="chat__dot" />
-                <view class="chat__dot" />
-                <view class="chat__dot" />
-              </view>
-            </view>
-            <!-- 耳机 -->
-            <view v-else class="ico">
-              <view class="hp__band" />
-              <view class="hp__pad hp__pad--l" />
-              <view class="hp__pad hp__pad--r" />
-            </view>
+          <image class="mode__art" :src="mode.art" mode="aspectFit" />
+          <view class="mode__txt">
+            <text class="mode__title">{{ mode.label }}</text>
+            <text class="mode__en">{{ mode.en }}</text>
+            <text class="mode__desc">{{ mode.desc }}</text>
           </view>
-
-          <text class="mode__label">{{ mode.label }}</text>
-          <text class="mode__en">{{ mode.en }}</text>
-          <text class="mode__desc">{{ mode.desc }}</text>
-
-          <view class="mode__go">
-            <text class="mode__go-text">开始练习</text>
-            <view class="mode__go-arrow">
-              <text class="mode__go-glyph">→</text>
-            </view>
+          <view class="mode__arrow">
+            <text class="mode__arrow-g">→</text>
           </view>
         </view>
       </view>
 
-      <!-- 每日挑战 -->
-      <view class="section-head section-head--daily">
-        <view class="section-head__left">
-          <text class="section-head__en">DAILY CHALLENGE</text>
-          <text class="section-head__cn">每日口语挑战</text>
+      <!-- 每日口语挑战 -->
+      <view class="daily">
+        <view class="daily__tab">
+          <text class="daily__tab-t">DAILY CHALLENGE</text>
         </view>
-        <text class="section-head__hint">一天一道</text>
-      </view>
 
-      <view class="daily" hover-class="daily--pressed" :hover-stay-time="80" @click="openDaily">
-        <view class="daily__body">
-          <view class="daily__meta">
-            <text class="daily__meta-text">IELTS SPEAKING</text>
-            <view class="daily__sep" />
-            <view class="daily__part">
-              <text class="daily__part-text">PART {{ daily.part }}</text>
+        <view class="daily__card" hover-class="daily--pressed" :hover-stay-time="80" @click="openDaily">
+          <view class="daily__main">
+            <view class="daily__tags">
+              <view class="tag">
+                <text class="tag__t">IELTS SPEAKING</text>
+              </view>
+              <view class="tag tag--blue">
+                <text class="tag__t tag__t--blue">PART {{ daily.part }}</text>
+              </view>
             </view>
+            <text class="daily__q">{{ daily.question }}</text>
+            <text class="daily__meta">Today's Speaking Topic · Part {{ daily.part }}</text>
           </view>
-          <text class="daily__eyebrow">Today's Speaking Topic</text>
-          <text class="daily__q">{{ daily.question }}</text>
-        </view>
 
-        <view class="daily__side">
-          <!-- 题卡插画：一张淡蓝小卡 + 三条提示线 -->
-          <view class="daily__cardart">
-            <view class="daily__line daily__line--1" />
-            <view class="daily__line daily__line--2" />
-            <view class="daily__line daily__line--3" />
-          </view>
-          <view class="daily__go">
-            <text class="daily__go-glyph">→</text>
+          <image class="daily__art" src="/static/illustrations/daily-art.png" mode="aspectFit" />
+
+          <view class="daily__cta">
+            <text class="daily__cta-t">开始练习</text>
+            <text class="daily__cta-a">→</text>
           </view>
         </view>
       </view>
@@ -381,22 +333,39 @@ onShow(() => void load())
 <style lang="scss" scoped>
 /* ============================================================
    首页换肤（局部）。颜色全部来自 tokens.scss §15 的 $cover-*。
-   这里不再出现 $accent-*（朱砂）——首页不是批改场景。
+   这里不出现 $accent-*（朱砂）——首页不是批改场景。
+   移动档用 rpx，≥680px 的桌面档用 px 覆盖（H5 的 rpx 按视口换算，
+   1440 宽下 1rpx≈1.92px，不覆盖会把整页吹大两倍）。
    ============================================================ */
 .cover {
+  position: relative;
   min-height: 100vh;
   background: $cover-bg;
   box-sizing: border-box;
   font-family: $font-cn;
   color: $cover-text;
-  padding-bottom: calc(220rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+
+/* 右上角柔光：参考图里那块大圆，纯装饰，不参与布局 */
+.glow {
+  position: absolute;
+  top: -260rpx;
+  right: -220rpx;
+  width: 900rpx;
+  height: 900rpx;
+  border-radius: $r-full;
+  background: radial-gradient(circle at 50% 50%, rgba(196, 222, 250, 0.55), rgba(244, 247, 250, 0) 68%);
+  pointer-events: none;
 }
 
 .cover__inner {
+  position: relative;
   padding: $page-top $page-x 0;
 }
 
-.cover__preview {
+.note {
   display: block;
   padding: $sp-2 $sp-4;
   margin-bottom: $sp-4;
@@ -422,8 +391,8 @@ onShow(() => void load())
 }
 
 .brand__dot {
-  width: 12rpx;
-  height: 12rpx;
+  width: 14rpx;
+  height: 14rpx;
   border-radius: $r-full;
   background: $cover-blue;
   margin-right: $sp-2;
@@ -434,175 +403,93 @@ onShow(() => void load())
   font-size: $fs-label;
   font-weight: $fw-semibold;
   letter-spacing: 2rpx;
-  color: $cover-text-2;
+  color: #587690;
 }
 
-.brand__pill {
+.pill {
   display: flex;
   align-items: center;
-  height: 44rpx;
-  padding: 0 $sp-4;
+  height: 46rpx;
+  padding: 0 $sp-3;
   border-radius: $r-full;
-  background: rgba(40, 105, 165, 0.08);
+  background: rgba(226, 235, 245, 0.75);
 }
 
-.brand__pill--ghost {
-  background: transparent;
-  border: 1px solid $cover-blue-line;
+.pill__ico {
+  width: 24rpx;
+  height: 24rpx;
+  margin-right: 6rpx;
 }
 
-.brand__pill-text {
+.pill__t {
   font-family: $font-cn;
   font-size: $fs-caption;
   line-height: 1;
-  color: $cover-blue;
+  color: #5B7183;
 }
 
 /* ---- 标题区 ---- */
+.page-title {
+  display: block;
+  margin-top: $sp-4;
+  font-family: $font-cn;
+  font-size: 46rpx;
+  font-weight: $fw-semibold;
+  line-height: 1.22;
+  letter-spacing: $ls-wide;
+  color: $cover-text;
+}
+
+.page-sub {
+  display: block;
+  margin-top: 4rpx;
+  font-family: $font-en;
+  font-size: $fs-body-sm;
+  line-height: 1.4;
+  color: $cover-text-2;
+}
+
+/* ---- 学习状态卡 ---- */
 .hero {
-  margin-top: $sp-6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin-top: $sp-4;
+  padding: $sp-5 $sp-5 $sp-4;
+  border-radius: $cover-r-card;
+  background: $cover-grad-hero;
+  overflow: hidden;
+}
+
+.hero__main {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
 }
 
 .hero__title {
   display: block;
-  font-family: $font-cn;
-  font-size: $fs-h1;
+  font-family: $font-en;
+  font-size: 42rpx;
   font-weight: $fw-semibold;
-  line-height: $lh-h1;
-  letter-spacing: $ls-wide;
+  line-height: 1.2;
+  letter-spacing: $ls-tight;
   color: $cover-text;
 }
 
 .hero__sub {
   display: block;
-  margin-top: $sp-2;
-  font-family: $font-en;
-  font-size: $fs-body-sm;
-  font-weight: $fw-regular;
-  line-height: 1.5;
-  letter-spacing: 0.2rpx;
-  color: $cover-text-3;
-}
-
-/* ---- 学习状态卡 ---- */
-.ready {
-  margin-top: $sp-6;
-  padding: $sp-6;
-  border-radius: $cover-r-card;
-  background: $cover-blue-soft;
-  border: 1px solid rgba(40, 105, 165, 0.1);
-}
-
-.ready__top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.ready__copy {
-  flex: 1;
-  min-width: 0;
-  padding-right: $sp-4;
-}
-
-.ready__en {
-  display: block;
-  font-family: $font-en;
-  font-size: $fs-h2;
-  font-weight: $fw-semibold;
-  line-height: 1.25;
-  letter-spacing: $ls-tight;
-  color: $cover-text;
-}
-
-.ready__sub {
-  display: block;
-  margin-top: $sp-2;
+  margin-top: 4rpx;
   font-family: $font-en;
   font-size: $fs-caption;
-  line-height: 1.6;
+  line-height: 1.5;
   color: $cover-text-2;
 }
 
-/* 插画：Band 徽标 + 三根声波 */
-.art {
-  position: relative;
-  flex-shrink: 0;
-  width: 148rpx;
-  height: 148rpx;
-}
-
-.art__circle {
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 124rpx;
-  height: 124rpx;
-  border-radius: $r-full;
-  background: $cover-white-72;
-  border: 1px solid rgba(40, 105, 165, 0.14);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.art__band {
-  font-family: $font-en;
-  font-size: 40rpx;
-  font-weight: $fw-semibold;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  color: $cover-blue-deep;
-}
-
-.art__cap {
-  margin-top: 2rpx;
-  font-family: $font-en;
-  font-size: $fs-label;
-  font-weight: $fw-medium;
-  line-height: 1;
-  letter-spacing: 1.4rpx;
-  color: $cover-text-3;
-}
-
-.art__waves {
-  position: absolute;
-  left: 0;
-  bottom: 4rpx;
-  height: 64rpx;
-  display: flex;
-  align-items: flex-end;
-}
-
-.art__wave {
-  width: 8rpx;
-  border-radius: $r-full;
-  background: rgba(40, 105, 165, 0.42);
-}
-
-.art__wave + .art__wave {
-  margin-left: 8rpx;
-}
-
-.art__wave--1 {
-  height: 40%;
-}
-
-.art__wave--2 {
-  height: 100%;
-  background: rgba(40, 105, 165, 0.6);
-}
-
-.art__wave--3 {
-  height: 66%;
-}
-
-/* 三项读数 */
-.ready__stats {
+.hero__stats {
   display: flex;
   align-items: stretch;
-  margin-top: $sp-6;
+  margin-top: $sp-4;
 }
 
 .stat {
@@ -611,26 +498,27 @@ onShow(() => void load())
 }
 
 .stat--div {
-  border-left: 1px solid $cover-blue-line;
+  border-left: 1px solid rgba(40, 105, 165, 0.18);
   padding-left: $sp-4;
+  margin-left: $sp-4;
 }
 
-.stat__label {
+.stat__k {
   display: block;
   font-family: $font-en;
   font-size: $fs-label;
   font-weight: $fw-medium;
   line-height: 1.3;
-  letter-spacing: 0.6rpx;
-  color: rgba(32, 54, 75, 0.45);
+  letter-spacing: 0.8rpx;
+  color: #7D93A8;
   white-space: nowrap;
 }
 
-.stat__value {
+.stat__v {
   display: block;
-  margin-top: $sp-2;
+  margin-top: 2rpx;
   font-family: $font-en;
-  font-size: $fs-h2;
+  font-size: 36rpx;
   font-weight: $fw-semibold;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -638,127 +526,143 @@ onShow(() => void load())
   color: $cover-text;
 }
 
-.ready__bar {
-  margin-top: $sp-5;
-  height: 8rpx;
+.hero__bar {
+  margin-top: $sp-4;
+  height: 10rpx;
   border-radius: $r-full;
-  background: rgba(40, 105, 165, 0.14);
+  background: rgba(40, 105, 165, 0.16);
   overflow: hidden;
 }
 
-.ready__bar-fill {
+.hero__bar-fill {
   height: 100%;
   border-radius: $r-full;
   background: $cover-blue;
   transition: width $dur-slow $ease-out;
 }
 
-/* ---- 分区标题 ---- */
-.section-head {
+/* 右侧：Band 圆环 + 主插画 */
+/* 手机上「环 + 插画」整体换到第二行、靠右；桌面档再浮到右上 */
+.hero__visual {
+  flex: 0 0 100%;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  margin-top: $sp-8;
-  margin-bottom: $sp-5;
+  margin-top: $sp-3;
 }
 
-.section-head--daily {
-  margin-top: $sp-8;
+.band {
+  position: relative;
+  width: 140rpx;
+  height: 140rpx;
+  margin-right: $sp-4;
 }
 
-.section-head__en {
-  display: block;
-  font-family: $font-en;
-  font-size: $fs-label;
-  font-weight: $fw-semibold;
-  line-height: 1.3;
-  letter-spacing: 1.6rpx;
-  color: $cover-text-3;
+.band__ring {
+  width: 140rpx;
+  height: 140rpx;
 }
 
-.section-head__cn {
-  display: block;
-  margin-top: $sp-1;
-  font-family: $font-cn;
-  font-size: $fs-body;
-  font-weight: $fw-semibold;
-  line-height: 1.4;
-  color: $cover-text;
-}
-
-.section-head__hint {
-  font-family: $font-cn;
-  font-size: $fs-caption;
-  color: $cover-text-3;
-}
-
-/* ---- 模式卡（两列） ---- */
-.modes {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-}
-
-.mode {
-  width: calc(50% - 16rpx);
-  margin-bottom: $sp-6;
-  padding: $sp-5;
-  border-radius: $cover-r-card;
-  border: 1px solid transparent;
-  box-shadow: $cover-shadow;
+.band__txt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 140rpx;
+  height: 140rpx;
   display: flex;
   flex-direction: column;
-  transition: transform $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
-}
-
-.mode--blue {
-  background: $cover-tint-blue;
-  border-color: rgba(40, 105, 165, 0.1);
-}
-
-.mode--orange {
-  background: $cover-tint-orange;
-  border-color: rgba(196, 110, 59, 0.12);
-}
-
-.mode--green {
-  background: $cover-tint-green;
-  border-color: rgba(54, 131, 101, 0.12);
-}
-
-.mode--purple {
-  background: $cover-tint-purple;
-  border-color: rgba(128, 100, 179, 0.12);
-}
-
-.mode--pressed {
-  transform: translateY(2rpx) scale(0.99);
-  box-shadow: 0 4rpx 12rpx rgba(32, 54, 75, 0.06);
-}
-
-.mode__icon {
-  width: 72rpx;
-  height: 72rpx;
-  border-radius: $cover-r-tile;
-  background: $cover-white-72;
-  display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.mode--blue .mode__icon { color: $cover-ink-blue; }
-.mode--orange .mode__icon { color: $cover-ink-orange; }
-.mode--green .mode__icon { color: $cover-ink-green; }
-.mode--purple .mode__icon { color: $cover-ink-purple; }
-
-.mode__label {
-  display: block;
-  margin-top: $sp-4;
-  font-family: $font-cn;
-  font-size: $fs-body;
+.band__k {
+  font-family: $font-en;
+  font-size: 21rpx;
   font-weight: $fw-semibold;
-  line-height: 1.35;
+  line-height: 1.1;
   color: $cover-text;
+}
+
+.band__k2 {
+  font-family: $font-en;
+  font-size: 15rpx;
+  line-height: 1.2;
+  color: $cover-text-2;
+}
+
+.band__v {
+  font-family: $font-en;
+  font-size: 42rpx;
+  font-weight: $fw-semibold;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: $ls-tight;
+  color: $cover-blue-deep;
+}
+
+.hero__art {
+  width: 230rpx;
+  margin-right: -$sp-5;
+}
+
+/* ---- 模式卡 ---- */
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: $sp-5;
+}
+
+.mode {
+  width: 100%;
+  margin-bottom: $sp-4;
+  padding: $sp-3 $sp-4 $sp-3 $sp-3;
+  border-radius: $cover-r-card;
+  box-shadow: $cover-shadow;
+  display: flex;
+  align-items: center;
+  transition: transform $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
+}
+
+.mode--blue { background: $cover-grad-blue; }
+.mode--orange { background: $cover-grad-orange; }
+.mode--green { background: $cover-grad-green; }
+.mode--purple { background: $cover-grad-purple; }
+
+.mode--pressed {
+  transform: translateY(2rpx) scale(0.995);
+  box-shadow: 0 4rpx 12rpx rgba(31, 58, 90, 0.06);
+}
+
+.mode__art {
+  flex-shrink: 0;
+  width: 158rpx;
+  height: 132rpx;
+}
+
+.mode__txt {
+  flex: 1;
+  min-width: 0;
+  padding-left: $sp-2;
+}
+
+.mode__title {
+  display: block;
+  font-family: $font-cn;
+  font-size: 32rpx;
+  font-weight: $fw-semibold;
+  line-height: 1.3;
+  color: $cover-text;
+}
+
+.mode__en {
+  display: block;
+  margin-top: 2rpx;
+  font-family: $font-en;
+  font-size: $fs-label;
+  font-weight: $fw-semibold;
+  line-height: 1.3;
+  letter-spacing: 0.6rpx;
 }
 
 .mode--blue .mode__en { color: $cover-ink-blue; }
@@ -766,313 +670,153 @@ onShow(() => void load())
 .mode--green .mode__en { color: $cover-ink-green; }
 .mode--purple .mode__en { color: $cover-ink-purple; }
 
-.mode__en {
-  display: block;
-  margin-top: $sp-1;
-  font-family: $font-en;
-  font-size: $fs-label;
-  font-weight: $fw-semibold;
-  line-height: 1.4;
-  letter-spacing: 0.8rpx;
-}
-
 .mode__desc {
   display: block;
-  margin-top: $sp-3;
+  margin-top: 6rpx;
   font-family: $font-cn;
-  font-size: $fs-caption;
-  line-height: 1.7;
-  color: $cover-text-2;
-}
-
-.mode__go {
-  margin-top: auto;
-  padding-top: $sp-5;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.mode__go-text {
-  font-family: $font-cn;
-  font-size: $fs-caption;
-  color: $cover-text-2;
-}
-
-.mode__go-arrow {
-  width: 44rpx;
-  height: 44rpx;
-  border-radius: $r-full;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.85);
-}
-
-.mode__go-glyph {
-  font-family: $font-en;
   font-size: $fs-body-sm;
-  line-height: 1;
-  color: currentColor;
+  line-height: 1.45;
+  color: #4C6377;
 }
 
-.mode--blue .mode__go-glyph { color: $cover-ink-blue; }
-.mode--orange .mode__go-glyph { color: $cover-ink-orange; }
-.mode--green .mode__go-glyph { color: $cover-ink-green; }
-.mode--purple .mode__go-glyph { color: $cover-ink-purple; }
-
-/* ---- 图标（纯 view 拼，几何风格；几何用百分比，桌面档只改 .ico 尺寸与描边） ---- */
-.ico {
-  position: relative;
-  width: 44rpx;
-  height: 44rpx;
-}
-
-/* 麦克风：胶囊 + U 形弧 + 立杆 + 底座 */
-.mic__body {
-  position: absolute;
-  left: 50%;
-  top: 6%;
-  width: 26%;
-  height: 48%;
-  margin-left: -13%;
+.mode__arrow {
+  flex-shrink: 0;
+  width: 60rpx;
+  height: 60rpx;
   border-radius: $r-full;
-  background: currentColor;
-}
-
-.mic__arc {
-  position: absolute;
-  left: 21%;
-  top: 42%;
-  width: 58%;
-  height: 32%;
-  border: 3rpx solid currentColor;
-  border-top-color: transparent;
-  border-radius: 0 0 50% 50% / 0 0 60% 60%;
-  box-sizing: border-box;
-}
-
-.mic__stem {
-  position: absolute;
-  left: 50%;
-  top: 74%;
-  width: 3rpx;
-  height: 16%;
-  margin-left: -1.5rpx;
-  background: currentColor;
-}
-
-.mic__base {
-  position: absolute;
-  left: 36%;
-  bottom: 2%;
-  width: 28%;
-  height: 3rpx;
-  border-radius: $r-full;
-  background: currentColor;
-}
-
-/* 问答：一个带尾巴的气泡 + 问号（问号是文字节点，比画两笔更清楚） */
-.qa__bubble {
-  position: absolute;
-  left: 3%;
-  top: 6%;
-  width: 94%;
-  height: 64%;
-  border: 3rpx solid currentColor;
-  border-radius: 8rpx;
-  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.qa__mark {
+.mode__arrow-g {
   font-family: $font-en;
-  font-size: 22rpx;
-  font-weight: $fw-semibold;
+  font-size: $fs-body;
   line-height: 1;
-  color: currentColor;
 }
 
-/* 尾巴：一个只留两条边的旋转方块，看起来就是气泡左下角的尖角 */
-.qa__tail {
-  position: absolute;
-  left: 20%;
-  bottom: 20%;
-  width: 14%;
-  height: 14%;
-  border-left: 3rpx solid currentColor;
-  border-bottom: 3rpx solid currentColor;
-  transform: rotate(45deg);
-}
-
-/* 聊天：圆角气泡 + 三个点 */
-.chat__bubble {
-  position: absolute;
-  left: 3%;
-  top: 11%;
-  width: 94%;
-  height: 64%;
-  border: 3rpx solid currentColor;
-  border-radius: 20%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.chat__dot {
-  width: 6rpx;
-  height: 6rpx;
-  border-radius: $r-full;
-  background: currentColor;
-}
-
-.chat__dot + .chat__dot {
-  margin-left: 5rpx;
-}
-
-/* 耳机：头梁 + 两个耳罩 */
-.hp__band {
-  position: absolute;
-  left: 9%;
-  top: 6%;
-  width: 82%;
-  height: 50%;
-  border: 3rpx solid currentColor;
-  border-bottom: none;
-  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-  box-sizing: border-box;
-}
-
-.hp__pad {
-  position: absolute;
-  bottom: 5%;
-  width: 17%;
-  height: 36%;
-  border-radius: $r-full;
-  background: currentColor;
-}
-
-.hp__pad--l { left: 1%; }
-.hp__pad--r { right: 1%; }
+.mode--blue .mode__arrow-g { color: $cover-ink-blue; }
+.mode--orange .mode__arrow-g { color: $cover-ink-orange; }
+.mode--green .mode__arrow-g { color: $cover-ink-green; }
+.mode--purple .mode__arrow-g { color: $cover-ink-purple; }
 
 /* ---- 每日挑战 ---- */
 .daily {
+  position: relative;
+  margin-top: $sp-8;
+}
+
+.daily__tab {
+  position: absolute;
+  left: 0;
+  top: -46rpx;
+  height: 46rpx;
+  padding: 0 $sp-4;
+  border-radius: 12rpx 12rpx 0 0;
+  background: $cover-blue;
   display: flex;
-  align-items: stretch;
-  padding: $sp-6;
+  align-items: center;
+}
+
+.daily__tab-t {
+  font-family: $font-en;
+  font-size: $fs-label;
+  font-weight: $fw-semibold;
+  line-height: 1;
+  letter-spacing: 1.4rpx;
+  color: #FFFFFF;
+}
+
+.daily__card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: $sp-4 $sp-5 $sp-5;
   border-radius: $cover-r-card;
   background: $paper-000;
-  border: 1px solid $cover-line;
   box-shadow: $cover-shadow;
   transition: transform $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
 }
 
 .daily--pressed {
   transform: translateY(2rpx);
-  box-shadow: 0 4rpx 12rpx rgba(32, 54, 75, 0.06);
+  box-shadow: 0 4rpx 12rpx rgba(31, 58, 90, 0.06);
 }
 
-.daily__body {
+.daily__main {
   flex: 1;
   min-width: 0;
 }
 
-.daily__meta {
+.daily__tags {
   display: flex;
   align-items: center;
 }
 
-.daily__meta-text {
+.tag {
+  height: 38rpx;
+  padding: 0 $sp-3;
+  border-radius: $r-full;
+  background: #F1F5FA;
+  display: flex;
+  align-items: center;
+}
+
+.tag + .tag {
+  margin-left: $sp-2;
+}
+
+.tag--blue {
+  background: #DCEBFB;
+}
+
+.tag__t {
   font-family: $font-en;
   font-size: $fs-label;
   font-weight: $fw-medium;
-  letter-spacing: 0.8rpx;
-  color: $cover-text-3;
-}
-
-.daily__sep {
-  width: 6rpx;
-  height: 6rpx;
-  border-radius: $r-full;
-  background: $cover-line;
-  margin: 0 $sp-2;
-}
-
-.daily__part {
-  padding: 0 $sp-2;
-  height: 32rpx;
-  border-radius: $r-1;
-  background: $cover-blue-soft;
-  display: flex;
-  align-items: center;
-}
-
-.daily__part-text {
-  font-family: $font-en;
-  font-size: $fs-label;
-  font-weight: $fw-semibold;
   line-height: 1;
-  letter-spacing: 0.6rpx;
-  color: $cover-blue;
+  letter-spacing: 0.5rpx;
+  color: #64798D;
 }
 
-.daily__eyebrow {
-  display: block;
-  margin-top: $sp-4;
-  font-family: $font-cn;
-  font-size: $fs-caption;
-  line-height: 1.4;
-  color: $cover-text-2;
+.tag__t--blue {
+  color: $cover-blue;
+  font-weight: $fw-semibold;
 }
 
 .daily__q {
   display: block;
-  margin-top: $sp-2;
+  margin-top: $sp-3;
   font-family: $font-en;
-  font-size: $fs-h3;
+  font-size: 32rpx;
   font-weight: $fw-semibold;
-  line-height: 1.45;
+  line-height: 1.35;
   letter-spacing: $ls-tight;
   color: $cover-text;
 }
 
-.daily__side {
+.daily__meta {
+  display: block;
+  margin-top: 4rpx;
+  font-family: $font-cn;
+  font-size: $fs-caption;
+  line-height: 1.4;
+  color: $cover-text-3;
+}
+
+.daily__art {
   flex-shrink: 0;
-  margin-left: $sp-4;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: space-between;
+  width: 148rpx;
+  height: 92rpx;
+  margin-left: $sp-2;
 }
 
-/* 题卡插画 */
-.daily__cardart {
-  width: 92rpx;
-  height: 108rpx;
-  padding: $sp-3 $sp-2;
-  border-radius: $r-2;
-  background: $cover-blue-soft;
-  border: 1px solid rgba(40, 105, 165, 0.12);
-  box-sizing: border-box;
-  transform: rotate(-4deg);
-}
-
-.daily__line {
-  height: 6rpx;
-  border-radius: $r-full;
-  background: rgba(40, 105, 165, 0.26);
-}
-
-.daily__line--1 { width: 100%; }
-.daily__line--2 { width: 66%; margin-top: 10rpx; }
-.daily__line--3 { width: 84%; margin-top: 10rpx; }
-
-.daily__go {
-  width: 52rpx;
-  height: 52rpx;
+.daily__cta {
+  flex: 0 0 100%;
+  margin-top: $sp-4;
+  height: 72rpx;
+  padding: 0 $sp-4;
   border-radius: $r-full;
   background: $cover-blue;
   display: flex;
@@ -1080,7 +824,16 @@ onShow(() => void load())
   justify-content: center;
 }
 
-.daily__go-glyph {
+.daily__cta-t {
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  font-weight: $fw-semibold;
+  line-height: 1;
+  color: #FFFFFF;
+}
+
+.daily__cta-a {
+  margin-left: 6rpx;
   font-family: $font-en;
   font-size: $fs-body-sm;
   line-height: 1;
@@ -1090,31 +843,36 @@ onShow(() => void load())
 /* ---- 页脚 ---- */
 .foot {
   display: block;
-  margin-top: $sp-6;
+  margin-top: $sp-5;
   font-family: $font-cn;
   font-size: $fs-caption;
   line-height: $lh-tight;
   color: $cover-text-3;
 }
 
-/* ---- 桌面档（H5）----
-   rpx 在 H5 按视口宽度换算，1440 宽下 1rpx≈1.92px，直接用会把整页吹大。
-   这里把内容区限到 1200px，并把字号/间距/图标统一换成 px。
-   小程序端视口永远 < 900px，整块不会被命中。 */
+/* ============================================================
+   桌面档（H5 / 平板）。小程序端视口 < 680px，整块不命中。
+   ============================================================ */
 @media (min-width: 680px) {
   .cover {
-    padding-bottom: 130px;
+    padding-bottom: 72px;
   }
 
   .cover__inner {
-    max-width: 1200px;
+    max-width: 1120px;
     margin: 0 auto;
-    padding: 40px 48px 0;
+    padding: 12px 28px 0;
   }
 
-  .brand__name {
-    font-size: 13px;
-    letter-spacing: 2.4px;
+  .glow {
+    top: -260px;
+    right: -160px;
+    width: 720px;
+    height: 720px;
+  }
+
+  .brand {
+    min-height: 18px;
   }
 
   .brand__dot {
@@ -1123,305 +881,258 @@ onShow(() => void load())
     margin-right: 8px;
   }
 
-  .brand__pill {
-    height: 32px;
-    padding: 0 14px;
-  }
-
-  .brand__pill-text {
-    font-size: 13px;
-  }
-
-  .hero {
-    margin-top: 30px;
-  }
-
-  .hero__title {
-    font-size: 40px;
-    line-height: 1.25;
-  }
-
-  .hero__sub {
-    margin-top: 8px;
-    font-size: 16px;
-  }
-
-  .ready {
-    margin-top: 26px;
-    padding: 30px 34px;
-    border-radius: 20px;
-  }
-
-  .ready__en {
-    font-size: 30px;
-  }
-
-  .ready__sub {
-    margin-top: 8px;
-    font-size: 14px;
-  }
-
-  .ready__copy {
-    padding-right: 24px;
-  }
-
-  .art {
-    width: 112px;
-    height: 112px;
-  }
-
-  .art__circle {
-    width: 96px;
-    height: 96px;
-  }
-
-  .art__band {
-    font-size: 30px;
-  }
-
-  .art__cap {
-    font-size: 10px;
+  .brand__name {
+    font-size: 12px;
     letter-spacing: 2px;
   }
 
-  .art__waves {
-    height: 50px;
-    bottom: 2px;
+  .pill {
+    height: 28px;
+    padding: 0 12px;
   }
 
-  .art__wave {
-    width: 6px;
+  .pill__ico {
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
   }
 
-  .art__wave + .art__wave {
-    margin-left: 6px;
+  .pill__t {
+    font-size: 12px;
   }
 
-  .ready__stats {
-    margin-top: 26px;
+  .page-title {
+    margin-top: 2px;
+    font-size: 30px;
+    line-height: 1.12;
+  }
+
+  .page-sub {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+
+  .hero {
+    position: relative;
+    display: block;
+    margin-top: 8px;
+    padding: 20px 0 42px 32px;
+    border-radius: 18px;
+    overflow: hidden;
+  }
+
+  /* 右侧环 + 插画脱离文字流，插画贴住卡片底边（参考图里书本压着底边） */
+  .hero__main {
+    padding-right: 320px;
+  }
+
+  .hero__title {
+    font-size: 26px;
+  }
+
+  .hero__sub {
+    margin-top: 3px;
+    font-size: 12px;
+  }
+
+  .hero__stats {
+    margin-top: 12px;
+    max-width: 470px;
   }
 
   .stat--div {
-    padding-left: 24px;
+    padding-left: 22px;
+    margin-left: 22px;
   }
 
-  .stat__label {
+  .stat__k {
     font-size: 10px;
-    letter-spacing: 1px;
+    letter-spacing: 0.6px;
   }
 
-  .stat__value {
-    margin-top: 6px;
-    font-size: 28px;
+  .stat__v {
+    margin-top: 3px;
+    font-size: 22px;
   }
 
-  .ready__bar {
-    margin-top: 18px;
-    height: 6px;
+  .hero__bar {
+    position: absolute;
+    left: 32px;
+    right: 96px;
+    bottom: 16px;
+    margin-top: 0;
+    height: 8px;
+    max-width: none;
   }
 
-  .section-head {
-    margin-top: 46px;
-    margin-bottom: 18px;
+  .hero__visual {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    flex: none;
+    margin: 0;
+    align-items: flex-end;
+    justify-content: flex-end;
   }
 
-  .section-head__en {
-    font-size: 11px;
-    letter-spacing: 2.4px;
+  .band {
+    width: 104px;
+    height: 104px;
+    margin-right: 6px;
+    margin-bottom: 0;
+    align-self: flex-start;
   }
 
-  .section-head__cn {
-    margin-top: 4px;
-    font-size: 18px;
+  .band__ring,
+  .band__txt {
+    width: 104px;
+    height: 104px;
   }
 
-  .section-head__hint {
-    font-size: 13px;
+  .band__k {
+    font-size: 12px;
+  }
+
+  .band__k2 {
+    font-size: 10px;
+  }
+
+  .band__v {
+    font-size: 26px;
+  }
+
+  .hero__art {
+    width: 196px;
+    margin-right: -4px;
+    margin-bottom: 0;
+  }
+
+  .modes {
+    margin-top: 22px;
+    margin-bottom: -18px;
   }
 
   .mode {
     width: calc(50% - 10px);
-    margin-bottom: 20px;
-    padding: 24px;
-    border-radius: 18px;
-    /* 桌面卡片变宽后，竖排会让下半张卡空着，改成「图标在左、文字在右」的横向结构 */
-    display: grid;
-    grid-template-columns: 52px minmax(0, 1fr);
-    grid-template-areas:
-      "icon label"
-      "icon en"
-      "desc desc"
-      "go go";
-    align-items: center;
-    column-gap: 16px;
-    row-gap: 0;
+    height: 100px;
+    margin-bottom: 18px;
+    padding: 0 18px 0 6px;
+    border-radius: 16px;
   }
 
-  .mode__icon {
-    grid-area: icon;
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
+  .mode__art {
+    width: 148px;
+    height: 96px;
   }
 
-  .ico {
-    width: 28px;
-    height: 28px;
+  .mode__txt {
+    padding-left: 4px;
   }
 
-  .mic__arc,
-  .qa__bubble,
-  .chat__bubble,
-  .hp__band {
-    border-width: 2px;
-  }
-
-  .mic__stem {
-    width: 2px;
-    margin-left: -1px;
-  }
-
-  .mic__base {
-    height: 2px;
-  }
-
-  .qa__tail {
-    border-width: 2px;
-  }
-
-  .qa__mark {
-    font-size: 14px;
-  }
-
-  .chat__dot {
-    width: 4px;
-    height: 4px;
-  }
-
-  .chat__dot + .chat__dot {
-    margin-left: 3px;
-  }
-
-  .mode__label {
-    grid-area: label;
-    align-self: end;
-    margin-top: 0;
-    font-size: 19px;
+  .mode__title {
+    font-size: 16px;
   }
 
   .mode__en {
-    grid-area: en;
-    align-self: start;
-    margin-top: 2px;
+    margin-top: 1px;
     font-size: 10px;
-    letter-spacing: 1.2px;
+    letter-spacing: 0.8px;
   }
 
   .mode__desc {
-    grid-area: desc;
-    margin-top: 16px;
-    font-size: 13px;
-    line-height: 1.65;
+    margin-top: 4px;
+    font-size: 11.5px;
+    line-height: 1.5;
   }
 
-  .mode__go {
-    grid-area: go;
-    padding-top: 18px;
-    /* 桌面卡片很宽，space-between 会把「开始练习」甩到左边、箭头留在右边，
-       两者读不成一个入口，所以贴在一起放 */
-    justify-content: flex-start;
-  }
-
-  .mode__go-text {
-    font-size: 13px;
-  }
-
-  .mode__go-arrow {
+  .mode__arrow {
     width: 30px;
     height: 30px;
-    margin-left: 8px;
   }
 
-  .mode__go-glyph {
+  .mode__arrow-g {
     font-size: 15px;
   }
 
   .daily {
-    padding: 26px 28px;
-    border-radius: 18px;
+    margin-top: 46px;
   }
 
-  .daily__meta-text,
-  .daily__part-text {
+  .daily__tab {
+    top: -26px;
+    height: 26px;
+    padding: 0 16px;
+    border-radius: 8px 8px 0 0;
+  }
+
+  .daily__tab-t {
+    font-size: 11px;
+    letter-spacing: 1.6px;
+  }
+
+  .daily__card {
+    padding: 10px 14px 10px 18px;
+    border-radius: 16px;
+  }
+
+  .tag {
+    height: 22px;
+    padding: 0 10px;
+  }
+
+  .tag__t {
     font-size: 10px;
   }
 
-  .daily__part {
-    height: 20px;
-    padding: 0 6px;
-    border-radius: 4px;
+  .daily__q {
+    margin-top: 8px;
+    font-size: 18px;
   }
 
-  .daily__sep {
-    width: 4px;
-    height: 4px;
-    margin: 0 8px;
+  .daily__meta {
+    margin-top: 4px;
+    font-size: 11px;
   }
 
-  .daily__eyebrow {
-    margin-top: 14px;
+  .daily__art {
+    width: 152px;
+    height: 94px;
+    margin-left: 10px;
+    margin-right: 6px;
+  }
+
+  .daily__cta {
+    flex: 0 0 auto;
+    margin-top: 0;
+    height: 38px;
+    padding: 0 16px;
+  }
+
+  .daily__cta-t,
+  .daily__cta-a {
     font-size: 13px;
   }
 
-  .daily__q {
-    margin-top: 6px;
-    font-size: 22px;
-  }
-
-  .daily__side {
-    margin-left: 24px;
-  }
-
-  .daily__cardart {
-    width: 62px;
-    height: 74px;
-    padding: 10px 8px;
-    border-radius: 8px;
-  }
-
-  .daily__line {
-    height: 4px;
-  }
-
-  .daily__line--2,
-  .daily__line--3 {
-    margin-top: 8px;
-  }
-
-  .daily__go {
-    width: 36px;
-    height: 36px;
-  }
-
-  .daily__go-glyph {
-    font-size: 15px;
-  }
-
   .foot {
-    margin-top: 24px;
-    font-size: 12px;
+    margin-top: 16px;
+    font-size: 11px;
   }
 }
 
 /* 悬停：只在真正支持 hover 的设备上生效（H5 桌面），小程序端不命中 */
 @media (hover: hover) and (min-width: 680px) {
   .mode:hover {
-    transform: translateY(-4px);
+    transform: translateY(-3px);
     box-shadow: $cover-shadow-hover;
   }
 
-  .daily:hover {
-    transform: translateY(-3px);
+  .mode:hover .mode__arrow {
+    background: #FFFFFF;
+  }
+
+  .daily__card:hover {
+    transform: translateY(-2px);
     box-shadow: $cover-shadow-hover;
   }
 }

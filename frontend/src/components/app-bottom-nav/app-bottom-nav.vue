@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * 底部导航（三个入口）
+ *
+ * 图标是 PNG（`static/illustrations/nav-*.png`）：线描图标用 view 拼不出来，
+ * 又不想为三个图标引一整个图标库。每项备两色（灰 / 蓝），用 :src 切换。
+ * 选中态 = 蓝色图标 + 蓝色文字 + 底部一条 4rpx 的蓝色横条（参考图样式）。
+ */
 import { CHINESE_CONTENT_ENABLED } from '../../config/features'
 import { promptActivation } from '../../services/activation-guard'
 
@@ -28,16 +35,39 @@ const goMid = async () => {
 <template>
   <view class="nav">
     <view class="nav__item" :class="{ 'nav__item--active': active === 'train' }" @click="go('train')">
-      <text class="nav__icon">⌂</text>
+      <image
+        class="nav__ico"
+        :src="active === 'train'
+          ? '/static/illustrations/nav-home-on.png'
+          : '/static/illustrations/nav-home.png'"
+        mode="aspectFit"
+      />
       <text class="nav__label">训练</text>
+      <view v-if="active === 'train'" class="nav__ind" />
     </view>
+
     <view class="nav__item" :class="{ 'nav__item--active': active === midKey }" @click="goMid">
-      <text class="nav__icon nav__icon--chart">⌁</text>
+      <image
+        class="nav__ico"
+        :src="active === midKey
+          ? '/static/illustrations/nav-chart-on.png'
+          : '/static/illustrations/nav-chart.png'"
+        mode="aspectFit"
+      />
       <text class="nav__label">{{ midLabel }}</text>
+      <view v-if="active === midKey" class="nav__ind" />
     </view>
+
     <view class="nav__item" :class="{ 'nav__item--active': active === 'mine' }" @click="go('mine')">
-      <text class="nav__icon nav__icon--person">♙</text>
+      <image
+        class="nav__ico"
+        :src="active === 'mine'
+          ? '/static/illustrations/nav-user-on.png'
+          : '/static/illustrations/nav-user.png'"
+        mode="aspectFit"
+      />
       <text class="nav__label">我的</text>
+      <view v-if="active === 'mine'" class="nav__ind" />
     </view>
   </view>
 </template>
@@ -53,11 +83,11 @@ const goMid = async () => {
   height: calc(112rpx + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: $paper-000;
-  border-top: $border-default;
   box-sizing: border-box;
 }
 
 .nav__item {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -66,69 +96,58 @@ const goMid = async () => {
   color: $ink-500;
 }
 
-/* 当前项 = 更黑，不用彩色（「好 = 更黑」；首页/成长页正文本身零朱砂） */
-.nav__item--active { color: $ink-900; }
-
-.nav__icon {
-  height: 42rpx;
-  font-family: Arial, sans-serif;
-  font-size: 46rpx;
-  line-height: 42rpx;
-  font-weight: $fw-regular;
+.nav__ico {
+  width: 46rpx;
+  height: 46rpx;
 }
 
-.nav__icon--chart { font-size: 54rpx; line-height: 36rpx; }
-.nav__icon--person { font-size: 50rpx; line-height: 40rpx; }
-
 .nav__label {
-  margin-top: 8rpx;
+  margin-top: 6rpx;
   font-family: $font-cn;
   font-size: $fs-caption;
   line-height: 1;
+  color: #8A9AAB;
+}
+
+.nav__item--active .nav__label {
+  color: $cover-blue;
   font-weight: $fw-semibold;
 }
 
-/* 桌面档（H5）：rpx 按视口放大，112rpx 会变成两百多像素高的导航条；
-   满宽横条在 1440 屏上也像被拉长的手机底栏。这里改成居中的悬浮胶囊。
-   小程序端视口 < 900px，整块不会命中。 */
+/* 选中条：压在导航底边上，宽度只有文字那么宽 */
+.nav__ind {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 96rpx;
+  height: 5rpx;
+  margin-left: -48rpx;
+  border-radius: 4rpx 4rpx 0 0;
+  background: $cover-blue;
+}
+
+/* 桌面档（H5 / 平板）：小程序端视口 < 680px，整块不命中 */
 @media (min-width: 680px) {
   .nav {
-    left: 50%;
-    right: auto;
-    bottom: 18px;
-    transform: translateX(-50%);
-    width: auto;
-    height: 58px;
-    padding: 0 10px;
+    height: 48px;
     padding-bottom: 0;
-    border: 1px solid $paper-300;
-    border-radius: 29px;
-    box-shadow: 0 10px 30px rgba(32, 54, 75, 0.1);
   }
 
-  .nav__item {
-    flex: 0 0 132px;
-  }
-
-  .nav__icon {
+  .nav__ico {
+    width: 22px;
     height: 22px;
-    font-size: 24px;
-    line-height: 22px;
-  }
-
-  .nav__icon--chart {
-    font-size: 28px;
-    line-height: 20px;
-  }
-
-  .nav__icon--person {
-    font-size: 26px;
-    line-height: 21px;
   }
 
   .nav__label {
-    margin-top: 3px;
-    font-size: 12px;
+    margin-top: 4px;
+    font-size: 11px;
+  }
+
+  .nav__ind {
+    width: 56px;
+    height: 3px;
+    margin-left: -28px;
+    border-radius: 3px 3px 0 0;
   }
 }
 </style>
