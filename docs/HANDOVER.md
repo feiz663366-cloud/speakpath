@@ -269,12 +269,16 @@ frontend/pages.zh.bak.json
 
 ### 首页四模式（下架后的形态）
 
-| key | 文案 | 跳转 |
+| key | 文案（卡片上的中文名 + 英文小标题 + 一句介绍） | 跳转 |
 |---|---|---|
-| `talk` | 对话模式 · 实时语音对话，免按键，随时可以打断 | `/pages/english-call/english-call?mode=scene&topic=daily&level=beginner` |
-| `qa` | 问答模式 · 考官提问，你逐题作答 | `/pages/exam/exam?mode=drill_p1` |
-| `chat` | 日常聊天模式 · 文字聊英语，边聊边纠错 | `/pages/english-chat/english-chat?mode=free&topic=daily&level=beginner` |
-| `listen` | 听力模式 · 听一句写一句，逐词比对 | `/pages/listening/listening` |
+| `talk` | 对话模式 · REAL CONVERSATION · 与 AI 实时交流，模拟真实口语对话。 | `/pages/english-call/english-call?mode=scene&topic=daily&level=beginner` |
+| `qa` | 问答模式 · IELTS Q&A · 模拟雅思考官提问，练习即时回答。 | `/pages/exam/exam?mode=drill_p1` |
+| `chat` | 日常聊天模式 · DAILY ENGLISH · 用英语聊生活，在交流中提升表达。 | `/pages/english-chat/english-chat?mode=free&topic=daily&level=beginner` |
+| `listen` | 听力模式 · LISTENING TRAINING · 逐句听辨、跟读对比，训练英语听力。 | `/pages/listening/listening` |
+
+**布局（2026-12 起）**：手机竖屏优先，四张卡始终两列；页面尺寸全部用 rpx，按 393pt 稿量。
+小程序端的 safe-area、右上角原生胶囊、H5 宽屏的根字号锁定三件事写在 `DESIGN_SYSTEM.md` 附录 E.3，
+改首页前先读那一节，否则很容易「桌面看着对、真机上被胶囊盖住 / 底栏压住手势条」。
 
 **为什么要双轨**：只关开关，页面仍能被 deep link 打开；只改 `pages.json`，UI 里仍到处是中文入口。两处都必须动。
 

@@ -3039,6 +3039,21 @@ grep -rn "box-shadow: [0-9]"    frontend/src/pages --include=*.vue   # 期望：
 
 ## 附录 D：变更记录
 
+### v1.10.0（首页按手机端设计稿重排 · 移动优先）
+
+> 范围：`pages/index/index.vue` 整页重写样式层、`app-bottom-nav.vue`、`tokens.scss` §15 换色、
+> `App.vue` 增加 H5 根字号锁定、`docs/art/build_illustrations.mjs` 全部插画按 393pt 稿重画。
+> 判据（色板 / 字阶 / 发丝线 / 计时器）未动，只动首页这一层。
+
+| # | 变更 | 来源 | 影响 |
+|---|---|---|---|
+| 1 | **首页改为「移动优先单档设计」**：所有尺寸按 393pt 竖屏稿量（rpx = pt × 1.908），删掉 v1.9.0 的整块 px 桌面覆盖 | 产品负责人 2026-12-04 手机端设计稿 + 「这是小程序，不是 PC 网页」 | 四张模式卡在**手机上也保持两列**（v1.9.0 是单列），卡内改为「插画在上、文字在下、箭头浮右上」。宽屏只是把 750rpx 一列居中 |
+| 2 | **H5 宽屏不再等比放大**：`App.vue` 锁 `html { font-size: 16.767px !important }`（uni-app 把 rpx 编译成 rem，根字号默认跟视口宽走） | H5 的 rpx 是 rem，1280 宽下 `44rpx` 标题会变成 75px | 桌面打开看到的就是手机版面；小程序端（无 html 元素）不受影响，块用 `#ifdef H5` 隔离 |
+| 3 | **底部导航真机适配**：`96rpx + env(safe-area-inset-bottom)`、`box-sizing: border-box`、选中条 `bottom: env(...)` | 设计稿是 iPhone 尺寸，但小程序有手势区 | 选中条压在内容区底边，不会掉进 Home Indicator 区域；页面底部留 `150rpx + safe-area` |
+| 4 | **躲开右上角原生胶囊**：`uni.getMenuButtonBoundingClientRect()` 量出胶囊底边，在状态栏下垫一段空白（`#ifdef MP-WEIXIN`） | `navigationStyle: custom` 的页面里，胶囊正好盖在设计稿「考试日期」那一块 | 小程序真机上品牌行整体下移约 40px，页面因此比设计稿略长（可滚动）；H5 不受影响 |
+| 5 | **装饰不用伪元素**：卡片箭头 / 圆形按钮箭头改为「横杠 + 45° 方块」两个真实节点 | 附录 C.0 ③ 的既有约定 | 上一版用 `::after` 画箭头，属于越界，已改回 |
+| 6 | **插画全部重画**（4 倍图，14 张 58 KB；主包 761 KB）：画布按新容器比例定（hero 92×130、模式卡 96×76、题卡 72×78），话筒头改成参考图的「矮胖」比例 1.4 | 设计稿里插画是视觉主体，旧插画是横向构图，塞进竖卡会被 `aspectFit` 缩一圈 | 改插画必须重跑 `build_illustrations.mjs` + `optimize_png.py`；画布比例 ≠ 容器比例就会缩水（E.2） |
+
 ### v1.9.0（首页 Cover 换肤 · 只记录已落地的代码变更）
 
 > 变动范围只有一个页面：`frontend/src/pages/index/index.vue` + `tokens.scss` 新增 §15 + `config/features.ts` 补展示字段 + `app-bottom-nav.vue` 的桌面档。**没有改任何已冻结判据**：色板（§2）、字阶、间距阶、发丝线、计时器口径全部原样。
@@ -3292,75 +3307,92 @@ v1.7.5 提交后 10 分钟的追加。**不改任何冻结数值**，只补一�
 
 ---
 
-## 附录 E：首页 Cover 视觉层（2026-12 视觉重构）
+## 附录 E：首页 Cover 视觉层（2026-12 移动端重构）
 
-> 施工文件：`frontend/src/pages/index/index.vue` + `frontend/src/components/app-bottom-nav/app-bottom-nav.vue`。
+> 施工文件：`frontend/src/pages/index/index.vue` + `frontend/src/components/app-bottom-nav/app-bottom-nav.vue`
+> + `frontend/src/App.vue`（仅 H5 根字号锁定）。
 > 这一层是**局部换肤**：只覆盖首页与底部导航，不进 `App.vue` 的全局 CSS 变量，不进 `mixins.scss`。
-> 理由见 v1.8.0「给 fe 的施工顺序」末句——页面级覆盖层是第一次配色被误删的直接原因，所以颜色全部收在 `tokens.scss` §15 的具名变量里，页面内不出现色值字面量。
+> 理由见 v1.8.0「给 fe 的施工顺序」末句——页面级覆盖层是第一次配色被误删的直接原因，所以颜色全部收在
+> `tokens.scss` §15 的具名变量里，页面内不出现色值字面量。
+>
+> **这一版按 393pt 宽的手机竖屏稿量出来（rpx = pt × 1.908）**，只有一档设计，
+> 不再有「桌面 px 覆盖块」——H5 宽屏只是把这一列居中显示（见 E.3）。
 
 ### E.1 色板（`tokens.scss` §15）
 
 | 变量 | 值 | 用途 |
 |---|---|---|
-| `$cover-bg` | `#F4F7FA` | 页面底 |
-| `$cover-blue` | `#2869A5` | 主色：按钮底、进度条、强调文字 |
-| `$cover-blue-deep` | `#1D4E7E` | 深一档：Band 数字 |
-| `$cover-blue-soft` | `#E8F2FC` | PART 徽标底 / 浅底标签 |
-| `$cover-text` | `#1F2A37` | 标题、题目、读数 |
-| `$cover-text-2` | `#5B7183` | 正文 |
-| `$cover-text-3` | `#93A7B8` | 辅助文字、meta 行 |
+| `$cover-bg` | `#F2F6FC` | 页面底（浅蓝白） |
+| `$cover-blue` | `#2F7CC9` | 主色：页签、圆形按钮、选中态 |
+| `$cover-blue-deep` | `#1B4F86` | 深一档：Band 数字 |
+| `$cover-blue-soft` | `#D8E8FA` | PART 徽标底 |
+| `$cover-text` | `#142D4B` | 标题、题目、读数 |
+| `$cover-text-2` | `#5C7089` | 正文 |
+| `$cover-text-3` | `#93A3B4` | 辅助文字、meta 行 |
 | `$cover-line` | `#E3EAF3` | 分隔点 |
 
-四种模式用**渐变**（不是纯色块，参考图的卡片有极轻的斜向渐变）：
-`$cover-grad-blue` / `-orange` / `-green` / `-purple`，图标色 `$cover-ink-*` 与之一一对应，**不得交叉取用**。
-Hero 卡单独一支 `$cover-grad-hero`（`#E9F3FD → #D8E9FB`）。
+四种模式用**渐变**（不是纯色块，参考图的卡片有极轻的斜向渐变，140deg）：
+`$cover-grad-blue` / `-orange` / `-green` / `-purple`，英文小标题色 `$cover-ink-*` 与之一一对应，**不得交叉取用**。
+Hero 卡单独一支 `$cover-grad-hero`（`#E6F1FD → #D5E8FB`）。
 
 ### E.2 插画资源（这一层最容易被改坏的地方）
 
 **插画是 PNG，不是图标字体、也不是内联 SVG。** 微信小程序 `<image>` 对 SVG 支持不稳（iOS 端时常直接不渲染），
-所以统一在构建前把 SVG 渲染成 3 倍图：源文件 `docs/art/build_illustrations.mjs`（内含全部图形定义），
+所以统一在构建前把 SVG 渲染成 4 倍图：源文件 `docs/art/build_illustrations.mjs`（内含全部图形定义），
 产物 `frontend/src/static/illustrations/`，改完跑：
 
 ```
-node docs/art/build_illustrations.mjs     # 渲染 14 张 PNG（411 KB）
-python docs/art/optimize_png.py           # 量化到 256 色（→ 68 KB，肉眼无差）
+node docs/art/build_illustrations.mjs     # 渲染 14 张 PNG
+python docs/art/optimize_png.py           # 量化到 256 色（体积约减半，肉眼无差）
 ```
 
-| 资源 | 用途 | 画布 | 容器 |
+| 资源 | 用途 | 画布（pt） | 容器 |
 |---|---|---|---|
-| `hero-art.png` | 顶部主插画（麦克风 + 气泡 + 书本 + 大本钟） | 248×212 | 196×168 |
-| `band-ring.png` | Band 圆环（**不含文字**，文字是真实节点） | 140×140 | 104px / 140rpx |
-| `mode-talk / qa / chat / listen` | 四张卡片的插画 | 246×160 | 148×96 |
-| `daily-art.png` | 每日挑战的题卡 + 笔 | 260×160 | 152×94 |
-| `nav-*.png` | 底部导航线描图标（灰 / 蓝两套） | 24×24 @4x | 22px |
-| `icon-calendar.png` | 日期 pill 的日历图标 | 24×24 @4x | 14px |
+| `hero-art.png` | 顶部主插画（话筒 + 三道声波 + 极淡书堆） | 92×130 | 176×248rpx |
+| `band-ring.png` | Band 圆环（**不含文字**，文字是真实节点） | 140×140 | 157×157rpx |
+| `mode-talk / qa / chat / listen` | 四张卡片的插画 | 96×76 | 174×138rpx |
+| `daily-art.png` | 每日挑战的题卡 + 笔 + 灵气 | 72×78 | 138×149rpx |
+| `nav-*.png` | 底部导航线描图标（灰 / 蓝两套，选中的「训练」是实心） | 24×24 @4x | 44rpx |
+| `icon-calendar.png` | 日期 pill 的日历图标 | 24×24 @4x | 26rpx |
 
 **硬规则：画布比例必须等于容器比例。** `<image mode="aspectFit">` 按「两边都不超出」缩放，
-画布比容器扁/窄都会留白，把主体整体缩小一圈——这一条踩过一次，插画看起来「莫名其妙变小了」就是它。
+画布比容器扁/窄都会留白，把主体整体缩小一圈——这一条踩过两次，「插画莫名其妙变小」都是它。
 
-**插画风格**：扁平 + 轻微渐变，不描边勾线；主蓝四阶 `#2F5E9E / #3E71B8 / #6D9BD8 / #A9C9EE`；
-橙色 `#EE9A56`、绿色 `#4EA985`、紫色 `#7461C4` 只出现在各自卡片。
+**构图约定**：四张模式卡的插画统一「主体靠左、右边留白给箭头按钮」，话筒头按参考图做「矮胖」（50×70 ≈ 1.4），
+做瘦了缩到卡片里会变一根针。话筒缩放只改 `mic({ s })`，几何不要各卡片各改一套。
+
+**插画风格**：扁平 + 轻微渐变，不描边勾线；主蓝 `#C3DBF3 → #74A3D9`（hero 用深一档 `#9CC2EA → #3E72B4`）；
+橙 `#EE9450`、绿 `#47A583`、紫 `#7E6BC8` 只出现在各自卡片。
 
 ### E.3 尺寸与断点
 
-| 项 | 移动（rpx） | 桌面（px，≥680） |
+| 项 | 值（rpx） | 备注 |
 |---|---|---|
-| 内容区 | 全宽 − 40rpx | `max-width: 1120px`，居中 |
-| Hero 卡 | 圆角 32rpx / 内边距 24rpx | 圆角 18px / `padding: 20px 0 42px 32px` |
-| Hero 标题 | 42rpx | 26px |
-| 三个读数 | 标签 20rpx / 数值 36rpx | 10px / 22px |
-| 模式卡 | 单列，插画左、文字右 | 两列 `calc(50% - 10px)`，高 100px |
-| 每日挑战 | 题卡 + 全宽按钮 | 单行：文字 / 题卡 / 蓝色按钮 |
-| 底部导航 | 112rpx | 48px |
+| 页面左右留白 | 24rpx | 两张卡各 `calc(50% - 12rpx)` |
+| 品牌行 | 高 54rpx / 名称 19rpx | 右侧日期 pill：高 54rpx、字 23rpx |
+| 页面主标题 | 53rpx / w700 | 参考稿的 iOS 大标题字重，600 达不到 |
+| Hero 卡 | 高 252rpx，圆角 34rpx | 右侧正文内边距 250rpx（给圆环 + 话筒让位） |
+| Hero 标题 / 副标 | 44rpx / 24rpx | 副标 `max-width: 330rpx` 强制两行，否则被圆环压住 |
+| 三个读数 | 标签 17rpx / 数值 33rpx | 按内容宽排，**不要三等分**（`DAYS PRACTICED` 会被挤串行） |
+| 模式卡 | 圆角 32rpx，内边距 12/30/24rpx | 插画 174×138rpx 左对齐，箭头 46rpx 浮右上 |
+| 每日挑战 | 圆角 32rpx，页签 46rpx 高 | 页签骑在卡片上沿 24rpx，右下角 62rpx 圆形按钮 |
+| 底部导航 | 96rpx + safe-area | 选中条 96×4rpx，压在**内容区**底边 |
 
-**为什么要 680px 断点**：H5 的 rpx 按视口宽度换算，1440 宽下 1rpx≈1.92px，
-`112rpx` 的底栏会变成 215px；而如果断点定在 900px，iPad 竖屏（834px）会落回移动档、字号被放大一倍。
-桌面档里 `display: grid` / `position: absolute` 只出现在这个媒体查询内，小程序 webview 不会命中。
+**手机端三处必须按真机做的适配**：
+1. **安全区**：底栏 `height: calc(96rpx + env(safe-area-inset-bottom))` + `padding-bottom: env(...)`，
+   `box-sizing: border-box`（内容区仍是 96rpx，图标不会被顶偏）；选中条 `bottom: env(...)`，不落进手势区。
+   页面底部留 `calc(150rpx + env(safe-area-inset-bottom))`，最后一行字不会被底栏压住。
+2. **右上角胶囊**：小程序 `navigationStyle: custom`，微信原生胶囊（··· ◎）正好压在设计稿「考试日期」那块。
+   首页量一次 `uni.getMenuButtonBoundingClientRect()`，在状态栏下面垫 `胶囊底边 - 状态栏 + 6px` 的空白（仅 MP-WEIXIN 编译）。
+3. **H5 只是验收载体**：uni-app 在 H5 把 rpx 编译成 rem（根字号 = 视口宽 / 23.4375），浏览器一拉宽整页就等比放大。
+   `App.vue` 里 `@media (min-width: 680px) { html { font-size: 16.767px !important } }` 把基准钉死在 393pt，
+   页面只加 `width: 750rpx; margin: 0 auto`，桌面看到的就是手机版面（不重排、不做宽屏布局）。
 
-### E.4 四条不许越界
+### E.4 五条不许越界
 
 1. **首页不出现 `$accent-500`（朱砂）**。朱砂在全站的含义是「正在录音 / 未达标 / 错误」，首页三者都不是。
 2. **圆环里的字必须是真实节点**，不能画进 PNG——`6.5` 会随目标分变化，日后要接 `prefers-reduced-motion` / 多语言也只有节点能改。
 3. **数字不编**。`TARGET` 取 `/ielts/prefs.target_band`（没设过用产品默认 6.5）；`DAYS PRACTICED` 按 `/ielts/records` 的 `created_at` 日期去重；`PROGRESS` = `(当前分 - 5.0) / (目标分 - 5.0)`。拿不到就是 0。
-4. **移动端不能简单等比缩小桌面稿**。Hero 右侧视觉区在手机上整行换行（环靠左、插画靠右），
-   模式卡从两列改单列——这两处是布局级差异，不是字号级差异，改字号解决不了。
+4. **装饰不用伪元素**（附录 C.0 ③）。卡片箭头、圆形按钮的箭头都是「一根横杠 + 一个只留上/右边框的方块转 45°」两个真实节点拼的，`::after` 在小程序里踩过坑。
+5. **不要把手机稿等比放大当桌面稿**。这一版没有桌面布局：宽屏只是把 750rpx 那一列居中，
+   任何「两列变四列 / 加宽卡片」的想法都要先问清楚——产品形态是小程序，H5 只用于验收和截图。

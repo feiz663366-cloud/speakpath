@@ -5,6 +5,9 @@
  * 图标是 PNG（`static/illustrations/nav-*.png`）：线描图标用 view 拼不出来，
  * 又不想为三个图标引一整个图标库。每项备两色（灰 / 蓝），用 :src 切换。
  * 选中态 = 蓝色图标 + 蓝色文字 + 底部一条 4rpx 的蓝色横条（参考图样式）。
+ *
+ * 手机端适配：条高 96rpx + `env(safe-area-inset-bottom)`，横条压在内容区底边
+ * （不是落进系统手势区）；H5 宽屏时与页面列同宽居中，不做满屏横条。
  */
 import { CHINESE_CONTENT_ENABLED } from '../../config/features'
 import { promptActivation } from '../../services/activation-guard'
@@ -80,10 +83,12 @@ const goMid = async () => {
   bottom: 0;
   z-index: $z-sticky;
   display: flex;
-  height: calc(112rpx + env(safe-area-inset-bottom));
+  /* border-box：高度含安全区，内容区仍是 96rpx（图标+文字居中不被顶偏） */
+  height: calc(96rpx + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: $paper-000;
   box-sizing: border-box;
+  box-shadow: 0 -2rpx 16rpx rgba(31, 58, 90, 0.04);
 }
 
 .nav__item {
@@ -97,15 +102,15 @@ const goMid = async () => {
 }
 
 .nav__ico {
-  width: 46rpx;
-  height: 46rpx;
+  width: 44rpx;
+  height: 44rpx;
 }
 
 .nav__label {
-  margin-top: 6rpx;
+  margin-top: 4rpx;
   font-family: $font-cn;
-  font-size: $fs-caption;
-  line-height: 1;
+  font-size: 20rpx;
+  line-height: 1.3;
   color: #8A9AAB;
 }
 
@@ -114,40 +119,26 @@ const goMid = async () => {
   font-weight: $fw-semibold;
 }
 
-/* 选中条：压在导航底边上，宽度只有文字那么宽 */
+/* 选中条：压在导航内容区的底边（不落进系统手势区），宽度只有文字那么宽 */
 .nav__ind {
   position: absolute;
   left: 50%;
-  bottom: 0;
+  /* 压在内容区底边，不落进 iPhone 的手势区 */
+  bottom: env(safe-area-inset-bottom);
   width: 96rpx;
-  height: 5rpx;
+  height: 4rpx;
   margin-left: -48rpx;
   border-radius: 4rpx 4rpx 0 0;
   background: $cover-blue;
 }
 
-/* 桌面档（H5 / 平板）：小程序端视口 < 680px，整块不命中 */
+/* H5 宽屏：与页面列同宽居中（rpx 已由 App.vue 锁在手机基准上） */
 @media (min-width: 680px) {
   .nav {
-    height: 48px;
-    padding-bottom: 0;
-  }
-
-  .nav__ico {
-    width: 22px;
-    height: 22px;
-  }
-
-  .nav__label {
-    margin-top: 4px;
-    font-size: 11px;
-  }
-
-  .nav__ind {
-    width: 56px;
-    height: 3px;
-    margin-left: -28px;
-    border-radius: 3px 3px 0 0;
+    width: 750rpx;
+    left: 50%;
+    right: auto;
+    margin-left: -375rpx;
   }
 }
 </style>
