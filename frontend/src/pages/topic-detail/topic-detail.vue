@@ -69,6 +69,28 @@ const currentAnswer = computed(() => {
 
 const cuePoints = computed(() => (isP2.value ? payload.value?.card.cue_card || [] : []))
 
+/**
+ * 同话题内翻题。
+ *
+ * 一道话题下挂 3-4 题，看完一题要回目录再点下一题，来回两次就把位置弄丢了。
+ * 这里只在本话题的题目数组里前后走，不跨话题——跨话题要带上整个 families，
+ * 而目录页的展开状态是它自己维护的，硬塞进来会让返回逻辑变复杂。
+ */
+const canPrev = computed(() => !!payload.value && !isP2.value && payload.value.index > 0)
+const canNext = computed(() => !!payload.value && !isP2.value && payload.value.index < questions.value.length - 1)
+const showPager = computed(() => !!payload.value && !isP2.value && questions.value.length > 1)
+
+const go = (delta: number) => {
+  const p = payload.value
+  if (!p) return
+  const next = p.index + delta
+  if (next < 0 || next >= questions.value.length) return
+  payload.value = { ...p, index: next }
+  uni.setStorageSync('topicDetail', payload.value)
+  uni.setNavigationBarTitle({ title: `Part ${p.part} 第 ${next + 1} 题` })
+  uni.pageScrollTo({ scrollTop: 0, duration: 200 })
+}
+
 const back = () => {
   // 有上一页就回退，直接深链进来（无栈）时退回题库
   const pages = getCurrentPages()
@@ -112,6 +134,34 @@ const back = () => {
       </view>
 
       <text class="foot">参考答案仅供学习表达思路，不是唯一答案，也不代表官方雅思成绩。</text>
+
+      <view v-if="showPager" class="pager">
+        <view
+          class="pager__btn"
+          :class="{ 'pager__btn--off': !canPrev }"
+          hover-class="pager__btn--pressed"
+          @click="go(-1)"
+        >
+          <view class="pager__arw pager__arw--prev">
+            <view class="pager__bar" />
+            <view class="pager__head" />
+          </view>
+          <text class="pager__label">上一题</text>
+        </view>
+        <text class="pager__pos">{{ payload.index + 1 }} / {{ questions.length }}</text>
+        <view
+          class="pager__btn"
+          :class="{ 'pager__btn--off': !canNext }"
+          hover-class="pager__btn--pressed"
+          @click="go(1)"
+        >
+          <text class="pager__label">下一题</text>
+          <view class="pager__arw">
+            <view class="pager__bar" />
+            <view class="pager__head" />
+          </view>
+        </view>
+      </view>
     </template>
 
     <view v-else-if="missing" class="state">
@@ -123,7 +173,8 @@ const back = () => {
 <style lang="scss" scoped>
 .detail {
   @include page-shell;
-  padding: $page-top $page-x calc($sp-11 + env(safe-area-inset-bottom));
+  /* 底部留出固定翻页条的高度，否则最后一行字会被它压住 */
+  padding: $page-top $page-x calc(190rpx + env(safe-area-inset-bottom));
 }
 
 /* ---- 返回 ---- */
@@ -290,6 +341,86 @@ const back = () => {
   font-size: $fs-caption;
   line-height: $lh-tight;
   color: $cover-text-3;
+}
+
+/* ---- 底部翻页条：固定，不随内容滚走 ---- */
+.pager {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $sp-3 $page-x calc($sp-3 + env(safe-area-inset-bottom));
+  background: $paper-000;
+  border-top: 1rpx solid $paper-200;
+}
+
+.pager__btn {
+  display: flex;
+  align-items: center;
+  padding: $sp-3 $sp-4;
+  border-radius: $r-full;
+  background: $cover-tint-blue;
+}
+
+.pager__btn--pressed {
+  opacity: 0.6;
+}
+
+.pager__btn--off {
+  opacity: 0.35;
+}
+
+.pager__label {
+  margin: 0 $sp-2;
+  font-family: $font-cn;
+  font-size: $fs-body-sm;
+  font-weight: $fw-medium;
+  color: $cover-blue;
+}
+
+.pager__pos {
+  font-family: $font-en;
+  font-size: $fs-caption;
+  letter-spacing: 1rpx;
+  color: $cover-text-3;
+}
+
+.pager__arw {
+  position: relative;
+  width: 18rpx;
+  height: 12rpx;
+  color: $cover-blue;
+}
+
+.pager__arw--prev {
+  transform: rotate(180deg);
+}
+
+.pager__bar {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 15rpx;
+  height: 2.6rpx;
+  margin-top: -1.3rpx;
+  border-radius: 2rpx;
+  background: currentColor;
+}
+
+.pager__head {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 8rpx;
+  height: 8rpx;
+  margin-top: -4rpx;
+  border-top: 2.6rpx solid currentColor;
+  border-right: 2.6rpx solid currentColor;
+  border-radius: 1rpx;
+  transform: rotate(45deg);
 }
 
 /* ---- 空态 ---- */
