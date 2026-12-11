@@ -24,10 +24,18 @@ backend/data/*
 !backend/data/ielts_topics.json
 # 机经季更题库（由资料/_extract 解析生成，脚本在 _verify/build_bank.py）
 !backend/data/ielts_topics_2026q1.json
+!backend/data/ielts_topics_2026q3.json
+!backend/data/ielts_topics_supplement.json
 # 场景词汇（由资料/听力/雅思听力场景词汇.pdf 按版面还原，脚本 _verify/build_vocab.py）
 !backend/data/ielts_vocab.json
 # 同义替换词对（由资料/{听力,阅读}/剑10-剑20*同义替换词.pdf 按列还原，脚本 _verify/build_synonyms.py）
 !backend/data/ielts_synonyms.json
+# 题库参考答案覆盖层：题库文件本身没有 answers 字段，答案单独维护、按 id 注入接口。
+#   ielts_p1_answers.json        人工写的 Part 1（16 个精选话题）
+#   ielts_answers_overlay.json   AI 批量补齐的其余答案（_verify/gen_answers.py）
+# 不入库的话，clone 下来题库页会整片显示「暂无参考答案」。
+!backend/data/ielts_p1_answers.json
+!backend/data/ielts_answers_overlay.json
 
 # 原始教研资料（第三方版权 + 45MB）：只在本地做解析原料，不入库。
 # 入库的只有派生出来的题库 JSON 与报告里引用的范文片段。
@@ -38,3 +46,7 @@ launcher.log
 
 # 插画渲染的中间产物（源文件是 docs/art/build_illustrations.mjs）
 docs/art/*.svg
+
+# 验收产物：Playwright 截图/报告、后端验收日志（不入库）
+frontend/test-results/
+backend/*.log

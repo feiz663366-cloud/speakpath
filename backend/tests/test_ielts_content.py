@@ -17,6 +17,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.services import ielts_service as ielts
+from app.prompts.ielts_assessment import MODE_GUIDANCE, PROMPT_VERSION
 
 TOPICS_PATH = Path(__file__).resolve().parents[1] / "data" / "ielts_topics.json"
 
@@ -76,6 +77,12 @@ def test_sample_answer_missing_is_none():
 
 # ------------------------------------------------------------------ build_report 串联
 
+def test_assessment_prompt_has_mode_specific_guidance_and_version():
+    assert set(MODE_GUIDANCE) >= {"drill_p1", "drill_p2", "drill_p3", "mock"}
+    assert "Part 2" in MODE_GUIDANCE["drill_p2"]
+    assert "Part 3" in MODE_GUIDANCE["drill_p3"]
+    assert PROMPT_VERSION.startswith("ielts-speaking-")
+
 def _assessed(**overrides) -> dict:
     base = {
         "dimensions": [
@@ -108,6 +115,7 @@ def test_build_report_exposes_learnable_fields():
     assert report["next_task"]["mode"] == "drill_p2"
     assert report["next_task"]["script_id"] == "p2-places-cafe"
     assert report["topic"] == "Describe a place you like to spend time in"
+    assert report["meta"]["prompt_version"] == PROMPT_VERSION
 
 
 def test_build_report_drops_bad_sample_answer_but_keeps_rest():

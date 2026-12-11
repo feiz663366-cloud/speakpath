@@ -35,6 +35,24 @@ def test_ids_are_unique(topics, part):
     assert not dup, f"{part} 有重复 id：{dup[:5]}"
 
 
+def test_original_supplement_covers_underrepresented_families(topics):
+    for key in ("media", "study", "tech", "society"):
+        family = next(f for f in topics["families"] if f["key"] == key)
+        cards = [c for c in family["part2"] if c["id"].startswith("p2-sup-")]
+        asks = [c for c in family["part3"] if c["id"].startswith("p3-sup-")]
+        assert len(cards) == len(asks) == 4
+        for card in cards:
+            assert card["source"] == "original-practice"
+            assert card["title"].startswith("Describe ")
+            assert len(card["cue_card"]) == 4
+            assert card["cue_card"][-1].startswith("and explain")
+            assert not card.get("sample_answer")
+            assert _find_script(topics, card["id"], "drill_p2")["id"] == card["id"]
+        for group in asks:
+            assert len(group["asks"]) == 3
+            assert all(q.endswith("?") and not has_cjk(q) for q in group["asks"])
+
+
 def test_imported_cards_have_four_bullets(topics):
     cards = [c for c in _all(topics, "part2") if c["id"].startswith("p2-q1-")]
     assert cards, "机经卡没进题库"

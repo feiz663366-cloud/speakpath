@@ -77,7 +77,6 @@ export const PREVIEW_REPORT: IeltsReport = {
     speak_sec: 72,
     target_sec: 120,
     gap_markers: [{ at_sec: 40, ms: 2600 }],
-    notes_used: false,
     prep_sec_used: 60,
   },
   corrections: [
@@ -110,8 +109,6 @@ export const PREVIEW_REPORT: IeltsReport = {
     asr: 'vosk-en-0.15',
     assessor: 'deepseek-v3',
     rubric_version: 'ielts_speaking_v1',
-    user_edited_transcript: true,
-    edited_spans: 3,
     text_mode: false,
     synced: true,
     preview: true,

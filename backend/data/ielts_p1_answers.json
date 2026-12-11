@@ -1,0 +1,102 @@
+{
+  "_comment": "Part 1 参考答案覆盖层。key = backend/data/ielts_topics.json 中 part1 item 的 id；值为与 questions 一一对应的答案数组。原题库文件不含 answers 字段，接口读取时按 id 注入。风格对齐机经库：40-60 词、口语化、给具体细节、不用 Firstly/Secondly 这类模板连接词。",
+  "version": "1.0",
+  "answers": {
+    "p1-places-home": [
+      "I live in a flat on the sixth floor of an apartment block near the edge of the city. It's not huge, just two bedrooms and a small balcony, but the rent is reasonable and it's close to a metro station, which matters a lot to me because I commute every day.",
+      "Probably my study, because I work from home three days a week. It has a big desk by the window and a bookshelf that's completely overflowing. I even keep a kettle in there, so honestly I barely need to leave the room until it gets dark.",
+      "The kitchen, definitely. It's quite narrow, so when two people cook at the same time we're constantly bumping into each other. I'd knock down the wall between the kitchen and the dining area to make one open space, which would also let in more light.",
+      "For me it's mostly about light and temperature rather than expensive furniture. A place feels comfortable when you can walk around barefoot without shivering, and when there's enough daylight to read without switching on a lamp. Soft seating helps too, of course."
+    ],
+    "p1-places-city": [
+      "I've been here for about seven years now. I moved here for university and just stayed on after graduating, mainly because the job I wanted was in this city. Before that I'd lived in a much smaller town, so the pace here took some getting used to.",
+      "What I like most is how walkable the centre is. You can cross the old town on foot in about twenty minutes, and there's always some small noodle shop or bookshop tucked down a side street. It makes the city feel human rather than just efficient.",
+      "Quite a lot, actually. Two new metro lines have opened, which has made getting around much easier, but whole streets of low-rise shops have been replaced by tall apartment buildings. It's more convenient now, though I do miss some of the old street life.",
+      "Maybe for a year or two, just to see what somewhere else feels like — I'd love to try a coastal city where I could walk to the sea after work. But I can't imagine settling anywhere else permanently, because my family and most of my friends are here."
+    ],
+    "p1-people-friends": [
+      "A few close ones, without question. I'm not very good at keeping a wide circle going — I forget birthdays and never reply to group chats. With three or four people I can actually be myself, and we can go months without speaking and pick up exactly where we left off.",
+      "We met on the first day of secondary school, sitting next to each other in the back row of a maths class. Neither of us understood the lesson, so we started passing notes about it, and somehow that turned into fifteen years of friendship. We still laugh about that teacher.",
+      "A few, yes. There's a group chat that's technically alive but mostly silent, and I see two of them properly maybe twice a year, usually around the New Year holiday when everyone comes back to the old neighbourhood. It's odd how little has changed between us.",
+      "Nothing very exciting, to be honest. We usually meet for a long dinner somewhere cheap and talk until the staff start stacking chairs. In summer we sometimes rent bikes and ride along the river, but the talking is really the point — the activity is almost incidental."
+    ],
+    "p1-people-neighbours": [
+      "Only by sight, really. I can tell you which door the retired couple with the dog live behind, and I say good morning when we meet in the lift, but I've never been inside any of their flats. In a big block like mine, people tend to keep to themselves.",
+      "Not often — maybe once a week, and usually about something practical, like a parcel delivered to the wrong door or a broken light in the corridor. We did have a proper conversation once when the water was cut off for a whole afternoon and everyone came out to complain together.",
+      "Someone who's quiet at night and honest about small things. I don't need them to be my friend, but I do need to trust that they'll tell me if my washing is dripping onto their balcony, rather than just complaining to the building manager. A little tolerance goes a long way.",
+      "Yes — the woman across the hall once took in a delivery for me while I was away for a week, and she refused to take anything in return. Another time a neighbour lent me a ladder when my balcony drain was blocked. Small things, but they made the building feel less anonymous."
+    ],
+    "p1-objects-phones": [
+      "Far too often, if I'm honest. It's the first thing I look at in the morning and the last thing at night, and I probably pick it up thirty or forty times a day for no real reason. I've tried putting it in a drawer while I work, and that helps a bit.",
+      "Mostly messaging and maps, plus a lot of listening — podcasts on the way to work and music while I cook. I hardly ever make actual phone calls on it. I also use it as a camera more than I expected, especially when I'm travelling and don't want to carry anything else.",
+      "I'd manage, but I'd be irritating to be around for the first couple of days. The hard part wouldn't be boredom — it would be the small practical things, like checking a train time or paying for parking. I'd probably rediscover paper maps and arrive late everywhere.",
+      "On the whole, yes. It's not that the time is wasted — a lot of it is genuinely useful — but it's taken over the gaps in the day that used to be for thinking. You see it on the metro: a whole carriage of people looking down, nobody looking out of the window."
+    ],
+    "p1-objects-clothes": [
+      "A little, but not in a serious way. I like clothes that fit well and last, and I'd rather own five good shirts than twenty cheap ones. I don't follow what's in season, though — I couldn't tell you what's trendy this year if you asked me.",
+      "Mostly online, because the shops near me are either very expensive or very limited. I buy basics — plain shirts, jeans, socks — from the same two or three brands again and again, and I only go into a physical shop when I need something fitted, like a jacket or shoes.",
+      "Unfortunately, yes. There's a whole shelf of things I bought for one occasion and never touched again, including a suit I wore once to a wedding. I keep meaning to sort them out and donate them, but somehow the bag sits by the door for months.",
+      "Definitely, though mostly in the direction of comfort. Trainers have replaced almost everything else, and people wear sportswear to the supermarket without thinking twice. Office dress has relaxed a lot too — I remember my first job required a tie every single day."
+    ],
+    "p1-events-weekend": [
+      "Saturday is for errands and catching up on sleep, and Sunday is the good part. I usually cook something that takes all afternoon, then meet a friend for a walk along the river. I try to keep one evening completely free so the weekend doesn't feel like a second job.",
+      "It depends on the week. If work has been intense, staying in with a book feels like a luxury, and I won't leave the flat all day. But if I've been indoors too long I get restless and need to be somewhere with other people, even if it's just a cafe.",
+      "Yes, quite a bit. I used to sleep until noon and then rush through everything, but lately I've been getting up early on Saturday to swim, which has made the whole weekend feel longer. I also stopped checking work messages, which was harder to break than I expected.",
+      "Probably a slow one somewhere near water. I'd wake up without an alarm, have a long breakfast outside, and spend the afternoon reading under a tree. In the evening I'd cook with a couple of friends — nothing ambitious, just pasta and a lot of talking, then an early night."
+    ],
+    "p1-events-celebrations": [
+      "Without doubt the Spring Festival. It's the one time of year when almost everyone travels home, no matter how far away they live, and the whole country slows down for about a week. Even people who don't care much about tradition usually make an effort for it.",
+      "Mostly with food and family visits. There's a big meal on the eve of the festival, dumplings in the north and rice cakes in the south, and then days of going from one relative's house to another. Red decorations go up everywhere, and children get envelopes of money.",
+      "Small gatherings, easily. With eight or ten people I can actually talk to everyone, and the conversation stays in one place. At a big party I end up hovering near the food and having the same short conversation five times. Quality over quantity, for me.",
+      "Quite a lot. The meals are still important, but a lot of the visiting now happens over video calls, and fireworks have been banned in many cities because of the air quality. Some traditions have turned into short messages rather than long evenings — convenient, but a bit thinner."
+    ],
+    "p1-media-music": [
+      "Mostly folk and acoustic stuff, plus whatever I can sing along to badly. I like songs where you can hear the words clearly, so a lot of pop doesn't really work for me. When I need to concentrate I switch to instrumental music, usually piano or guitar.",
+      "On the way to work, while cooking, and when I'm cleaning — basically whenever my hands are busy but my mind isn't. I rarely sit down and just listen to an album, which is a shame, because when I do it's a completely different experience.",
+      "Yes. As a teenager I only listened to whatever was on the radio, very loud and very fast. These days I prefer slower music with real instruments, and I've started going back to things my parents played when I was small. It's come full circle, in a way.",
+      "I'd love to, and I've been saying it for years. The guitar seems the most practical — you can take it anywhere and it doesn't need much space. The problem is finding half an hour a day, and I know from experience that twenty minutes twice a week gets you nowhere."
+    ],
+    "p1-media-films": [
+      "Maybe once or twice a month, which is less than I'd like. During the week I'm usually too tired to follow a story for two hours, so films have become a weekend thing. I also watch more series than films now, simply because of the length.",
+      "At home, mostly. I like being able to pause, make tea, and sit in my own chair. The cinema wins for big, loud films where the sound is half the experience, but I get annoyed by people talking and by the price of everything once you're inside.",
+      "Horror, completely. I don't enjoy being frightened, and the images stay with me for days afterwards. I'm also not keen on films that are mostly fighting, because I lose track of who's who. Give me a slow story about ordinary people and I'm happy.",
+      "Yes, a few. There's one comedy I've seen probably five times, and I still laugh at the same lines. I've also rewatched a couple of films years later and found them completely different, because I noticed things I'd ignored the first time."
+    ],
+    "p1-study-subject": [
+      "I'm studying computer science, and I'm in my final year. Most of my time goes into a project on speech recognition, which is more interesting than I expected but much harder than the coursework. I'm also taking a course on design, just out of curiosity.",
+      "Partly because I liked solving puzzles as a kid, and partly because it seemed practical. My parents wanted me to choose something with clear job prospects, and I wanted something where I could build things. Computer science was the obvious overlap between those two.",
+      "Probably the gap between understanding something in a lecture and actually making it work. The theory looks tidy on the board, but the moment you write real code it breaks in ten unexpected ways. Debugging at two in the morning is where most of the learning happens.",
+      "Yes, at least for the next few years. I like the work and I've already got an offer, so it would be strange to walk away now. Long term I'm less sure — I could imagine teaching later, or working on something smaller and more independent."
+    ],
+    "p1-study-routine": [
+      "Definitely an evening person, though not by choice. I'm useless before nine — I tried getting up at six to exercise and I was miserable for a week. My brain only really switches on after dinner, which is convenient for deadlines and terrible for sleep.",
+      "Yes, a lot. I started working from home, so the commute disappeared and I gained almost two hours a day, which I mostly spend cooking properly instead of buying lunch. I also go to bed later now, which probably cancels out half the benefit.",
+      "Roughly, yes. I write three or four things I want to finish before I start work, and if I don't, the day disappears into email. But I don't schedule things by the hour, because one unexpected phone call would break the whole plan and I'd give up on it.",
+      "Late morning, between about ten and twelve. I've had enough coffee to be awake but not enough to be distracted, and nobody expects an immediate reply at that hour. After lunch I'm hopeless — that's when I do the boring, mechanical tasks."
+    ],
+    "p1-tech-internet": [
+      "Honestly, somewhere between four and six hours, and that's work included. On a bad day I can lose an hour to news and videos without noticing. I've started leaving my phone in another room in the evening, which has brought it down a little.",
+      "Maps and messages, probably. I've stopped memorising routes entirely, and I'd be lost — literally — without navigation. But the thing I'd really miss is the ease of talking to people far away, like calling my grandparents without thinking about the cost.",
+      "Just about. I remember printing out directions before a trip and standing at a bus stop with no idea when the bus would come. It felt slower, but I also remember being bored in a way that almost never happens now, and I think that boredom was useful.",
+      "Partly, but I think it's more complicated than that. It's replaced some face-to-face contact, especially small talk with strangers, but it's also made it much easier to stay close to people you'd otherwise lose touch with. The problem isn't the tool, it's how hard it is to put down."
+    ],
+    "p1-tech-shopping": [
+      "Pretty often, yes — probably most of my non-food shopping. It's not that I love it; it's just that the alternatives take an hour of travelling. I do try to batch it, so I'm not expecting a parcel every other day, which gets irritating.",
+      "Anything where the fit or the feel matters. Shoes especially — I've bought three pairs online and returned all three. Fruit and vegetables too, because I want to pick them myself, and anything expensive enough that I want to look at it before deciding.",
+      "Reviews first, then the returns policy. I want to know whether other people found the size accurate and whether sending it back is painful. I'm also careful about who's selling it, because the same product can be genuine from one seller and fake from another.",
+      "Yes, visibly. Whole streets that used to be small shops are now cafes or empty, and the big department stores feel more like showrooms — people try things on and then buy them cheaper online. The convenience is real, but the high street has definitely thinned out."
+    ],
+    "p1-society-transport": [
+      "By metro, almost every day. It's about twenty-five minutes door to door, and unlike driving, the time is predictable — I can read or answer messages. The only downside is the crush at rush hour, when you sometimes have to let two trains go past.",
+      "Reasonably good, yes. The metro is clean and frequent, and buses cover most of the city, though they get stuck in traffic like everything else. The weak point is the evening — after about eleven, the options shrink to a single night bus that comes when it feels like it.",
+      "I would, and I do in spring and autumn. The problem is that the city isn't really built for it — bike lanes appear and disappear without warning, and you end up sharing the road with cars. In summer it's too hot to arrive anywhere presentable.",
+      "More frequent buses in the evening, and proper separated bike lanes, rather than painted lines that cars ignore. I'd also make the payment system the same across metro and buses, because at the moment visitors need two different cards, which is silly."
+    ],
+    "p1-society-health": [
+      "A few simple things. I walk wherever it's under half an hour, I cook most of my own meals, and I try to be in bed before midnight. I don't go to a gym — I've paid for memberships twice and gone about four times in total — but I do swim once a week.",
+      "Probably not, especially office workers. A lot of people sit for ten hours and then are too tired to move, and exercise gets pushed to the weekend, if at all. The older generation is actually more active, because walking and dancing are just part of their routine.",
+      "Yes, once you know where to look. There's a market near me with cheap vegetables all year, and the supermarkets stock more than they used to. It's the prepared food that's the problem — the quick options are almost always fried or covered in sauce.",
+      "Cheaper and safer ways to move, honestly. If cycling were normal and walking were pleasant, a lot of people would get exercise without deciding to. Education helps, but I think the environment decides more than willpower does — you can't blame people for driving when everything is built for cars."
+    ]
+  }
+}

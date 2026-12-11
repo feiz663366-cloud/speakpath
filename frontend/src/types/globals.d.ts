@@ -14,7 +14,12 @@ declare const __ENABLE_PREVIEW__: boolean
  * 页面统一从这里拿，两种构建下代码完全一致。
  */
 declare module '@preview/data' {
-  import type { IeltsReport } from './ielts-api'
-  export const PREVIEW_REPORT: IeltsReport | null
-  export function previewReport(): IeltsReport
+  export const PREVIEW_REPORT: import('../services/ielts-api').IeltsReport | null
+  export function previewReport(): import('../services/ielts-api').IeltsReport
+}
+
+declare module '*.vue' {
+  import type { DefineComponent } from 'vue'
+  const component: DefineComponent
+  export default component
 }

@@ -114,6 +114,15 @@ def test_hints_empty_transcript():
     assert synonyms.hints("   ") == []
 
 
+def test_speaking_supplement_finds_new_words_without_forging_book_source():
+    result = synonyms.hints("I choose a skill to practise and finish the course.")
+    by_word = {item["used"]: item for item in result}
+    assert {"choose", "skill", "finish"} <= by_word.keys()
+    assert "select" in by_word["choose"]["alts"]
+    assert all(not item["book"] for item in result if item["src"] == "curated")
+    assert not synonyms.hints("The skilful chef is cheerful.")
+
+
 def test_clean_hints_drops_broken_entries():
     raw = [
         {"used": "reduce", "alts": ["lower"], "zh": "减少"},

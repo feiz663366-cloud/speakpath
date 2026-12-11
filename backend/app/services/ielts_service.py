@@ -31,6 +31,7 @@ from pathlib import Path
 from threading import Lock
 
 from app.core.config import settings
+from app.prompts.ielts_assessment import MODE_GUIDANCE, PROMPT_VERSION, SYSTEM_PROMPT
 from app.services import answer_frames, synonyms
 from app.services.http_client import get_client
 
@@ -305,24 +306,10 @@ def band_pos(band: float) -> float:
 
 # ------------------------------------------------------------------ 模型：分维判断
 
-_SYSTEM_PROMPT = """你是一名资深雅思口语考官，按官方 band descriptors 评分。
-
-只评三个维度，key 固定为 fc / lr / gra：
-- fc  = Fluency and Coherence（流利与连贯）
-- lr  = Lexical Resource（词汇资源）
-- gra = Grammatical Range and Accuracy（语法多样性与准确性）
-
-评分要求：
-1. band 必须是 1.0 到 9.0 之间的 0.5 倍数（如 5.0 / 5.5 / 6.5），不允许 6.3 或 7 之外的形态。
-2. 每个维度的 evidence 必须**原文引用**考生说过的话（英文，逐字，不要改写、不要翻译）。
-   引文少于 3 个词的不要写。找不到证据就说明该维度证据不足，band 给保守值。
-3. comment 用中文，40 字以内，只讲这一个维度，不要串联其他维度。
-4. corrections 给 3–5 条：把考生原句改成更地道的说法，type 只能是 grammar / vocab / coherence。
-5. 严禁编造考生没说过的内容。转写文本可能含识别错误，遇到明显不通的片段忽略即可，不要据此扣分。
-
-只返回 JSON，不要 Markdown，不要解释。"""
+_SYSTEM_PROMPT = SYSTEM_PROMPT
 
 _USER_TEMPLATE = """题型：{mode_label}
+本模式评分重点：{mode_guidance}
 题目：{topic}
 
 考生转写：
@@ -443,6 +430,7 @@ async def _call_model(transcript: str, mode: str, topic: str, measured: dict, *,
 
     user_content = _USER_TEMPLATE.format(
         mode_label=_MODE_LABELS.get(mode, mode),
+        mode_guidance=MODE_GUIDANCE.get(mode, MODE_GUIDANCE["default"]),
         topic=topic or "（未提供题目）",
         transcript=transcript,
         measured=json.dumps(measured, ensure_ascii=False),
@@ -664,6 +652,7 @@ def build_report(
         "asr": "vosk-en-us-0.15",
         "assessor": settings.deepseek_model,
         "rubric_version": "ielts-3dim-v1",
+        "prompt_version": PROMPT_VERSION,
         "text_mode": bool(text_mode),
         "synced": bool(record_id),
         "dimension_count": overall["dimension_count"],
@@ -741,6 +730,45 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS ielts_favorites (
+                user_id TEXT NOT NULL,
+                mode TEXT NOT NULL,
+                script_id TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                PRIMARY KEY (user_id, mode, script_id)
+            )
+            """
+        )
+        conn.commit()
+
+
+def list_favorites(user_id: str) -> list[dict]:
+    init_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        rows = conn.execute(
+            "SELECT mode, script_id, created_at FROM ielts_favorites "
+            "WHERE user_id = ? ORDER BY created_at DESC",
+            (user_id,),
+        ).fetchall()
+    return [{"mode": row[0], "script_id": row[1], "created_at": row[2]} for row in rows]
+
+
+def set_favorite(user_id: str, mode: str, script_id: str, favorite: bool) -> None:
+    init_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        if favorite:
+            conn.execute(
+                "INSERT OR IGNORE INTO ielts_favorites (user_id, mode, script_id, created_at) "
+                "VALUES (?, ?, ?, ?)",
+                (user_id, mode, script_id, _now()),
+            )
+        else:
+            conn.execute(
+                "DELETE FROM ielts_favorites WHERE user_id = ? AND mode = ? AND script_id = ?",
+                (user_id, mode, script_id),
+            )
         conn.commit()
 
 
@@ -783,13 +811,18 @@ def get_record(record_id: str, user_id: str) -> dict | None:
     init_db()
     with _db_lock, sqlite3.connect(DB_PATH) as conn:
         row = conn.execute(
-            "SELECT report FROM ielts_records WHERE id = ? AND user_id = ?",
+            "SELECT report, mode FROM ielts_records WHERE id = ? AND user_id = ?",
             (record_id, user_id),
         ).fetchone()
     if not row:
         return None
     try:
-        return json.loads(row[0])
+        report = json.loads(row[0])
+        # 数据库列是本次练习模式的权威来源，兼容未在 JSON 中保存 mode 的旧记录。
+        report["mode"] = row[1]
+        report["id"] = record_id
+        report.setdefault("meta", {})["synced"] = True
+        return report
     except json.JSONDecodeError:
         return None
 
@@ -813,6 +846,26 @@ def list_records(user_id: str, limit: int = 30) -> list[dict]:
         }
         for row in rows
     ]
+
+
+def get_stats(user_id: str) -> dict:
+    """全量雅思练习统计；不受记录列表分页限制，日期沿用落库的北京时间。"""
+    init_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        total, days = conn.execute(
+            "SELECT COUNT(*), COUNT(DISTINCT substr(created_at, 1, 10)) "
+            "FROM ielts_records WHERE user_id = ?", (user_id,),
+        ).fetchone()
+        latest = conn.execute(
+            "SELECT band, mode FROM ielts_records WHERE user_id = ? "
+            "ORDER BY created_at DESC, rowid DESC LIMIT 1", (user_id,),
+        ).fetchone()
+    return {
+        "days_practiced": days,
+        "current_band": latest[0] if latest else None,
+        "total_records": total,
+        "last_mode": latest[1] if latest else None,
+    }
 
 
 def count_today(user_id: str, mode: str | None = None) -> int:

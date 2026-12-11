@@ -114,13 +114,13 @@ const sampleWordCount = computed(() => countEnglishWords(sampleAnswer.value))
  * 教研范文：题库里给这张卡配的高分示范（机构编写，非模型输出）。
  * 与 sample_answer 的区别是「稳定性」——sample_answer 针对这次转写现写，
  * 可能今天好明天平庸；教研范文是同一个标准答案，可以拿来横向对照。
- * 闸门与后端 _clean_reference 同规则：中文丢弃、150–450 词以外丢弃。
+ * 闸门与后端 _clean_reference 同规则：中文丢弃、150–520 词以外丢弃。
  */
 const referenceAnswer = computed(() => {
   const raw = String(report.value?.reference_answer || '').trim()
   if (!raw || hasCJK(raw)) return ''
   const words = countEnglishWords(raw)
-  return words >= 150 && words <= 450 ? raw : ''
+  return words >= 150 && words <= 520 ? raw : ''
 })
 const referenceWordCount = computed(() => countEnglishWords(referenceAnswer.value))
 
@@ -135,7 +135,7 @@ const FRAME_WORDS: Record<string, [number, number]> = {
 }
 const answerFrame = computed(() => {
   const frame = report.value?.answer_frame
-  if (!frame) return null
+  if (!frame || !FRAME_WORDS[String(report.value?.mode || '')]) return null
   const steps = (frame.steps || []).filter((s) => s && s.cn && s.en)
   if (steps.length !== 3) return null
   if (steps.some((s) => hasCJK(s.en))) return null
@@ -175,7 +175,7 @@ const vocabHints = computed(() => {
         item.zh || '同义',
         item.book
           ? `剑${item.book.replace('C', '')}${item.src === 'reading' ? ' 阅读' : ' 听力'}`
-          : '',
+          : item.src === 'curated' ? '口语补充词库' : '',
       ]
         .filter(Boolean)
         .join(' · '),
@@ -389,20 +389,6 @@ const load = async (recordId?: string) => {
     }
     const res = await fetchIeltsReport(recordId)
     report.value = res.report
-    if (report.value && !recordId) {
-      /**
-       * TODO(backend): B5 由后端下发 mode。现在 fromPracticeReport 把 mode 留空，
-       * 于是「PART N · ESTIMATE」永远退化成 ESTIMATED BAND，单 Part 快练会冒充总分。
-       * 这里用 exam 提交时写下的本地 mode 补上，只影响标签文案与「再次练习」的跳转，
-       * 不参与任何计分——归档记录（带 record_id）不读本地状态，避免串号。
-       */
-      try {
-        const localMode = uni.getStorageSync('yanlianExamMode') as string
-        if (localMode) report.value.mode = localMode as typeof report.value.mode
-      } catch {
-        /* 读不到就保持空，标签退化为 ESTIMATED BAND，不编造 */
-      }
-    }
     if (report.value) setupAudio()
   } catch (error) {
     if (handleActivationError(error)) return
@@ -565,7 +551,7 @@ onUnload(() => {
             </view>
             <text class="vh__note">{{ hint.note }}</text>
           </view>
-          <text class="vh__caveat">出自剑 10–20 真题的同义替换表；换用时留意词性与语境。</text>
+          <text class="vh__caveat">来源见各词条；换用时留意词性、时态与语境，不能逐词直接替换。</text>
         </yl-section>
 
         <!-- 4. 第四格：有位置、无读数 -->
@@ -651,7 +637,7 @@ onUnload(() => {
             </view>
           </view>
           <view class="frame__example">
-            <text class="frame__ex-label">填好的范例 · {{ answerFrame.words }} 词</text>
+            <text class="frame__ex-label">通用句式示例 · {{ answerFrame.words }} 词</text>
             <text class="frame__ex-text">{{ answerFrame.example }}</text>
             <!-- 范例是按类型写的通用示范，话题不一定和本题相同。不说明会让人以为答偏了 -->
             <text class="frame__ex-note">示例话题与本题不同，对照的是这三步怎么用。</text>

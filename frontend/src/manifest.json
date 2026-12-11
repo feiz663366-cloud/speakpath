@@ -18,16 +18,15 @@
     "usingComponents": true,
     "lazyCodeLoading": "requiredComponents",
     "setting": {
-      "urlCheck": false,
+      "urlCheck": true,
       "es6": true,
       "postcss": true,
       "minified": true
     },
     "permission": {
       "scope.record": {
-        "desc": "用于朗读练习和口语对话的语音识别，录音仅用于本次评分"
+        "desc": "用于语音识别、练习评分及练习记录回放"
       }
     }
   }
 }
-

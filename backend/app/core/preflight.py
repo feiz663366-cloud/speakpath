@@ -39,7 +39,7 @@ def _collect_production_problems() -> list[str]:
 
     if not settings.wechat_app_id.strip():
         problems.append(
-            "WECHAT_APP_ID 为空 → 小程序端 wx.login 拿不到 code，所有需要登录的接口会 401"
+            "WECHAT_APP_ID 为空 → 后端无法用 wx.login 的 code 换 openid，登录必然失败"
         )
     if not settings.wechat_app_secret.strip():
         problems.append("WECHAT_APP_SECRET 为空 → 后端无法用 code 换 openid，登录必然失败")
@@ -64,6 +64,13 @@ def _collect_production_problems() -> list[str]:
     if not settings.deepseek_api_key.strip():
         problems.append("DEEPSEEK_API_KEY 为空 → 出题、评分点评、对话全部不可用")
 
+    tts_id = bool(settings.tencent_secret_id.strip())
+    tts_key = bool(settings.tencent_secret_key.strip())
+    if tts_id != tts_key:
+        problems.append("TENCENT_SECRET_ID / TENCENT_SECRET_KEY 必须同时填写 → 腾讯云 TTS 备用源配置不完整")
+    elif not tts_id:
+        print("[preflight] 提醒：腾讯云 TTS 备用源未配置，当前依赖 Edge TTS；部署后必须验证语音可用性", flush=True)
+
     if not settings.admin_token.strip():
         # 不阻断：管理接口整体禁用，不影响普通用户
         print("[preflight] 提醒：ADMIN_TOKEN 为空，/admin 接口已整体禁用（不影响小程序功能）", flush=True)
@@ -72,6 +79,11 @@ def _collect_production_problems() -> list[str]:
 
 
 def _print_development_warnings() -> None:
+    for name in ("wechat_app_id", "wechat_app_secret"):
+        if not getattr(settings, name).strip():
+            print(f"[preflight] 提醒：{name.upper()} 未配置，真机登录无法验证", flush=True)
+    if not settings.tencent_secret_id.strip() or not settings.tencent_secret_key.strip():
+        print("[preflight] 提醒：腾讯云 TTS 备用源未完整配置，当前依赖 Edge TTS", flush=True)
     print("", flush=True)
     print("=" * 68, flush=True)
     print(

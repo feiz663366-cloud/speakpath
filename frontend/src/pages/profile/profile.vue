@@ -127,7 +127,7 @@ onShow(() => {
     <view class="identity">
       <view class="identity__avatar">♙</view>
       <view class="identity__body">
-        <text class="identity__name">微信用户</text>
+        <text class="identity__name">雅思考生</text>
         <text class="identity__sub">Speakpath 言练 练习账户</text>
       </view>
     </view>

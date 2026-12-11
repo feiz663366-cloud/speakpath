@@ -44,11 +44,14 @@ sudo chown -R yanlian:yanlian /opt/yanlian
 
 ```bash
 cd "D:/WorkBuddy/工作/言练AI"
-tar --exclude='backend/.venv' --exclude='frontend/node_modules' \
-    --exclude='frontend/dist' --exclude='backend/data' \
+tar --exclude='backend/.venv' --exclude='backend/.env' --exclude='frontend/node_modules' \
+    --exclude='frontend/dist' --exclude='backend/data/yanlian.db*' \
+    --exclude='backend/data/audio' \
     -czf yanlian.tar.gz backend frontend/src frontend/package.json frontend/vite.config.ts
 scp yanlian.tar.gz yanlian@你的服务器IP:/opt/yanlian/
 ```
+
+> `backend/data` 中的题库、词汇和同义词 JSON 必须随代码包上传；这里只排除本地 SQLite 数据库及录音目录，避免部署时缺题库或覆盖线上用户数据。
 
 服务器上解压：
 

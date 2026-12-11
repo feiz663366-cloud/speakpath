@@ -1,10 +1,12 @@
 <script lang="ts">
 // uni-app 应用入口：App.vue 不能写 <template>，只提供应用级生命周期与全局样式。
 import { isWeb, readToken } from './services/account'
+import { registerPrivacyAuthorizationHandler } from './services/privacy'
 
 export default {
   onLaunch() {
     console.log('[Speakpath] App launch')
+    registerPrivacyAuthorizationHandler()
     // 网页版首屏守卫：没登录就直接落到登录页，避免首页先发一轮请求、
     // 每个请求都 401 再被踢走，用户看到的是空白页闪两下。
     // 小程序端有微信登录，是自动的，不走这条。

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 底部导航（三个入口）
+ * 底部导航（训练、题库、记录、我的）
  *
  * 图标是 PNG（`static/illustrations/nav-*.png`）：线描图标用 view 拼不出来，
  * 又不想为三个图标引一整个图标库。每项备两色（灰 / 蓝），用 :src 切换。
@@ -12,14 +12,15 @@
 import { CHINESE_CONTENT_ENABLED } from '../../config/features'
 import { promptActivation } from '../../services/activation-guard'
 
-withDefaults(defineProps<{ active?: 'train' | 'growth' | 'records' | 'mine' }>(), { active: 'train' })
+withDefaults(defineProps<{ active?: 'train' | 'topics' | 'growth' | 'records' | 'mine' }>(), { active: 'train' })
 
 /** 中间项：中文内容在线时是「成长」，下架后是「记录」（雅思训练记录） */
 const midKey = CHINESE_CONTENT_ENABLED ? 'growth' : 'records'
-const midLabel = CHINESE_CONTENT_ENABLED ? '成长' : '记录'
+const midLabel = CHINESE_CONTENT_ENABLED ? '成长' : '报告'
 
-const go = (key: 'train' | 'mine') => {
+const go = (key: 'train' | 'topics' | 'mine') => {
   if (key === 'train') uni.reLaunch({ url: '/pages/index/index' })
+  if (key === 'topics') uni.reLaunch({ url: '/pages/topics/topics' })
   if (key === 'mine') uni.reLaunch({ url: '/pages/profile/profile' })
 }
 
@@ -47,6 +48,12 @@ const goMid = async () => {
       />
       <text class="nav__label">训练</text>
       <view v-if="active === 'train'" class="nav__ind" />
+    </view>
+
+    <view class="nav__item" :class="{ 'nav__item--active': active === 'topics' }" @click="go('topics')">
+      <text class="nav__book" :class="{ 'nav__book--active': active === 'topics' }">▤</text>
+      <text class="nav__label">题库</text>
+      <view v-if="active === 'topics'" class="nav__ind" />
     </view>
 
     <view class="nav__item" :class="{ 'nav__item--active': active === midKey }" @click="goMid">
@@ -105,6 +112,16 @@ const goMid = async () => {
   width: 44rpx;
   height: 44rpx;
 }
+
+.nav__book {
+  width: 44rpx;
+  height: 44rpx;
+  text-align: center;
+  line-height: 40rpx;
+  font-size: 40rpx;
+  color: #8A9AAB;
+}
+.nav__book--active { color: $cover-blue; }
 
 .nav__label {
   margin-top: 4rpx;

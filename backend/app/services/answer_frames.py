@@ -171,6 +171,50 @@ _P1_FRAMES = [
 
 _P3_FRAMES = [
     {
+        "key": "evaluate_view",
+        "name_cn": "评价他人观点类",
+        "name_en": "Responding to a view",
+        "patterns": [
+            r"\bsome people (say|think|believe|argue)\b",
+            r"\b(to what extent )?do you agree\b",
+            r"\bwhat do you think (of|about) (the|this) (view|opinion|idea)\b",
+        ],
+        "steps": [
+            {"cn": "先回应给出的观点，说明同意到什么程度", "en": "I agree up to a point that ___."},
+            {"cn": "解释合理之处，再指出适用条件", "en": "That makes sense when ___, but it overlooks ___."},
+            {"cn": "用具体例子支持你的判断", "en": "For instance, ___, so I'd say ___."},
+        ],
+        "example": (
+            "I agree up to a point that online courses make education more accessible. "
+            "That makes sense when students live far from a college, but it overlooks the need "
+            "for practical feedback. For instance, a nursing student can learn theory online "
+            "but still needs supervised practice, so I'd say a combination works better."
+        ),
+        "trap": "不要只重复题目里的观点；说明同意的范围，并给出支持或限制它的例子。",
+    },
+    {
+        "key": "change",
+        "name_cn": "变化类",
+        "name_en": "Change over time",
+        "patterns": [
+            r"\bhow (has|have|did) .{0,100}\bchanged?\b",
+            r"\bchanges? .{0,60}\b(over|past|recent|years|decades)\b",
+            r"\bchanged .{0,40}\b(over|since|recently)\b",
+        ],
+        "steps": [
+            {"cn": "概括从过去到现在的主要变化", "en": "The main change has been from ___ to ___."},
+            {"cn": "给一组过去与现在的具体对照，再解释原因", "en": "People used to ___, whereas now ___, largely because ___."},
+            {"cn": "说明变化带来的影响或代价", "en": "As a result, ___, although ___."},
+        ],
+        "example": (
+            "The main change has been from shopping locally to ordering online. People used to "
+            "visit several small shops, whereas now they can compare prices on a phone, largely "
+            "because delivery has become more reliable. As a result, shopping takes less time, "
+            "although local shopkeepers may find it harder to keep their businesses open."
+        ),
+        "trap": "变化题要有过去和现在的对照，还要解释原因；只描述现在不算回答变化。",
+    },
+    {
         "key": "compare",
         "name_cn": "比较类",
         "name_en": "Comparison",

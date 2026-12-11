@@ -15,8 +15,9 @@ from __future__ import annotations
 
 import base64
 import random
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -33,13 +34,99 @@ router = APIRouter(prefix="/ielts", tags=["ielts-speaking"])
 
 _topics_cache: dict | None = None
 
+_answer_overlay_cache: dict | None = None
+
+
+def answer_overlay() -> dict:
+    """参考答案覆盖层，三个 Part 分开存。
+
+    题库文件里只有 `ielts_topics_2026q3.json` 自带答案（149 题），其余全是空的，
+    题库页因此大面积显示「暂无参考答案」。答案单独维护，按 id 注入：
+
+      ielts_p1_answers.json       人工写的 Part 1（16 个精选话题 64 题），**优先级最高**
+      ielts_answers_overlay.json  AI 批量补齐的其余答案（`_verify/gen_answers.py` 产出）
+
+    放在独立文件而不是写回题库：季更会整体替换 `ielts_topics_2026q*.json`，
+    答案跟着被冲掉；题库文件也不该混进几百段英文正文。
+    """
+    global _answer_overlay_cache
+    if _answer_overlay_cache is None:
+        import json
+
+        merged: dict = {"part1": {}, "part2": {}, "part3": {}}
+        # 先读人工答案并直接赋值，再读 AI 的用 setdefault —— 人工优先，不被机器覆盖
+        for filename in ("ielts_p1_answers.json", "ielts_answers_overlay.json"):
+            path = ielts_service.DATA_DIR / filename
+            if not path.exists():
+                continue
+            try:
+                raw: dict = json.loads(path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                continue
+            if filename == "ielts_p1_answers.json":
+                for k, v in (raw.get("answers") or {}).items():
+                    if isinstance(v, list):
+                        merged["part1"][str(k)] = [str(x) for x in v]
+                continue
+            for k, v in (raw.get("part1") or {}).items():
+                if isinstance(v, list):
+                    merged["part1"].setdefault(str(k), [str(x) for x in v])
+            for k, v in (raw.get("part2") or {}).items():
+                if isinstance(v, str) and v.strip():
+                    merged["part2"].setdefault(str(k), v)
+            for k, v in (raw.get("part3") or {}).items():
+                if isinstance(v, list):
+                    merged["part3"].setdefault(str(k), [str(x) for x in v])
+        _answer_overlay_cache = merged
+    return _answer_overlay_cache
+
+
+def _apply_answer_overlay(data: dict) -> dict:
+    """把答案填进题库。
+
+    长度不等时不填——宁可继续显示「暂无参考答案」，也不能让答案和题目错位对上。
+    Part 2 只补 `sample_answer` 为空的卡片，题库文件自带的教研范文不动。
+
+    `*-sup-*`（原创练习补充，`source=original-practice`）**一律跳过**：
+    那批题是按维度补的原创练习，刻意不带范文，避免用机器生成的答案冒充教研内容。
+    `tests/test_ielts_bank_import.py` 有断言守着这条线。
+    """
+    overlay = answer_overlay()
+
+    def skip(item: dict) -> bool:
+        return "-sup-" in str(item.get("id", ""))
+
+    for family in data.get("families", []):
+        for item in family.get("part1", []):
+            if skip(item):
+                continue
+            got = overlay["part1"].get(str(item.get("id")))
+            if got and len(got) == len(item.get("questions") or []):
+                item["answers"] = list(got)
+        for item in family.get("part2", []):
+            if skip(item):
+                continue
+            got = overlay["part2"].get(str(item.get("id")))
+            if got and not str(item.get("sample_answer") or "").strip():
+                item["sample_answer"] = got
+        for item in family.get("part3", []):
+            if skip(item):
+                continue
+            got = overlay["part3"].get(str(item.get("id")))
+            qs = item.get("asks") or item.get("questions") or []
+            if got and len(got) == len(qs):
+                item["answers"] = list(got)
+    return data
+
 
 def load_topics() -> dict:
     """题库只读一次，常驻内存。文件很小（几百 KB），改题库后重启即可生效。
 
-    两份文件合并：
+    季节文件与原创补充合并：
       ielts_topics.json          人工维护的最小集（判定边界、review 过的题）
-      ielts_topics_2026q1.json   机经季更导入（`_verify/build_bank.py` 生成）
+      ielts_topics_2026q1.json   机经季更导入（`tools/content/build_bank.py` 生成）
+      ielts_topics_2026q3.json   2026 Sep-Dec 机经季更导入
+      ielts_topics_supplement.json 原创练习补充，不冒充当季真题
     分开存是因为生命周期不同——季更整体替换时不该动人工修订过的那份。
     合并按 family.key 对齐，同 id 的题只保留先出现的那个（人工集优先）。
     """
@@ -55,18 +142,18 @@ def load_topics() -> dict:
         except json.JSONDecodeError as exc:
             raise HTTPException(status_code=503, detail=f"题库文件格式错误：{exc}") from exc
 
-        extra_path = ielts_service.DATA_DIR / "ielts_topics_2026q1.json"
-        extra = None
-        if extra_path.exists():
+        for filename in (
+            "ielts_topics_2026q1.json",
+            "ielts_topics_2026q3.json",
+            "ielts_topics_supplement.json",
+        ):
+            extra_path = ielts_service.DATA_DIR / filename
+            if not extra_path.exists():
+                continue
             try:
                 extra = json.loads(extra_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError as exc:
-                # 季更文件坏了不该让整个题库 503：记一笔，跑人工那份
-                raise HTTPException(
-                    status_code=503, detail=f"机经题库文件格式错误：{exc}"
-                ) from exc
-
-        if extra:
+                raise HTTPException(status_code=503, detail=f"补充题库文件格式错误：{filename}") from exc
             merged = {f["key"]: f for f in base.get("families", [])}
             for fam in extra.get("families", []):
                 target = merged.get(fam["key"])
@@ -86,9 +173,10 @@ def load_topics() -> dict:
                     target[part].extend(
                         item for item in fam.get(part, []) if item.get("id") not in have
                     )
-            base = {**base, "families": list(merged.values())}
+            version = base.get("version") if filename == "ielts_topics_supplement.json" else extra.get("version", base.get("version"))
+            base = {**base, "version": version, "families": list(merged.values())}
 
-        _topics_cache = base
+        _topics_cache = _apply_answer_overlay(base)
     return _topics_cache
 
 
@@ -125,14 +213,38 @@ async def topics(_: dict = Depends(require_active_user)):
                 "part1_count": len(family.get("part1", [])),
                 "part2_count": len(family.get("part2", [])),
                 "part3_count": len(family.get("part3", [])),
-                # 题库页只需要卡片摘要，不给完整 cue_card，减少首屏载荷
+                # 题库页直接展示题目与参考答案；训练流程仍由练习页单独承载。
                 "part2": [
                     {
                         "id": card["id"],
                         "title": card["title"],
+                        "cue_card": card.get("cue_card", []),
+                        "sample_answer": card.get("sample_answer"),
                         "challenge": card.get("challenge", []),
                     }
                     for card in family.get("part2", [])
+                ],
+                "part1": [
+                    {
+                        "id": item["id"],
+                        "title": item.get("topic") or item.get("title") or item["id"],
+                        "questions": item.get("questions", []),
+                        "answers": item.get("answers", []),
+                        "question_text": " ".join(item.get("questions") or []),
+                        "challenge": item.get("challenge", []),
+                    }
+                    for item in family.get("part1", [])
+                ],
+                "part3": [
+                    {
+                        "id": item["id"],
+                        "title": item.get("topic") or item.get("title") or item["id"],
+                        "questions": item.get("asks", []),
+                        "answers": item.get("answers", []),
+                        "question_text": " ".join(item.get("asks") or []),
+                        "challenge": item.get("challenge", []),
+                    }
+                    for item in family.get("part3", [])
                 ],
             }
         )
@@ -419,6 +531,7 @@ class EvaluateRequest(BaseModel):
     mode: str = Field(default="drill_p2", pattern="^(mock|drill_p1|drill_p2|drill_p3)$")
     topic: str = Field(default="", max_length=500)
     script_id: str | None = Field(default=None, max_length=64)
+    question_context: list[Annotated[str, Field(max_length=500)]] = Field(default_factory=list, max_length=40)
     sessions: list[SessionPart] = Field(default_factory=list)
     transcript: str | None = Field(default=None, max_length=20000)
     duration_sec: float = Field(default=0.0, ge=0, le=3600)
@@ -517,11 +630,37 @@ async def evaluate(request: EvaluateRequest, user: dict = Depends(require_active
     prefs = await run_in_threadpool(ielts_service.get_prefs, user["id"])
     target_band = prefs.get("target_band")
 
+    # 把被选中的实际题面传给评分模型。题库标题本身只是话题名，
+    # 缺少完整题干时，评分和改进建议容易偏离考生实际回答。
+    assessment_context = request.topic or ""
+    if request.question_context:
+        assessment_context += "\n本次实际提问（按考试顺序）：\n" + "\n".join(
+            f"{index + 1}. {question[:500]}" for index, question in enumerate(request.question_context)
+        )
+    if request.script_id:
+        selected = _find_script(load_topics(), request.script_id, request.mode)
+        if selected:
+            if request.mode == "drill_p1":
+                allowed = {str(item).strip().casefold() for item in selected.get("questions") or []}
+                allowed.update(str(item.get("followUp") or "").strip().casefold() for item in selected.get("questions") or [] if isinstance(item, dict))
+                asked = [question.split(": ", 1)[-1].strip() for question in request.question_context]
+                asked = [question for question in asked if question.casefold() in allowed]
+                assessment_context = f"Part 1 话题：{selected.get('topic') or request.topic}\n本次问题：" + "；".join(asked or selected.get("questions") or [])
+            elif request.mode == "drill_p3":
+                allowed = {str(item).strip().casefold() for item in selected.get("asks") or []}
+                asked = [question.split(": ", 1)[-1].strip() for question in request.question_context]
+                asked = [question for question in asked if question.casefold() in allowed]
+                assessment_context = f"Part 3 话题：{selected.get('topic') or request.topic}\n本次追问：" + "；".join(asked or selected.get("asks") or [])
+            elif request.mode == "drill_p2":
+                assessment_context = f"Part 2 Cue Card：{selected.get('title') or request.topic}\n提示：" + "；".join(selected.get("cue_card") or [])
+            elif request.mode == "mock" and not request.question_context:
+                assessment_context += "\n完整模考按 Part 1、Part 2、Part 3 顺序进行；当前客户端未提供各题题干。"
+
     try:
         assessed = await ielts_service.assess_dimensions(
             transcript=transcript,
             mode=request.mode,
-            topic=request.topic,
+            topic=assessment_context,
             measured=measured,
         )
     except RuntimeError as exc:
@@ -530,7 +669,12 @@ async def evaluate(request: EvaluateRequest, user: dict = Depends(require_active
 
     audio_url = None
     if request.sessions:
-        audio_url = f"{settings.api_prefix}/ielts/audio/{request.sessions[0].session_id}.wav"
+        audio_id = await run_in_threadpool(
+            asr_en_service.save_combined_wav,
+            [item.session_id for item in request.sessions],
+        )
+        if audio_id:
+            audio_url = f"{settings.api_prefix}/ielts/audio/{audio_id}.wav"
 
     # 教研范文：机经库给每张 Part 2 卡都配了一篇。只在这一道题被真的练过时才带出来，
     # 练习页/题面接口一律不下发——否则用户开考就看见答案。
@@ -592,6 +736,38 @@ async def evaluate(request: EvaluateRequest, user: dict = Depends(require_active
 
 
 # ---------------------------------------------------------------- 记录
+
+@router.get("/stats")
+async def stats(user: dict = Depends(require_active_user)):
+    return await run_in_threadpool(ielts_service.get_stats, user["id"])
+
+
+@router.get("/favorites")
+async def favorites(user: dict = Depends(require_active_user)):
+    return {"items": await run_in_threadpool(ielts_service.list_favorites, user["id"])}
+
+
+@router.post("/favorites/{mode}/{script_id}")
+async def add_favorite(
+    mode: str = Path(pattern="^(drill_p1|drill_p2|drill_p3)$"),
+    script_id: str = Path(max_length=64),
+    user: dict = Depends(require_active_user),
+):
+    if not _find_script(load_topics(), script_id, mode):
+        raise HTTPException(status_code=404, detail="题目不存在")
+    await run_in_threadpool(ielts_service.set_favorite, user["id"], mode, script_id, True)
+    return {"ok": True, "mode": mode, "script_id": script_id}
+
+
+@router.delete("/favorites/{mode}/{script_id}")
+async def remove_favorite(
+    mode: str = Path(pattern="^(drill_p1|drill_p2|drill_p3)$"),
+    script_id: str = Path(max_length=64),
+    user: dict = Depends(require_active_user),
+):
+    await run_in_threadpool(ielts_service.set_favorite, user["id"], mode, script_id, False)
+    return {"ok": True, "mode": mode, "script_id": script_id}
+
 
 @router.get("/records")
 async def records(

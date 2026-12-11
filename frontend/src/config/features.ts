@@ -12,7 +12,7 @@ export const CHINESE_CONTENT_ENABLED = false
 
 /** 模式卡的配色与图标主题，取值与 tokens.scss §15 的 $cover-tint-* / $cover-ink-* 一一对应 */
 export type HomeModeTheme = 'blue' | 'orange' | 'green' | 'purple'
-export type HomeModeIcon = 'mic' | 'qa' | 'chat' | 'headphones'
+export type HomeModeIcon = 'mic' | 'qa' | 'target' | 'headphones'
 
 export type HomeMode = {
   key: string
@@ -34,9 +34,9 @@ export type HomeMode = {
 export const HOME_MODES: HomeMode[] = [
   {
     key: 'talk',
-    label: '对话模式',
-    en: 'REAL CONVERSATION',
-    desc: '与 AI 实时交流，模拟真实口语对话。',
+    label: 'AI 自由对话',
+    en: 'AI FREE TALK',
+    desc: '自由交流，即时练习口语。',
     mark: '话',
     theme: 'blue',
     icon: 'mic',
@@ -46,9 +46,9 @@ export const HOME_MODES: HomeMode[] = [
   },
   {
     key: 'qa',
-    label: '问答模式',
+    label: '考官问答',
     en: 'IELTS Q&A',
-    desc: '模拟雅思考官提问，练习即时回答。',
+    desc: '按 Part 1 / 2 / 3 练习回答。',
     mark: '问',
     theme: 'orange',
     icon: 'qa',
@@ -57,22 +57,21 @@ export const HOME_MODES: HomeMode[] = [
     query: { mode: 'drill_p1' },
   },
   {
-    key: 'chat',
-    label: '日常聊天模式',
-    en: 'DAILY ENGLISH',
-    desc: '用英语聊生活，在交流中提升表达。',
-    mark: '聊',
+    key: 'specialty',
+    label: '专项提分',
+    en: 'FOCUSED PRACTICE',
+    desc: '从真实题目开始，针对性练习表达。',
+    mark: '练',
     theme: 'green',
-    icon: 'chat',
-    art: '/static/illustrations/mode-chat.png',
-    url: '/pages/english-chat/english-chat',
-    query: { mode: 'free', topic: 'daily', level: 'beginner' },
+    icon: 'target',
+    art: '',
+    url: '/pages/topics/topics',
   },
   {
     key: 'listen',
-    label: '听力模式',
-    en: 'LISTENING TRAINING',
-    desc: '逐句听辨、跟读对比，训练英语听力。',
+    label: '听力与跟读',
+    en: 'LISTEN & REPEAT',
+    desc: '听辨、跟读并练习发音。',
     mark: '听',
     theme: 'purple',
     icon: 'headphones',

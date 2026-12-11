@@ -231,3 +231,18 @@ $cover-r-tile: 24rpx; /* 图标底托圆角 12px */
 $cover-shadow: 0 10rpx 26rpx rgba(31, 58, 90, 0.07);
 $cover-shadow-hover: 0 18rpx 40rpx rgba(31, 58, 90, 0.13);
 $cover-white-72: rgba(255, 255, 255, 0.72);
+
+/* 首页字阶：保留手机稿尺寸，统一通过具名 token 引用。 */
+$cover-fs-hero: 53rpx;
+$cover-fs-band: 47rpx;
+$cover-fs-h1: 44rpx;
+$cover-fs-num: 33rpx;
+$cover-fs-h2: 31rpx;
+$cover-fs-body: 28rpx;
+$cover-fs-intro: 25rpx;
+$cover-fs-caption: 24rpx;
+$cover-fs-label: 23rpx;
+$cover-fs-small: 22rpx;
+$cover-fs-meta: 20rpx;
+$cover-fs-tag: 19rpx;
+$cover-fs-tiny: 17rpx;

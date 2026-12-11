@@ -6,6 +6,7 @@ import { ieltsApi, fmtClock } from '../../services/ielts-api'
 import { handleActivationError } from '../../services/http'
 import { guardEntry } from '../../services/activation-guard'
 import { CHINESE_CONTENT_ENABLED } from '../../config/features'
+import AppBottomNav from '../../components/app-bottom-nav/app-bottom-nav.vue'
 
 /**
  * 记录列表默认只展示雅思口语（中文训练内容已下架，见 config/features.ts）。
@@ -189,6 +190,7 @@ onShow(async () => {
       <text class="empty-title">还没有记录</text>
       <text class="empty-desc">完成一次训练后，这里会显示你的报告</text>
     </view>
+    <app-bottom-nav active="records" />
   </view>
 </template>
 
@@ -196,7 +198,7 @@ onShow(async () => {
 .page {
   min-height: 100vh;
   background: $bg-page;
-  padding: 22rpx 28rpx 60rpx;
+  padding: 22rpx 28rpx calc(150rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 .topbar {

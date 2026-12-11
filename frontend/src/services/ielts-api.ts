@@ -101,6 +101,7 @@ export type IeltsReportMeta = {
   asr?: string
   assessor?: string
   rubric_version?: string
+  prompt_version?: string
   text_mode?: boolean
   synced?: boolean
   preview?: boolean
@@ -171,6 +172,11 @@ export type IeltsReport = {
 export type TopicCard = {
   id: string
   title: string
+  question_text?: string
+  questions?: string[]
+  answers?: string[]
+  cue_card?: string[]
+  sample_answer?: string | null
   challenge: DimensionKey[]
 }
 
@@ -182,6 +188,8 @@ export type TopicFamily = {
   part2_count: number
   part3_count: number
   part2: TopicCard[]
+  part1?: TopicCard[]
+  part3?: TopicCard[]
 }
 
 /** 场景词汇（听力场景词，按场景 → 小节分组） */
@@ -305,13 +313,12 @@ export const ieltsApi = {
     needAuth: false,
   }),
 
-  /** 题库总览。公开接口——未激活用户和审核员都要能看到产品里有什么 */
-  topics: () => authRequest<TopicLibrary>({ path: '/ielts/topics', needAuth: false }),
+  /** 题库总览：训练内容，必须登录且已激活。 */
+  topics: () => authRequest<TopicLibrary>({ path: '/ielts/topics' }),
 
   topicDetail: (familyKey: string) =>
     authRequest<Record<string, unknown> & { key: string; name_cn: string; part2: TopicCard[] }>({
       path: `/ielts/topics/${encodeURIComponent(familyKey)}`,
-      needAuth: false,
     }),
 
   /**
@@ -367,6 +374,21 @@ export const ieltsApi = {
       data: payload,
     }),
 
+  stats: () => authRequest<{
+    days_practiced: number
+    current_band: Band | null
+    total_records: number
+    last_mode: IeltsMode | null
+  }>({ path: '/ielts/stats' }),
+
+  favorites: () => authRequest<{ items: { mode: IeltsMode; script_id: string; created_at: string }[] }>({ path: '/ielts/favorites' }),
+
+  setFavorite: (mode: IeltsMode, scriptId: string, favorite: boolean) =>
+    authRequest<{ ok: boolean }>({
+      path: `/ielts/favorites/${mode}/${encodeURIComponent(scriptId)}`,
+      method: favorite ? 'POST' : 'DELETE',
+    }),
+
   records: (limit = 30) =>
     authRequest<{ items: IeltsRecordBrief[] }>({ path: `/ielts/records?limit=${limit}` }),
 
@@ -401,6 +423,7 @@ export type EvaluatePayload = {
   mode: IeltsMode
   topic?: string
   script_id?: string
+  question_context?: string[]
   sessions?: SessionPartInput[]
   /** 用户改过的转写文本；不传则用会话识别结果 */
   transcript?: string

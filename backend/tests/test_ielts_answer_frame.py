@@ -30,6 +30,12 @@ P1_CASES = [
 ]
 
 P3_CASES = [
+    ("How has technology changed the way we work?", "change"),
+    ("How have schools changed compared with the past?", "change"),
+    ("What changes have there been in education over the past decade?", "change"),
+    ("Some people think online learning will replace schools. Do you agree?", "evaluate_view"),
+    ("To what extent do you agree that children should learn music?", "evaluate_view"),
+    ("What do you think about this view?", "evaluate_view"),
     ("What are the differences between jobs now and in the past?", "compare"),
     ("How do young people's hobbies differ from their parents'?", "compare"),
     ("Do you think people will read fewer books in the future?", "predict"),

@@ -192,6 +192,24 @@ def get_session(session_id: str) -> AudioSession | None:
         return _sessions.get(session_id)
 
 
+def save_combined_wav(session_ids: list[str]) -> str | None:
+    """按考试顺序把多个 Part 的 PCM 合成单条录音，并返回文件 id。"""
+    with _sessions_lock:
+        sessions = [_sessions.get(session_id) for session_id in session_ids]
+    chunks = [chunk for session in sessions if session for chunk in session.pcm_chunks]
+    if not chunks:
+        return None
+    audio_id = uuid.uuid4().hex
+    AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+    path = AUDIO_DIR / f"{audio_id}.wav"
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(SAMPLE_RATE)
+        wf.writeframes(b"".join(chunks))
+    return audio_id
+
+
 def drop_session(session_id: str) -> None:
     with _sessions_lock:
         _sessions.pop(session_id, None)

@@ -49,6 +49,9 @@ async def me(user: dict = Depends(current_user)):
     """当前用户信息 + 激活状态。前端进首页调一次，决定显示训练入口还是激活引导。"""
     activation_service.ensure_user_row(user["id"], user.get("openid", ""))
     status = activation_service.get_status(user["id"])
+    # 本地开发匿名身份通过训练权限闸供 H5 联调；向首页状态接口返回相同
+    # 的有效激活态，避免首页显示激活拦截而训练接口实际放行。
+    status["activated"] = activation_service.is_active_user(user["id"])
     return {
         "id": user["id"],
         **status,

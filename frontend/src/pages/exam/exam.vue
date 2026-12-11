@@ -542,6 +542,12 @@ const generate = async () => {
       // 以前一律取 part2.title，Part 1 的报告里就退化成 script id 这种 slug。
       topic: script.value.topic || script.value.part2.title || script.value.id,
       script_id: script.value.id || undefined,
+      question_context: queue.value
+        .filter((slot) => slot.status === 'ok')
+        .flatMap((slot) => [
+          `Part ${slot.part}: ${slot.en}`,
+          ...(slot.part === 2 && !slot.isFollowUp ? script.value.cue_card || [] : []),
+        ]),
       sessions: recordedSessions,
       // 始终以页面上的最终文本为准：校对步骤允许用户改错字，
       // 改了却还按原始识别结果评分，用户会觉得「我的修改没生效」。

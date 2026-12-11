@@ -1,6 +1,6 @@
 """同义替换：把《剑10–剑20 听力/阅读同义替换词》用起来。
 
-数据来自 `backend/data/ielts_synonyms.json`（由 `_verify/build_synonyms.py` 从 PDF 解析，
+数据来自 `backend/data/ielts_synonyms.json`（由 `tools/content/build_synonyms.py` 从 PDF 解析，
 2152 对）。原始 PDF 是第三方教研资料，不入库，只有派生的词对 JSON 进版本管理。
 
 **为什么只认「基础词 → 非基础词」这一个方向**：
@@ -38,6 +38,27 @@ BASIC_WORDS = frozenset(
     buy pay wait
     """.split()
 )
+
+# 原创口语补充词对：与真题来源区分。不是机械追求白名单数量，保留词性和长度护栏。
+SPEAKING_PAIRS = {
+    "buy": ("purchase", "购买"), "help": ("assist", "帮助"),
+    "choose": ("select", "选择"), "finish": ("complete", "完成"),
+    "begin": ("commence", "开始"), "keep": ("retain", "保留"),
+    "explain": ("clarify", "解释清楚"), "check": ("verify", "核实"),
+    "fix": ("repair", "修理"), "collect": ("gather", "收集"),
+    "build": ("construct", "建造"), "protect": ("safeguard", "保护"),
+    "avoid": ("steer clear of", "避开"), "happen": ("occur", "发生"),
+    "enough": ("sufficient", "足够的"), "clear": ("straightforward", "清晰易懂的"),
+    "useful": ("beneficial", "有益的"), "careful": ("cautious", "谨慎的"),
+    "common": ("widespread", "普遍的"), "famous": ("well-known", "知名的"),
+    "local": ("nearby", "附近的"), "empty": ("vacant", "空置的"),
+    "chance": ("opportunity", "机会"), "goal": ("objective", "目标"),
+    "skill": ("ability", "技能"), "choice": ("option", "选择"),
+    "trip": ("journey", "旅程"), "shop": ("store", "商店"),
+    "rule": ("regulation", "规定"), "cost": ("expense", "费用"),
+    "mistake": ("error", "错误"), "method": ("approach", "方法"),
+}
+BASIC_WORDS = BASIC_WORDS | SPEAKING_PAIRS.keys()
 
 # 建议词长度上界：超过三个词就不是「替换一个词」，而是一整句改写。
 ALT_MAX_WORDS = 3
@@ -120,6 +141,11 @@ def index() -> dict[str, list[dict]]:
                 "book": str(pair.get("book") or ""),
             }
         )
+    for used, (alt, zh) in SPEAKING_PAIRS.items():
+        if _alt_ok(alt, used):
+            bucket = table.setdefault(used, [])
+            if not any(item["alt"].lower() == alt.lower() for item in bucket):
+                bucket.append({"alt": alt, "zh": zh, "src": "curated", "book": ""})
     # 每个词最多留 3 个说法：一屏里出现五条「reduce 还能怎么说」会淹没重点
     for used, items in table.items():
         items.sort(key=lambda item: (len(item["alt"].split()), len(item["alt"])))

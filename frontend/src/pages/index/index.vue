@@ -9,15 +9,16 @@
  * 插画是 PNG（`static/illustrations/`），源文件在 `docs/art/build_illustrations.mjs`，
  * 因为微信小程序 <image> 对 SVG 支持不稳，统一在构建前渲染成 3/4 倍图。
  *
- * 功能一行没动（仍是最初的信息架构）：
+ * 功能入口：
  * - 四个模式入口 → HOME_MODES，点击走 activation-guard 的 promptActivation 再跳转
  * - 考试日期 / 目标分 ← /ielts/prefs（本地缓存先渲染，后端异步覆盖）
- * - 当前分 / 累计天数 ← /ielts/records（只有已激活才读，未激活必然 403）
+ * - 当前分 / 累计天数 ← /ielts/stats（只有已激活才读，未激活必然 403）
  *
  * 数字纪律：拿不到就显示 0，不编分数。唯一允许的默认值是「目标分 6.5」，
  * 因为它是需求指定的产品默认目标，不是用户成绩。
  */
 import { computed, ref } from 'vue'
+import { capsuleSpacing, dailyTopic } from '../../services/home-state'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { HOME_MODES, type HomeMode } from '../../config/features'
 import { promptActivation } from '../../services/activation-guard'
@@ -47,15 +48,11 @@ const sbStyle = computed(() => ({ height: `${sbHeight.value}px` }))
  */
 const capsuleGap = ref(0)
 // #ifdef MP-WEIXIN
+capsuleGap.value = capsuleSpacing(sbHeight.value)
 try {
-  const menu = uni.getMenuButtonBoundingClientRect()
-  const sys = uni.getSystemInfoSync() as { statusBarHeight?: number; windowWidth?: number }
-  if (menu && menu.bottom && menu.top) {
-    // 胶囊底边 - 状态栏 + 6px 呼吸：内容从胶囊下方开始
-    capsuleGap.value = Math.max(0, menu.bottom - (sys.statusBarHeight || 0) + 6)
-  }
+  capsuleGap.value = capsuleSpacing(sbHeight.value, uni.getMenuButtonBoundingClientRect())
 } catch {
-  capsuleGap.value = 0
+  /* 旧基础库 / API 异常时仍留出原生导航栏高度 */
 }
 // #endif
 const capsuleStyle = computed(() => ({ height: `${capsuleGap.value}px` }))
@@ -65,7 +62,7 @@ const examDate = ref('')
 const targetBand = ref<number | null>(null)
 const currentBand = ref<number | null>(null)
 const quotaSnapshot = ref<QuotaSnapshot | null>(null)
-/** 累计练习天数：按成绩单 created_at 的日期去重 */
+/** 累计练习天数：后端全量记录按北京时间日期去重 */
 const daysPracticed = ref(0)
 
 /** 产品默认目标分（用户没设过目标时用它，需求指定 6.5） */
@@ -74,6 +71,7 @@ const DEFAULT_TARGET = 6.5
 const examDays = computed(() => daysToExam(examDate.value))
 
 const targetLabel = computed(() => (targetBand.value ?? DEFAULT_TARGET).toFixed(1))
+const currentBandLabel = computed(() => currentBand.value == null ? '--' : currentBand.value.toFixed(1))
 
 /** 学习进度：雅思 5.0 是多数考生的起点，按「起点 → 目标」的完成度折算，0–100 */
 const progressPct = computed(() => {
@@ -87,17 +85,12 @@ const progressPct = computed(() => {
 const stats = computed(() => [
   { label: 'TARGET', value: targetLabel.value },
   { label: 'DAYS PRACTICED', value: String(daysPracticed.value) },
-  { label: 'PROGRESS', value: `${progressPct.value}%` },
+  { label: 'PROGRESS', value: currentBand.value == null ? '--' : `${progressPct.value}%` },
 ])
 
-/** 每日挑战：后端按日期轮换给一套题；没激活 / 请求失败就用静态示例 */
-type DailyTopic = { part: 1 | 2 | 3; question: string; scriptId: string }
-const FALLBACK_DAILY: DailyTopic = {
-  part: 2,
-  question: 'Describe a place you would like to visit.',
-  scriptId: '',
-}
-const daily = ref<DailyTopic>({ ...FALLBACK_DAILY })
+/** 每日挑战按日历日期轮换 Part；未激活只展示示例，点击仍过激活闸。 */
+const daily = ref(dailyTopic())
+const dailyExample = ref(true)
 
 /**
  * 页脚提示：未激活时把「现在能用什么」说清楚。
@@ -129,6 +122,8 @@ const headMeta = computed(() => {
 })
 
 const load = async () => {
+  daily.value = dailyTopic()
+  dailyExample.value = true
   // 先用本地缓存渲染，首屏不等网络
   const cached = loadPrefs()
   examDate.value = cached.exam_date || ''
@@ -141,7 +136,7 @@ const load = async () => {
   })
 
   // 额度快照决定首页的两种状态（已激活 / 未激活），必须先拿到再决定要不要读记录：
-  // 未激活读 /ielts/records 一定 403，那是一次必然失败的请求。
+  // 未激活读 /ielts/stats 一定 403，那是一次必然失败的请求。
   try {
     quotaSnapshot.value = await ieltsApi.quota()
   } catch {
@@ -151,32 +146,28 @@ const load = async () => {
 
   if (quotaSnapshot.value?.activated) {
     try {
-      // 一次拿 50 条：既要最近一次分数，也要算累计练习天数（按日期去重）
-      const res = await ieltsApi.records(50)
-      const items = res.items || []
-      currentBand.value = items[0]?.band ?? null
-      const days = new Set(
-        items.map((item) => String(item.created_at || '').slice(0, 10)).filter(Boolean),
-      )
-      daysPracticed.value = days.size
+      const res = await ieltsApi.stats()
+      currentBand.value = res.current_band
+      daysPracticed.value = res.days_practiced
     } catch {
       currentBand.value = null
       daysPracticed.value = 0
     }
 
     try {
-      const script = await ieltsApi.script({ mode: 'drill_p2' })
-      const question = String(script.title || script.topic || '').trim()
+      const script = await ieltsApi.script({ mode: daily.value.mode })
+      const question = String(script.questions?.[0] || script.title || script.topic || '').trim()
       if (question) {
-        daily.value = { part: 2, question, scriptId: script.script_id || '' }
+        daily.value = { ...daily.value, question, scriptId: script.script_id || '' }
+        dailyExample.value = false
       }
     } catch {
-      daily.value = { ...FALLBACK_DAILY }
+      daily.value = dailyTopic()
     }
   } else {
     currentBand.value = null
     daysPracticed.value = 0
-    daily.value = { ...FALLBACK_DAILY }
+    daily.value = dailyTopic()
   }
 
   if (__ENABLE_PREVIEW__ && preview.value) {
@@ -219,7 +210,12 @@ const openMode = async (mode: HomeMode) => {
 /** 每日挑战：带上 script_id，进去就是这道题，不会被后端重新轮换掉 */
 const openDaily = async () => {
   if (!(await promptActivation())) return
-  goExam(daily.value.scriptId ? { mode: 'drill_p2', script: daily.value.scriptId } : { mode: 'drill_p2' })
+  goExam(daily.value.scriptId ? { mode: daily.value.mode, script: daily.value.scriptId } : { mode: daily.value.mode })
+}
+
+const openMock = async () => {
+  if (!(await promptActivation())) return
+  goExam({ mode: 'mock' })
 }
 
 onLoad((options: any) => {
@@ -270,9 +266,9 @@ onShow(() => void load())
         <view class="band">
           <image class="band__ring" src="/static/illustrations/band-ring.png" mode="aspectFit" />
           <view class="band__txt">
-            <text class="band__k">IELTS</text>
-            <text class="band__k2">Band Score</text>
-            <text class="band__v">{{ targetLabel }}</text>
+            <text class="band__k">最近成绩</text>
+            <text class="band__k2">AI练习参考</text>
+            <text class="band__v">{{ currentBandLabel }}</text>
           </view>
         </view>
 
@@ -309,7 +305,10 @@ onShow(() => void load())
           :hover-stay-time="80"
           @click="openMode(mode)"
         >
-          <image class="mode__art" :src="mode.art" mode="aspectFit" />
+          <view v-if="mode.key === 'specialty'" class="mode__art mode__target" aria-hidden="true">
+            <view class="mode__target-ring mode__target-ring--outer"><view class="mode__target-ring mode__target-ring--middle"><view class="mode__target-ring mode__target-ring--inner"><view class="mode__target-dot" /></view></view></view>
+          </view>
+          <image v-else class="mode__art" :src="mode.art" mode="aspectFit" />
 
           <view class="mode__arrow" :class="`mode__arrow--${mode.theme}`">
             <view class="arw">
@@ -322,6 +321,15 @@ onShow(() => void load())
           <text class="mode__en" :class="`mode__en--${mode.theme}`">{{ mode.en }}</text>
           <text class="mode__desc">{{ mode.desc }}</text>
         </view>
+      </view>
+
+      <view class="mock-entry" hover-class="daily--pressed" @click="openMock">
+        <view class="mock-entry__copy">
+          <text class="mock-entry__eyebrow">FULL MOCK TEST</text>
+          <text class="mock-entry__title">完整雅思口语模考</text>
+          <text class="mock-entry__desc">模拟真实考试流程，完成 Part 1、2、3</text>
+        </view>
+        <view class="mock-entry__action"><text>开始模考</text><text class="mock-entry__arrow">›</text></view>
       </view>
 
       <!-- 每日口语挑战 -->
@@ -343,7 +351,7 @@ onShow(() => void load())
               </view>
             </view>
             <text class="daily__q">{{ daily.question }}</text>
-            <text class="daily__meta">Today's Speaking Topic · Part {{ daily.part }}</text>
+            <text class="daily__meta">{{ dailyExample ? '示例题目' : '今日练习' }} · Part {{ daily.part }}</text>
           </view>
 
           <view class="daily__cta">
@@ -439,7 +447,7 @@ onShow(() => void load())
 
 .brand__name {
   font-family: $font-en;
-  font-size: 19rpx;
+  font-size: $cover-fs-tag;
   font-weight: $fw-semibold;
   letter-spacing: 3rpx;
   color: #64798F;
@@ -462,7 +470,7 @@ onShow(() => void load())
 
 .pill__t {
   font-family: $font-cn;
-  font-size: 23rpx;
+  font-size: $cover-fs-label;
   line-height: 1;
   color: #5A7089;
 }
@@ -472,7 +480,7 @@ onShow(() => void load())
   display: block;
   margin-top: 18rpx;
   font-family: $font-cn;
-  font-size: 53rpx;
+  font-size: $cover-fs-hero;
   font-weight: $fw-bold;
   line-height: 1.2;
   letter-spacing: 0.5rpx;
@@ -483,7 +491,7 @@ onShow(() => void load())
   display: block;
   margin-top: 6rpx;
   font-family: $font-en;
-  font-size: 25rpx;
+  font-size: $cover-fs-intro;
   line-height: 1.4;
   color: $cover-text-2;
 }
@@ -516,7 +524,7 @@ onShow(() => void load())
 .hero__title {
   display: block;
   font-family: $font-en;
-  font-size: 44rpx;
+  font-size: $cover-fs-h1;
   font-weight: $fw-bold;
   line-height: 1.16;
   letter-spacing: $ls-tight;
@@ -529,7 +537,7 @@ onShow(() => void load())
   max-width: 330rpx;
   margin-top: 8rpx;
   font-family: $font-en;
-  font-size: 24rpx;
+  font-size: $cover-fs-caption;
   line-height: 1.42;
   color: $cover-text-2;
 }
@@ -555,7 +563,7 @@ onShow(() => void load())
 .stat__k {
   display: block;
   font-family: $font-en;
-  font-size: 17rpx;
+  font-size: $cover-fs-tiny;
   font-weight: $fw-medium;
   line-height: 1.25;
   letter-spacing: 0;
@@ -567,7 +575,7 @@ onShow(() => void load())
   display: block;
   margin-top: 4rpx;
   font-family: $font-en;
-  font-size: 33rpx;
+  font-size: $cover-fs-num;
   font-weight: $fw-bold;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -622,7 +630,7 @@ onShow(() => void load())
 
 .band__k {
   font-family: $font-en;
-  font-size: 23rpx;
+  font-size: $cover-fs-label;
   font-weight: $fw-bold;
   line-height: 1.1;
   color: $cover-text;
@@ -630,14 +638,14 @@ onShow(() => void load())
 
 .band__k2 {
   font-family: $font-en;
-  font-size: 17rpx;
+  font-size: $cover-fs-tiny;
   line-height: 1.2;
   color: $cover-text-2;
 }
 
 .band__v {
   font-family: $font-en;
-  font-size: 47rpx;
+  font-size: $cover-fs-band;
   font-weight: $fw-bold;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
@@ -680,6 +688,21 @@ onShow(() => void load())
   width: 174rpx;
   height: 138rpx;
 }
+.mode__target {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mode__target-ring {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $r-full;
+}
+.mode__target-ring--outer { width: 112rpx; height: 112rpx; border: 8rpx solid rgba(62, 143, 109, 0.28); }
+.mode__target-ring--middle { width: 78rpx; height: 78rpx; border: 8rpx solid rgba(62, 143, 109, 0.52); }
+.mode__target-ring--inner { width: 44rpx; height: 44rpx; border: 8rpx solid #55A989; }
+.mode__target-dot { width: 18rpx; height: 18rpx; border-radius: $r-full; background: #3E8F6D; }
 
 /* 右上角圆形箭头：白色底托 + 纯 CSS 画的箭头（不用字符 →，字体不可控） */
 .mode__arrow {
@@ -738,7 +761,7 @@ onShow(() => void load())
   display: block;
   margin-top: 2rpx;
   font-family: $font-cn;
-  font-size: 31rpx;
+  font-size: $cover-fs-h2;
   font-weight: $fw-bold;
   line-height: 1.28;
   color: $cover-text;
@@ -748,7 +771,7 @@ onShow(() => void load())
   display: block;
   margin-top: 6rpx;
   font-family: $font-en;
-  font-size: 17rpx;
+  font-size: $cover-fs-tiny;
   font-weight: $fw-semibold;
   line-height: 1.3;
   letter-spacing: 0.8rpx;
@@ -763,7 +786,7 @@ onShow(() => void load())
   display: block;
   margin-top: 10rpx;
   font-family: $font-cn;
-  font-size: 22rpx;
+  font-size: $cover-fs-small;
   line-height: 1.5;
   color: #4E6377;
 }
@@ -789,7 +812,7 @@ onShow(() => void load())
 
 .daily__tab-t {
   font-family: $font-en;
-  font-size: 19rpx;
+  font-size: $cover-fs-tag;
   font-weight: $fw-bold;
   line-height: 1;
   letter-spacing: 1.2rpx;
@@ -848,7 +871,7 @@ onShow(() => void load())
 
 .tag__t {
   font-family: $font-en;
-  font-size: 19rpx;
+  font-size: $cover-fs-tag;
   font-weight: $fw-medium;
   line-height: 1;
   letter-spacing: 0.4rpx;
@@ -864,7 +887,7 @@ onShow(() => void load())
   display: block;
   margin-top: 16rpx;
   font-family: $font-en;
-  font-size: 28rpx;
+  font-size: $cover-fs-body;
   font-weight: $fw-bold;
   line-height: 1.35;
   letter-spacing: $ls-tight;
@@ -875,7 +898,7 @@ onShow(() => void load())
   display: block;
   margin-top: 8rpx;
   font-family: $font-cn;
-  font-size: 20rpx;
+  font-size: $cover-fs-meta;
   line-height: 1.4;
   color: $cover-text-3;
 }
@@ -923,7 +946,7 @@ onShow(() => void load())
   margin-top: 26rpx;
   padding-bottom: 10rpx;
   font-family: $font-cn;
-  font-size: 20rpx;
+  font-size: $cover-fs-meta;
   line-height: $lh-tight;
   color: $cover-text-3;
 }
@@ -952,5 +975,62 @@ onShow(() => void load())
     transform: translateY(-2rpx);
     box-shadow: $cover-shadow-hover;
   }
+}
+.mock-entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 164rpx;
+  margin-top: 2rpx;
+  padding: 24rpx 30rpx;
+  border-radius: $cover-r-tile;
+  background: linear-gradient(112deg, #244D7D 0%, #397CB9 58%, #78AEE0 100%);
+  box-shadow: $cover-shadow;
+  overflow: hidden;
+}
+.mock-entry__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 72%;
+}
+.mock-entry__eyebrow {
+  padding: 5rpx 14rpx;
+  border-radius: $r-full;
+  background: rgba(255, 255, 255, 0.2);
+  font-family: $font-en;
+  font-size: $cover-fs-tiny;
+  font-weight: $fw-bold;
+  letter-spacing: 0.8rpx;
+  color: #FFFFFF;
+}
+.mock-entry__title {
+  margin-top: 9rpx;
+  font-size: $cover-fs-body;
+  color: #FFFFFF;
+  font-weight: $fw-bold;
+}
+.mock-entry__desc {
+  margin-top: 6rpx;
+  font-size: $cover-fs-meta;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.82);
+}
+.mock-entry__action {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  flex-shrink: 0;
+  padding: 12rpx 16rpx;
+  border-radius: $r-full;
+  background: rgba(255, 255, 255, 0.17);
+  font-size: $cover-fs-label;
+  font-weight: $fw-semibold;
+  color: #FFFFFF;
+}
+.mock-entry__arrow {
+  font-size: 36rpx;
+  line-height: 0.8;
 }
 </style>

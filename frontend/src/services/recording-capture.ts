@@ -235,7 +235,7 @@ export class RecordingCapture {
     const level = Math.min(1, frame.rms / 0.12)
     this.handlers.onLevel?.(level)
 
-    let floatData = new Float32Array(frame.pcm)
+    let floatData: Float32Array = new Float32Array(frame.pcm)
     const rate = this.context?.sampleRate ?? 16000
     if (Math.round(rate) !== 16000) {
       floatData = resampleFloatTo16k(floatData, rate)

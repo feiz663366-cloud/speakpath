@@ -92,6 +92,8 @@ export class VoiceCapture {
   private context: AudioContext | null = null;
   private source: MediaStreamAudioSourceNode | null = null;
   private node: AudioWorkletNode | null = null;
+  /** 静音输出让 Web Audio 持续驱动 Worklet，同时避免麦克风回放到扬声器。 */
+  private sink: GainNode | null = null;
   private config: CaptureConfig;
   private handlers: VoiceCaptureHandlers;
 
@@ -169,16 +171,20 @@ export class VoiceCapture {
     }
 
     this.source = this.context.createMediaStreamSource(this.stream);
+    this.sink = this.context.createGain();
+    this.sink.gain.value = 0;
+    this.sink.connect(this.context.destination);
     const frameSize = Math.round((this.context.sampleRate * this.config.frameMs) / 1000);
     this.node = new AudioWorkletNode(this.context, 'yanlian-capture', {
       numberOfInputs: 1,
-      numberOfOutputs: 0,
+      numberOfOutputs: 1,
       processorOptions: { frameSize },
     });
     this.node.port.onmessage = (event: MessageEvent) => {
       this.handleFrame(event.data as VoiceFrame);
     };
     this.source.connect(this.node);
+    this.node.connect(this.sink);
     this.running = true;
   }
 
@@ -321,6 +327,14 @@ export class VoiceCapture {
         /* ignore */
       }
       this.source = null;
+    }
+    if (this.sink) {
+      try {
+        this.sink.disconnect();
+      } catch {
+        /* ignore */
+      }
+      this.sink = null;
     }
     if (this.context) {
       void this.context.close();

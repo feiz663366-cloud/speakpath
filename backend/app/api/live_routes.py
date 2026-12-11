@@ -37,6 +37,7 @@ import logging
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
+from app.services import activation_service
 from app.services.asr_service import SAMPLE_RATE, asr_status, create_session, run_vosk
 from app.services.english_service import enrich_english_turn, stream_english_chat
 from app.core.config import is_dev_env, settings
@@ -250,14 +251,28 @@ class LiveCallSession:
 async def english_live(websocket: WebSocket) -> None:
     await websocket.accept()
     token = websocket.query_params.get("token")
-    if not is_dev_env():
+    user_id = "dev-local"
+    if token:
         try:
-            if not token:
-                raise ValueError("missing token")
-            verify_token(token)
+            user_id = str(verify_token(token)["sub"])
         except ValueError:
             await websocket.close(code=1008, reason="请先登录")
             return
+    elif not is_dev_env():
+        await websocket.close(code=1008, reason="请先登录")
+        return
+
+    # WebSocket 不经过 FastAPI 的 HTTP Depends，必须显式执行付费权限校验。
+    # 校验异常按拒绝处理，避免数据库故障意外开放 AI 通话。
+    try:
+        if not activation_service.is_active_user(user_id):
+            await websocket.close(code=1008, reason="NEED_ACTIVATION")
+            return
+    except Exception:  # noqa: BLE001
+        logger.exception("实时通话权限校验失败")
+        await websocket.close(code=1011, reason="权限校验暂不可用")
+        return
+
     session = LiveCallSession(websocket)
     await session.send(
         {

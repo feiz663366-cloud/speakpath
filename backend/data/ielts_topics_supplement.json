@@ -1,0 +1,417 @@
+{
+  "version": "original-practice-2026-12",
+  "families": [
+    {
+      "key": "media",
+      "part2": [
+        {
+          "id": "p2-sup-media-documentary",
+          "title": "Describe a documentary that taught you something new",
+          "cue_card": [
+            "what it was about",
+            "where you watched it",
+            "what you learned",
+            "and explain what you found surprising about it"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p2-sup-media-podcast",
+          "title": "Describe a podcast episode you found interesting",
+          "cue_card": [
+            "what the episode was about",
+            "when you listened to it",
+            "who you would recommend it to",
+            "and explain what made the episode interesting"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p2-sup-media-news-story",
+          "title": "Describe a news story that you discussed with someone",
+          "cue_card": [
+            "what the story was about",
+            "where you heard about it",
+            "who you discussed it with",
+            "and explain why the story led to a discussion"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p2-sup-media-advertisement",
+          "title": "Describe an advertisement you still remember",
+          "cue_card": [
+            "what it advertised",
+            "where you saw it",
+            "what happened in it",
+            "and explain why you still remember the advertisement"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        }
+      ],
+      "part3": [
+        {
+          "id": "p3-sup-media-documentary",
+          "asks": [
+            "Why do people enjoy documentaries?",
+            "How can viewers check whether a documentary is reliable?",
+            "How have documentaries changed in recent years?"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p3-sup-media-podcast",
+          "asks": [
+            "Why do some people prefer podcasts to videos?",
+            "What makes a good interviewer?",
+            "Should schools use podcasts as learning materials?"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p3-sup-media-news-story",
+          "asks": [
+            "How do people decide which news sources to trust?",
+            "How has social media changed the way news spreads?",
+            "What responsibilities do news organisations have?"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p3-sup-media-advertisement",
+          "asks": [
+            "What makes an advertisement memorable?",
+            "Should advertising aimed at children be restricted?",
+            "How do advertisements influence consumer choices?"
+          ],
+          "source": "original-practice"
+        }
+      ]
+    },
+    {
+      "key": "study",
+      "part2": [
+        {
+          "id": "p2-sup-study-group-project",
+          "title": "Describe a group project you learned from",
+          "cue_card": [
+            "what the project involved",
+            "who you worked with",
+            "what your role was",
+            "and explain what you learned from working with the group"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p2-sup-study-practical-course",
+          "title": "Describe a practical course you would like to take",
+          "cue_card": [
+            "what the course teaches",
+            "where you would take it",
+            "what you would need to prepare",
+            "and explain why you would like to take the course"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p2-sup-study-feedback",
+          "title": "Describe a time when feedback helped you improve",
+          "cue_card": [
+            "what you were learning",
+            "who gave you feedback",
+            "what you changed afterwards",
+            "and explain why the feedback was useful"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p2-sup-study-study-place",
+          "title": "Describe a place where you can study effectively",
+          "cue_card": [
+            "where it is",
+            "when you study there",
+            "what facilities it has",
+            "and explain why you can concentrate well there"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        }
+      ],
+      "part3": [
+        {
+          "id": "p3-sup-study-group-project",
+          "asks": [
+            "What can students learn from group projects?",
+            "How should teachers assess individual contributions?",
+            "How can groups resolve disagreements fairly?"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p3-sup-study-practical-course",
+          "asks": [
+            "Why do adults return to education?",
+            "How can schools balance practical skills and theory?",
+            "Some people think qualifications matter more than skills. Do you agree?"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p3-sup-study-feedback",
+          "asks": [
+            "What makes feedback useful?",
+            "Why can criticism be difficult to accept?",
+            "How can teachers encourage students to learn from mistakes?"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p3-sup-study-study-place",
+          "asks": [
+            "How does the learning environment affect concentration?",
+            "Why do some students prefer studying alone?",
+            "How has technology changed study habits?"
+          ],
+          "source": "original-practice"
+        }
+      ]
+    },
+    {
+      "key": "tech",
+      "part2": [
+        {
+          "id": "p2-sup-tech-useful-app",
+          "title": "Describe an app that helps you organise your life",
+          "cue_card": [
+            "what the app does",
+            "how you learned about it",
+            "how often you use it",
+            "and explain why you find the app useful"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p2-sup-tech-device-repair",
+          "title": "Describe a time when you repaired a device or had it repaired",
+          "cue_card": [
+            "what the device was",
+            "what went wrong",
+            "how the problem was solved",
+            "and explain how you felt about the repair"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p2-sup-tech-digital-skill",
+          "title": "Describe a digital skill you learned recently",
+          "cue_card": [
+            "what the skill was",
+            "how you learned it",
+            "what you have used it for",
+            "and explain why this skill is useful to you"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p2-sup-tech-technology-break",
+          "title": "Describe a time when you spent a day without using your phone",
+          "cue_card": [
+            "when it happened",
+            "what you did instead",
+            "whether it was difficult",
+            "and explain how you felt about not using your phone"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        }
+      ],
+      "part3": [
+        {
+          "id": "p3-sup-tech-useful-app",
+          "asks": [
+            "Why do people rely on apps to organise their lives?",
+            "What are the disadvantages of storing personal information online?",
+            "How can technology companies make their products easier to use?"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p3-sup-tech-device-repair",
+          "asks": [
+            "Why do people replace devices rather than repair them?",
+            "What could encourage people to repair electronic products?",
+            "Should manufacturers provide spare parts for older products?"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p3-sup-tech-digital-skill",
+          "asks": [
+            "Which digital skills are useful at work?",
+            "How can older people be supported in learning new technology?",
+            "Will schools need to change the way they teach digital skills?"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p3-sup-tech-technology-break",
+          "asks": [
+            "Why do people find it hard to stop checking their phones?",
+            "Should workplaces set limits on after-hours messages?",
+            "How has mobile technology changed family life?"
+          ],
+          "source": "original-practice"
+        }
+      ]
+    },
+    {
+      "key": "society",
+      "part2": [
+        {
+          "id": "p2-sup-society-community-event",
+          "title": "Describe a community event you took part in",
+          "cue_card": [
+            "where the event took place",
+            "who organised it",
+            "what you did there",
+            "and explain how the event benefited the community"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p2-sup-society-public-service",
+          "title": "Describe a public service you have found useful",
+          "cue_card": [
+            "what the service is",
+            "when you used it",
+            "who provides it",
+            "and explain why you found the service useful"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p2-sup-society-environment-action",
+          "title": "Describe something you did to reduce waste",
+          "cue_card": [
+            "what you did",
+            "when you started doing it",
+            "who else was involved",
+            "and explain why you think this action is worthwhile"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p2-sup-society-neighbour-help",
+          "title": "Describe a time when neighbours helped each other",
+          "cue_card": [
+            "who was involved",
+            "what help was needed",
+            "what happened afterwards",
+            "and explain why this support was important"
+          ],
+          "challenge": [
+            "fc",
+            "lr"
+          ],
+          "source": "original-practice"
+        }
+      ],
+      "part3": [
+        {
+          "id": "p3-sup-society-community-event",
+          "asks": [
+            "Why are local events important for communities?",
+            "How can organisers encourage more people to participate?",
+            "How have community activities changed in recent years?"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p3-sup-society-public-service",
+          "asks": [
+            "How should governments decide which public services to fund?",
+            "What makes a public service accessible to everyone?",
+            "Some people believe public services should always be free. Do you agree?"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p3-sup-society-environment-action",
+          "asks": [
+            "Why is it difficult for people to reduce waste?",
+            "What can local governments do to improve recycling?",
+            "How can businesses reduce unnecessary packaging?"
+          ],
+          "source": "original-practice"
+        },
+        {
+          "id": "p3-sup-society-neighbour-help",
+          "asks": [
+            "Why is trust between neighbours important?",
+            "How does living in a large city affect relationships between neighbours?",
+            "What could encourage people to help others in their community?"
+          ],
+          "source": "original-practice"
+        }
+      ]
+    }
+  ]
+}

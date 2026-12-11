@@ -23,6 +23,8 @@ from app.main import app
 from app.services import ielts_service
 from app.services.activation_service import require_active_user
 from app.services.auth_service import issue_token
+from app.core.config import settings
+from starlette.websockets import WebSocketDisconnect
 
 client = TestClient(app)
 
@@ -84,6 +86,7 @@ def test_require_active_user_allows_dev_bypass():
         ("post", "/api/v1/ielts/asr/session", {}),
         ("post", "/api/v1/ielts/evaluate", EVALUATE_BODY),
         ("get", "/api/v1/ielts/records", None),
+        ("get", "/api/v1/ielts/stats", None),
         ("get", "/api/v1/ielts/records/whatever", None),
     ],
 )
@@ -128,3 +131,28 @@ def test_decision_endpoints_stay_readable():
 def test_dev_local_still_passes_the_gate():
     """开发环境匿名账号（dev-local）能进：否则本地一条接口都调不通。"""
     assert client.get("/api/v1/ielts/topics").status_code == 200
+
+
+def test_dev_local_activation_status_matches_training_quota():
+    """首页身份状态与本地开发训练权限保持一致。"""
+    me = client.get("/api/v1/auth/me").json()
+    quota = client.get("/api/v1/ielts/quota").json()
+
+    assert me["activated"] is True
+    assert me["activation_required"] is False
+    assert quota["activated"] is True
+    assert quota["unlimited"] is True
+
+
+def test_live_websocket_rejects_unactivated_authenticated_user(monkeypatch):
+    """实时通话 WebSocket 与训练 HTTP 接口执行同一激活权限检查。"""
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr("app.api.live_routes.activation_service.is_active_user", lambda _user_id: False)
+    token = issue_token("qa-live-unactivated", "qa-live-openid")
+
+    with pytest.raises(WebSocketDisconnect) as exc:
+        with client.websocket_connect(f"/api/v1/english/live?token={token}") as websocket:
+            websocket.receive_json()
+
+    assert exc.value.code == 1008
+    assert exc.value.reason == "NEED_ACTIVATION"
