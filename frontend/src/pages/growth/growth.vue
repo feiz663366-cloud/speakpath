@@ -101,7 +101,7 @@ onShow(load)
 </template>
 
 <style lang="scss" scoped>
-.page { min-height: 100vh; padding: 72rpx 40rpx 160rpx; box-sizing: border-box; background: $paper-100; }
+.page { min-height: 100vh; padding: 72rpx 40rpx 160rpx; box-sizing: border-box; background: $bg-page; }
 .head { text-align: center; margin-bottom: 56rpx; }
 .head__title { font-family: $font-cn; font-size: 44rpx; font-weight: $fw-semibold; color: $ink-900; }
 .tabs { display: flex; gap: 4rpx; padding: 6rpx; margin-bottom: 24rpx; overflow: hidden; background: $paper-200; border-radius: $r-0; }

@@ -31,7 +31,7 @@ export default {
    ============================================================ */
 page {
   /* 颜色变量：为未来反色/换肤预留，只覆盖这一层即可 */
-  --c-bg: #EAF2F7;
+  --c-bg: #FFFFFF;
   --c-surface: #F7FBFD;
   --c-raised: #FFFFFF;
   --c-sunken: #DCE9F0;

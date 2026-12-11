@@ -54,7 +54,7 @@ $sun-300: #F4D58D;
 $sun-500: #E8BE5E;
 
 /* ---------- 3. 语义别名（组件里只用这一层） ---------- */
-$bg-page: $paper-100;
+$bg-page: $paper-000; /* 2026-12：除首页外全站改纯白底（首页走 $cover-bg） */
 $bg-surface: $paper-050;
 $bg-raised: $paper-000;
 $bg-sunken: $paper-200;
