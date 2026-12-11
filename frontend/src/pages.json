@@ -70,7 +70,8 @@
       "path": "pages/topic-detail/topic-detail",
       "style": {
         "navigationBarTitleText": "题目",
-        "navigationBarBackgroundColor": "#EAF2F7"
+        "navigationBarBackgroundColor": "#FFFFFF",
+        "backgroundColor": "#FFFFFF"
       }
     },
     {

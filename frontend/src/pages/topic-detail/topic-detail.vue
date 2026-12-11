@@ -173,6 +173,9 @@ const back = () => {
 <style lang="scss" scoped>
 .detail {
   @include page-shell;
+  /* 这一页用纯白底：长段英文在 #EAF2F7 上偏灰，纯白更像纸质题册，字也更清楚。
+     page-shell 默认给的是 $bg-page，这里显式覆盖。 */
+  background: $paper-000;
   /* 底部留出固定翻页条的高度，否则最后一行字会被它压住 */
   padding: $page-top $page-x calc(190rpx + env(safe-area-inset-bottom));
 }
@@ -305,7 +308,8 @@ const back = () => {
   font-size: $fs-label;
   font-weight: $fw-medium;
   letter-spacing: $ls-wide;
-  color: $cover-blue;
+  /* 纯白底上不用亮蓝，降到深灰蓝：区块标签不该抢题目的注意力 */
+  color: $cover-text-2;
 }
 
 .answer {
@@ -361,8 +365,10 @@ const back = () => {
   display: flex;
   align-items: center;
   padding: $sp-3 $sp-4;
+  border: 1rpx solid $paper-300;
   border-radius: $r-full;
-  background: $cover-tint-blue;
+  /* 白底 + 淡灰描边：纯白页面上实心浅蓝会浮起来，描边保留点按范围又不抢眼 */
+  background: $paper-000;
 }
 
 .pager__btn--pressed {
