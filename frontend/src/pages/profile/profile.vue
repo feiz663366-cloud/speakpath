@@ -23,11 +23,21 @@ const memberTitle = computed(() => {
   return status.value.is_permanent ? '永久会员' : '已激活'
 })
 
+const PART_CN: Record<string, string> = { p1: 'Part 1', p2: 'Part 2', p3: 'Part 3' }
+
+/**
+ * 会员范围文案。
+ *
+ * SKU 化之后不能再一律写「全部训练已解锁」——只买了 Part 2 的人看到那句话，
+ * 回头在题库里撞见 Part 1 是锁的，就会认为产品坏了。
+ */
 const memberSub = computed(() => {
-  if (!status.value) return ''
-  if (!status.value.activated) return '输入激活码即可解锁全部训练'
-  if (status.value.is_permanent) return '全部训练已解锁 · 永久有效'
-  return `全部训练已解锁 · 有效期至 ${formatExpireCn(status.value.vip_expire_at)}`
+  const s = status.value
+  if (!s) return ''
+  if (!s.activated) return '输入激活码即可解锁训练'
+  const parts = (s.scope ?? ['p1', 'p2', 'p3']).map((p) => PART_CN[p]).filter(Boolean)
+  const head = parts.length >= 3 ? '全部训练已解锁' : parts.length ? `已解锁 ${parts.join('、')}` : '已激活'
+  return s.is_permanent ? `${head} · 永久有效` : `${head} · 有效期至 ${formatExpireCn(s.vip_expire_at)}`
 })
 
 /** 累计训练 = 中文训练次数（开关打开时才计入）+ 雅思次数 */
