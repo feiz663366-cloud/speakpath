@@ -12,3 +12,7 @@ tencentcloud-sdk-python>=3.0.1300
 # 浏览器自带的 speechSynthesis 是逐词拼接的机械音，读题会毁掉「模拟考场」的可信度。
 # 走不通时自动回退到上面的腾讯云 TTS（需在 .env 配 TENCENT_SECRET_ID/KEY）。
 edge-tts>=7.0.0
+
+# 英文口语识别（本地模型，纯 CPU）。代码里 asr_en_service 直接 import，
+# 之前漏在清单外：全新环境 pip install 后一调语音接口就 ImportError。
+vosk>=0.3.45
