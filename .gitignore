@@ -50,3 +50,6 @@ docs/art/*.svg
 # 验收产物：Playwright 截图/报告、后端验收日志（不入库）
 frontend/test-results/
 backend/*.log
+
+# 网页版前端构建产物（由 frontend/dist/build/h5 拷贝而来，不入库）
+backend/h5/

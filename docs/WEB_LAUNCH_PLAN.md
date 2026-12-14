@@ -48,41 +48,63 @@
 
 ### 0 期：今晚就能发链接（0 元，0 新代码）
 
+> **状态：已落地并通过验收（2026-12-14）。** 三个接口都通、浏览器全链路走完：
+> 激活码登录 → 首页 → 题库 → 单题页，9 个请求全部同源 200。
+
 **做法**：后端顺手把 H5 静态文件一起托管（同源），再用 Cloudflare 快速隧道把 `8000` 端口暴露出去。
 
 同源的好处：不用配 CORS、不用两个域名、隧道域名变了前端也不用重新构建。
 
-需要一处小改（约 20 行）：
+实际改动（三处，都不是新功能）：
+
+1. `frontend/src/services/env.ts`——只在**生产的 H5 包**里把接口地址取成 `window.location.origin`：
 
 ```ts
-// frontend/src/services/env.ts
-// H5 走同源，小程序端保持原样（没有 window）
-const DEFAULT_BASE_URL = typeof window !== 'undefined'
-  ? `${window.location.origin}/api/v1`
-  : 'http://127.0.0.1:8000/api/v1'
+const isProdH5 = meta.PROD === true && typeof window !== 'undefined' && !!window.location?.origin
+const DEFAULT_BASE_URL = isProdH5 ? `${window.location.origin}/api/v1` : 'http://127.0.0.1:8000/api/v1'
 ```
 
-后端挂静态目录（`app/main.py` 末尾）：
+   开发时页面在 5173、后端在 8000，同源会把请求打到没有后端的 5173 上，所以不能用 `typeof window` 一个条件判断；小程序端则根本没有 `window`。
+
+2. `frontend/vite.config.ts`——构建守卫改成只管小程序：
+
+```ts
+const platform = process.env.UNI_PLATFORM || ''
+if (mode === 'production' && platform !== 'h5') validateProductionApiBase(...)
+```
+
+   守卫的初衷是「别让小程序带着 127.0.0.1 上架」，那个地址是烘进包里的。H5 同源后地址跟着访问者走，没有可校验的域名，拦它反而要编一个假域名去骗自己的检查。
+
+3. `backend/app/main.py`——挂静态目录，`/healthz` 探活：
 
 ```python
-from fastapi.staticfiles import StaticFiles
-app.mount('/', StaticFiles(directory='h5', html=True), name='h5')
+_h5_dir = Path(__file__).resolve().parents[1] / "h5"
+if (_h5_dir / "index.html").is_file():
+    app.mount("/", StaticFiles(directory=str(_h5_dir), html=True), name="h5")
 ```
+
+   **坑**：挂载点必须是最后一个注册的路由。Starlette 按注册顺序匹配，`/` 会吞掉后面注册的一切——`/healthz` 一开始写在挂载之后，直接 404。
 
 启动与暴露：
 
 ```bash
-# 1. 构建 H5（生产守卫要求 https，但同源改造后可用占位域名过校验）
-cd frontend && VITE_API_BASE_URL=https://placeholder.local/api/v1 npm run build:h5
-cp -r dist/build/h5 ../backend/h5
+# 1. 构建 H5 并把产物拷到后端静态目录（backend/h5 已在 .gitignore）
+cd frontend && npm run build:h5 && cp -r dist/build/h5 ../backend/h5
 
-# 2. 启后端（必须 0.0.0.0）
+# 2. 启后端（必须 0.0.0.0，否则隧道连不进来）
 cd ../backend && ./.venv/Scripts/python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-# 3. 开隧道（另开一个窗口，装一次 cloudflared）
+# 3. 开隧道（另开一个窗口，cloudflared 装一次即可）
 cloudflared tunnel --url http://localhost:8000
 # 输出形如 https://xxx-yyy-zzz.trycloudflare.com —— 这就是发给别人点开的地址
 ```
+
+本机自测：浏览器直接开 `http://localhost:8000`，页面和接口是同一个端口，不需要另起前端服务。
+
+**两个本机环境坑**（都踩过）：
+
+- 这台机器的 shell 里有 `http_proxy=127.0.0.1:54811`，`curl localhost` 会走代理拿到 502 → 测本机服务要加 `--noproxy '*'`；
+- uvicorn 绑 `0.0.0.0` 只监听 IPv4，用 `nohup ... &` 挂会在 shell 退出时一起死掉，要么留一个终端窗口，要么用进程管理器常驻。
 
 **注意**：隧道地址每次重启都会变，重启后要重新发链接。验证期够用，别在这上面花时间。
 

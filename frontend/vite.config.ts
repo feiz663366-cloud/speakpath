@@ -15,7 +15,10 @@ export default defineConfig(({ mode }) => {
   // 副作用（明确接受）：默认构建的产物里没有完整报告形态，
   // 报告页视觉验收在 `VITE_ENABLE_PREVIEW=1 npm run build:h5` 的验收包里做。
   const env = loadEnv(mode, process.cwd(), '')
-  if (mode === 'production') {
+  // 守卫只管小程序：小程序的接口地址是**烘进包里**的，漏配就会带着 127.0.0.1 上架。
+  // H5 生产包走同源（见 services/env.ts），地址跟着访问者走，没有可校验的域名。
+  const platform = process.env.UNI_PLATFORM || ''
+  if (mode === 'production' && platform !== 'h5') {
     validateProductionApiBase(env.VITE_API_BASE_URL || process.env.VITE_API_BASE_URL || '')
   }
   const enablePreview = env.VITE_ENABLE_PREVIEW === '1'

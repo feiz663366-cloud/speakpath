@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.core.preflight import run_preflight
 from app.api.routes import router
@@ -78,6 +80,32 @@ app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(admin_router, prefix=settings.api_prefix)
 app.include_router(ielts_router, prefix=settings.api_prefix)
 
-@app.get("/")
-async def root():
-    return {"message": "言练 AI API 已启动", "docs": "/docs", "version": "0.4.0"}
+
+@app.get("/healthz")
+async def healthz():
+    """探活用，不依赖数据库。给隧道 / 容器平台判活。"""
+    return {"status": "ok", "web": (_h5_dir / "index.html").is_file()}
+
+
+# 网页版：把前端构建产物（frontend/dist/build/h5）挂到根路径，一个端口同时给页面和接口。
+#
+# 为什么这么做：网页版要用 Cloudflare 快速隧道暴露出去，隧道地址每次重启都变。
+# 如果页面和接口分居两个域名，每换一次地址就得重新构建前端；同源之后页面跟着
+# 访问者自己的地址走，换隧道不用动代码，也彻底没有跨域问题。
+#
+# 挂载必须在**所有**路由之后（含 /healthz）：Starlette 按注册顺序匹配，`/` 这个
+# 挂载点会吞掉后面注册的一切，先注册的先命中才轮不到它抢 /api/v1 和 /healthz。
+_h5_dir = Path(__file__).resolve().parents[1] / "h5"
+if (_h5_dir / "index.html").is_file():
+    app.mount("/", StaticFiles(directory=str(_h5_dir), html=True), name="h5")
+else:
+
+    @app.get("/")
+    async def root():
+        return {"message": "言练 AI API 已启动", "docs": "/docs", "version": "0.4.0"}
+
+
+@app.get("/healthz")
+async def healthz():
+    """给隧道 / 容器平台探活用，不依赖数据库。"""
+    return {"status": "ok", "web": (_h5_dir / "index.html").is_file()}
