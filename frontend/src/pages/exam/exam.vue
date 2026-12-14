@@ -19,7 +19,7 @@
 import { computed, ref } from 'vue'
 import { onBackPress, onHide, onLoad, onUnload } from '@dcloudio/uni-app'
 import { ieltsApi, fmtClock, REPORT_CACHE_KEY, type QuotaSnapshot, type SessionPartInput } from '../../services/ielts-api'
-import { handleActivationError } from '../../services/http'
+import { handleActivationError, handleScopeError } from '../../services/http'
 import { RecordingCapture, arrayBufferToBase64 } from '../../services/recording-capture'
 import { SpeechPlayer } from '../../services/speech-playback'
 import { emptyScript, fetchExamScript, type ExamScript } from '../../services/exam-scripts'
@@ -348,6 +348,7 @@ const startCapture = async () => {
     const session = await ieltsApi.createSession()
     sessionId = session.session_id
   } catch (error) {
+    if (handleScopeError(error)) return
     if (handleActivationError(error)) return
     errorText.value = `识别服务未就绪：${(error as Error).message}`
     hintText.value = errorText.value
@@ -429,6 +430,7 @@ const finalizeSlot = async (slot: Slot) => {
       recordedSessions.push({ session_id: sid, part: slot.part })
     }
   } catch (error) {
+    if (handleScopeError(error)) return
     if (handleActivationError(error)) return
     // 转写失败不阻塞流程（IA §4.1 M4）：标记后继续下一题，可在校对页补录 1 次
     slot.status = 'asr_failed'
@@ -570,6 +572,7 @@ const generate = async () => {
     uni.redirectTo({ url: '/pages/report/report' })
   } catch (error) {
     clearInterval(noteTimer)
+    if (handleScopeError(error)) return
     if (handleActivationError(error)) return
     phase.value = 'error'
     errorKind.value = 'evaluate'
@@ -587,6 +590,7 @@ const reloadScript = async () => {
     queueIndex.value = 0
     phase.value = 'brief'
   } catch (error) {
+    if (handleScopeError(error)) return
     if (handleActivationError(error)) return
     phase.value = 'error'
     errorKind.value = 'load'
@@ -757,6 +761,7 @@ onLoad(async (options: any) => {
   try {
     script.value = await fetchExamScript(mode.value, requestedScriptId)
   } catch (error) {
+    if (handleScopeError(error)) return
     if (handleActivationError(error)) return
     phase.value = 'error'
     errorKind.value = 'load'

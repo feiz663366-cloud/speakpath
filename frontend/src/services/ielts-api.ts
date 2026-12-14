@@ -602,6 +602,8 @@ export function daysToExam(examDate?: string): number | null {
 export type QuotaSnapshot = {
   activated: boolean
   unlimited: boolean
+  /** 当前会员可练的 Part（['p1','p2']）。缺省视为全量，兼容旧后端 */
+  scope?: string[]
   mock_total: number | null
   mock_left: number | null
   drill_total: number | null

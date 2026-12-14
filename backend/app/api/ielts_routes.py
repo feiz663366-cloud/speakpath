@@ -859,8 +859,15 @@ async def put_prefs(request: PrefsRequest, user: dict = Depends(current_user)):
 
 @router.get("/quota")
 async def get_quota(user: dict = Depends(current_user)):
+    """额度快照 + 可用范围。
+
+    scope 一起下发是因为首页要在“点进去之前”就知道哪张卡能不能进——
+    否则用户点了「问答模式」被 403 弹回来，才知道自己没买 Part 1。
+    """
     activated = await run_in_threadpool(activation_service.is_active_user, user["id"])
-    return await run_in_threadpool(ielts_service.quota, user["id"], activated)
+    snapshot = await run_in_threadpool(ielts_service.quota, user["id"], activated)
+    status = await run_in_threadpool(activation_service.get_status, user["id"])
+    return {**snapshot, "scope": status["scope"]}
 
 
 @router.get("/status")

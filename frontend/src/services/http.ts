@@ -89,6 +89,12 @@ export async function authRequest<T>(options: Options): Promise<T> {
           reject(new ApiError('尚未激活', 403, NEED_ACTIVATION))
           return
         }
+        // 会员范围不含这个 Part：code 保留原始串（NEED_SCOPE:p2），页面据此给「去激活」引导
+        if (typeof detail === 'string' && detail.startsWith('NEED_SCOPE:')) {
+          const part = detail.slice('NEED_SCOPE:'.length)
+          reject(new ApiError(`该部分未解锁（${part.toUpperCase()}）`, 403, detail))
+          return
+        }
         // 网页版令牌过期（有效期默认 30 天）：清掉本地令牌送回登录页，
         // 否则用户会卡在「每个页面都报请求失败」但不知道要重新登录。
         if (status === 401 && isWeb()) {
@@ -121,5 +127,28 @@ export async function authRequest<T>(options: Options): Promise<T> {
 export function handleActivationError(error: unknown): boolean {
   if (!isNeedActivation(error)) return false
   uni.navigateTo({ url: '/pages/activate/activate' })
+  return true
+}
+
+/**
+ * 会员范围不含当前 Part 的统一处理。
+ *
+ * 和「尚未激活」分开：这两种情况都要引导去激活，但文案不同——
+ * 对已付费但只买了 P1 的人说「请先激活」会被当成 bug。
+ * code 形如 `NEED_SCOPE:p2`，取冒号后面的部分做文案。
+ */
+export function handleScopeError(error: unknown): boolean {
+  const code = (error as { code?: unknown })?.code
+  if (typeof code !== 'string' || !code.startsWith('NEED_SCOPE:')) return false
+  const part = code.slice('NEED_SCOPE:'.length).toUpperCase()
+  uni.showModal({
+    title: `${part} 未解锁`,
+    content: `当前会员范围不含 ${part}。未解锁的部分仍可浏览题目，激活后可练习与评分。`,
+    confirmText: '去激活',
+    cancelText: '返回',
+    success: (res) => {
+      if (res.confirm) uni.navigateTo({ url: '/pages/activate/activate' })
+    },
+  })
   return true
 }

@@ -199,8 +199,32 @@ const goExam = (query: Record<string, string>) => {
  * 卡片本身仍然可见可点（点下去是提示，不是静默失效——静默失效用户会以为坏了）。
  * query 只拼有内容的键，没有 query 就不挂问号。
  */
+const scopeList = computed<string[]>(() => quotaSnapshot.value?.scope ?? ['p1', 'p2', 'p3'])
+
+/**
+ * 只有「考官问答」这张卡属于支部内训练（drill_p1）；
+ * 另外三个（自由对话 / 日常聊天 / 听力）不属于雅思 Part，所有 SKU 都含，见产品裁定 2026-12-14。
+ */
+const isModeLocked = (mode: HomeMode) => mode.key === 'qa' && !scopeList.value.includes('p1')
+
+const promptScope = () => {
+  uni.showModal({
+    title: 'Part 1 未解锁',
+    content: '当前会员范围不含 Part 1。触摸可浏览题库，激活后可练习与评分。',
+    confirmText: '去激活',
+    cancelText: '知道了',
+    success: (res) => {
+      if (res.confirm) uni.navigateTo({ url: '/pages/activate/activate' })
+    },
+  })
+}
+
 const openMode = async (mode: HomeMode) => {
   if (!(await promptActivation())) return
+  if (isModeLocked(mode)) {
+    promptScope()
+    return
+  }
   const query = Object.entries(mode.query || {})
     .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
     .join('&')
@@ -213,8 +237,23 @@ const openDaily = async () => {
   goExam(daily.value.scriptId ? { mode: daily.value.mode, script: daily.value.scriptId } : { mode: daily.value.mode })
 }
 
+/** 完整模考跨 Part 1/2/3，缺任何一个都不给进——半套模考算出来的分数会失真 */
+const mockLocked = computed(() => ['p1', 'p2', 'p3'].some((p) => !scopeList.value.includes(p)))
+
 const openMock = async () => {
   if (!(await promptActivation())) return
+  if (mockLocked.value) {
+    uni.showModal({
+      title: '完整模考未解锁',
+      content: '完整模考需要 Part 1、2、3 全部范围。当前会员范围不足，激活后可参加。',
+      confirmText: '去激活',
+      cancelText: '知道了',
+      success: (res) => {
+        if (res.confirm) uni.navigateTo({ url: '/pages/activate/activate' })
+      },
+    })
+    return
+  }
   goExam({ mode: 'mock' })
 }
 
@@ -300,7 +339,7 @@ onShow(() => void load())
           v-for="mode in HOME_MODES"
           :key="mode.key"
           class="mode"
-          :class="`mode--${mode.theme}`"
+          :class="[`mode--${mode.theme}`, { 'mode--locked': isModeLocked(mode) }]"
           hover-class="mode--pressed"
           :hover-stay-time="80"
           @click="openMode(mode)"
@@ -320,16 +359,17 @@ onShow(() => void load())
           <text class="mode__title">{{ mode.label }}</text>
           <text class="mode__en" :class="`mode__en--${mode.theme}`">{{ mode.en }}</text>
           <text class="mode__desc">{{ mode.desc }}</text>
+          <text v-if="isModeLocked(mode)" class="mode__lock">未解锁 · 激活后可练</text>
         </view>
       </view>
 
-      <view class="mock-entry" hover-class="daily--pressed" @click="openMock">
+      <view class="mock-entry" :class="{ 'mock-entry--locked': mockLocked }" hover-class="daily--pressed" @click="openMock">
         <view class="mock-entry__copy">
           <text class="mock-entry__eyebrow">FULL MOCK TEST</text>
           <text class="mock-entry__title">完整雅思口语模考</text>
           <text class="mock-entry__desc">模拟真实考试流程，完成 Part 1、2、3</text>
         </view>
-        <view class="mock-entry__action"><text>开始模考</text><text class="mock-entry__arrow">›</text></view>
+        <view class="mock-entry__action"><text>{{ mockLocked ? '未解锁' : '开始模考' }}</text><text class="mock-entry__arrow">›</text></view>
       </view>
 
       <!-- 每日口语挑战 -->
@@ -676,6 +716,25 @@ onShow(() => void load())
 .mode--green { background: $cover-grad-green; }
 .mode--purple { background: $cover-grad-purple; }
 
+/* 会员范围不含这张卡对应的 Part：整卡降一档、藏起箭头，底部写清原因。
+   仍可点击——点下去弹「去激活」，而不是静默失效（静默失效用户会以为坏了）。 */
+.mode--locked {
+  opacity: 0.55;
+}
+
+.mode--locked .mode__arrow {
+  display: none;
+}
+
+.mode__lock {
+  display: block;
+  margin-top: 8rpx;
+  font-family: $font-cn;
+  font-size: 20rpx;
+  line-height: 1.4;
+  color: $cover-text-3;
+}
+
 .mode--pressed {
   transform: translateY(2rpx) scale(0.985);
   box-shadow: 0 4rpx 12rpx rgba(31, 58, 90, 0.06);
@@ -989,6 +1048,11 @@ onShow(() => void load())
   box-shadow: $cover-shadow;
   overflow: hidden;
 }
+/* 范围不足时不能考完整模考：整块降一档，按钮文字改成「未解锁」 */
+.mock-entry--locked {
+  opacity: 0.55;
+}
+
 .mock-entry__copy {
   display: flex;
   flex-direction: column;
