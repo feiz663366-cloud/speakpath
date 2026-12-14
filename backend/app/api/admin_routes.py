@@ -30,6 +30,10 @@ class GenerateRequest(BaseModel):
     plan_name: str | None = Field(default=None, max_length=32)
     batch: str | None = Field(default=None, max_length=64)
     note: str | None = Field(default=None, max_length=200)
+    # 可用范围：p1 / p2 / p3 / p1p2 / p2p3 / p1p3 / p1p2p3；不给＝全量
+    scope: str | None = Field(default=None, max_length=16)
+    # 统一到期日（季卡），如 2027-04-30 23:59:59；给了就忽略 plan_days
+    fixed_expire_at: str | None = Field(default=None, max_length=19)
 
 
 class RevokeRequest(BaseModel):
@@ -45,6 +49,8 @@ def generate_codes(request: GenerateRequest, _: None = Depends(_guard)):
             plan_name=request.plan_name,
             batch=request.batch,
             note=request.note,
+            scope=request.scope,
+            fixed_expire_at=request.fixed_expire_at,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -52,6 +58,8 @@ def generate_codes(request: GenerateRequest, _: None = Depends(_guard)):
         "count": len(codes),
         "plan_days": request.plan_days,
         "plan_name": request.plan_name or ("永久卡" if request.plan_days == 0 else f"{request.plan_days} 天卡"),
+        "scope": activation_service.normalize_scope(request.scope) or activation_service.SCOPE_ALL,
+        "fixed_expire_at": request.fixed_expire_at,
         "codes": codes,
     }
 

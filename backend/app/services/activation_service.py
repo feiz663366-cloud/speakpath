@@ -36,6 +36,42 @@ PERMANENT_EXPIRE_AT = "9999-12-31 23:59:59"
 MAX_FAIL_PER_USER = 5
 LOCK_SECONDS = 600
 
+# ---- 会员可用范围（SKU）--------------------------------------------------
+# 7 个 SKU 都是这三种 Part 的组合：p1 / p2 / p3 / p1p2 / p2p3 / p1p3 / p1p2p3。
+# 存库统一成「有序逗号串」（"p1,p3"），对外 API 再转成数组。
+# 非雅思功能（对话/日常聊天/听力）不受 scope 限制，由 require_active_user 单独把着。
+PART_KEYS = ("p1", "p2", "p3")
+SCOPE_ALL = "p1,p2,p3"
+
+
+def normalize_scope(raw: str | None) -> str:
+    """把各种写法统一成「p1,p2」这种有序逗号串。
+
+    接受 'p1p2'（SKU 写法）、'p1,p2'、['p1','p2']、'all'。无法识别的返回空串。
+    """
+    if not raw:
+        return ""
+    text = str(raw).lower().replace(" ", "").replace("[", "").replace("]", "").replace("'", "")
+    if text in ("all", "*", "p1p2p3"):
+        return SCOPE_ALL
+    picked = [p for p in PART_KEYS if p in text]
+    return ",".join(picked)
+
+
+def scope_list(raw: str | None) -> list[str]:
+    s = normalize_scope(raw)
+    return s.split(",") if s else []
+
+
+def has_part(raw: str | None, part: str) -> bool:
+    return part in scope_list(raw)
+
+
+def merge_scope(current: str | None, incoming: str | None) -> str:
+    """两张码叠加时取并集：先买 P1 再买 P2，结果是 P1P2。"""
+    return normalize_scope(f"{normalize_scope(current)}{normalize_scope(incoming)}")
+
+
 # 进程内失败计数：user_id -> (次数, 首次失败时间)
 # 只用于防在线爆破，不是安全边界，重启丢失可接受。
 _fail_state: dict[str, tuple[int, datetime]] = {}
@@ -75,9 +111,20 @@ def init_activation_db() -> None:
             conn.execute("ALTER TABLE activation_codes ADD COLUMN pin_hash TEXT")
         if "activated_via" not in code_cols:
             conn.execute("ALTER TABLE activation_codes ADD COLUMN activated_via TEXT")
+        if "scope" not in code_cols:
+            conn.execute("ALTER TABLE activation_codes ADD COLUMN scope TEXT")
+        if "fixed_expire_at" not in code_cols:
+            conn.execute("ALTER TABLE activation_codes ADD COLUMN fixed_expire_at TEXT")
         columns = {row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
         if "vip_expire_at" not in columns:
             conn.execute("ALTER TABLE users ADD COLUMN vip_expire_at TEXT")
+        if "scope" not in columns:
+            conn.execute("ALTER TABLE users ADD COLUMN scope TEXT")
+        # 迁移：SKU 之前激活过的老用户没有 scope，按「全量」补齐，否则一夜之间被降权
+        conn.execute(
+            "UPDATE users SET scope = ? WHERE scope IS NULL AND vip_expire_at IS NOT NULL",
+            (SCOPE_ALL,),
+        )
         conn.commit()
 
 
@@ -109,8 +156,15 @@ def create_codes(
     plan_name: str | None = None,
     batch: str | None = None,
     note: str | None = None,
+    scope: str | None = None,
+    fixed_expire_at: str | None = None,
 ) -> list[str]:
-    """批量生成激活码。plan_days=0 表示永久。"""
+    """批量生成激活码。
+
+    plan_days=0 表示永久；fixed_expire_at 非空表示「统一到期日」的季卡
+    （两者同时给时以 fixed_expire_at 为准，天数被忽略）。
+    scope 是可用范围：p1 / p2 / p3 / p1p2 / p2p3 / p1p3 / p1p2p3，不给则全量。
+    """
     if count <= 0:
         return []
     if count > 500:
@@ -119,6 +173,7 @@ def create_codes(
         raise ValueError("plan_days 不能为负")
 
     init_activation_db()
+    scope_norm = normalize_scope(scope) or SCOPE_ALL
     label = plan_name or ("永久卡" if plan_days == 0 else f"{plan_days} 天卡")
     now = _now()
     created: list[str] = []
@@ -128,9 +183,10 @@ def create_codes(
             code = format_code(_random_body())
             try:
                 conn.execute(
-                    "INSERT INTO activation_codes(code, plan_days, plan_name, batch, status, created_at, note)"
-                    " VALUES(?,?,?,?,'unused',?,?)",
-                    (code, plan_days, label, batch, now, note),
+                    "INSERT INTO activation_codes"
+                    "(code, plan_days, plan_name, batch, status, created_at, note, scope, fixed_expire_at)"
+                    " VALUES(?,?,?,?,'unused',?,?,?,?)",
+                    (code, plan_days, label, batch, now, note, scope_norm, fixed_expire_at),
                 )
                 created.append(code)
             except sqlite3.IntegrityError:
@@ -178,17 +234,24 @@ def _parse_dt(value: str | None) -> datetime | None:
 
 
 def get_status(user_id: str) -> dict:
-    """返回用户的激活状态。未激活时 activated=False。"""
+    """返回用户的激活状态与可用范围。未激活时 activated=False。"""
     init_activation_db()
     with _db_lock, sqlite3.connect(DB_PATH) as conn:
-        row = conn.execute("SELECT vip_expire_at FROM users WHERE id = ?", (user_id,)).fetchone()
+        row = conn.execute("SELECT vip_expire_at, scope FROM users WHERE id = ?", (user_id,)).fetchone()
 
     expire_raw = row[0] if row else None
+    scope_raw = row[1] if row else None
     expire_dt = _parse_dt(expire_raw)
     now = datetime.now(CST)
 
     if expire_dt is None:
-        return {"activated": False, "vip_expire_at": None, "is_permanent": False, "days_left": 0}
+        return {
+            "activated": False,
+            "vip_expire_at": None,
+            "is_permanent": False,
+            "days_left": 0,
+            "scope": [],
+        }
 
     is_permanent = expire_raw == PERMANENT_EXPIRE_AT
     activated = is_permanent or expire_dt > now
@@ -201,6 +264,7 @@ def get_status(user_id: str) -> dict:
         "vip_expire_at": expire_raw,
         "is_permanent": is_permanent,
         "days_left": days_left,
+        "scope": scope_list(scope_raw) if activated else [],
     }
 
 
@@ -243,7 +307,8 @@ def redeem(code_input: str, user_id: str, openid: str) -> dict:
 
     with _db_lock, sqlite3.connect(DB_PATH) as conn:
         row = conn.execute(
-            "SELECT code, plan_days, plan_name, status, bound_user_id FROM activation_codes WHERE code = ?",
+            "SELECT code, plan_days, plan_name, status, bound_user_id, scope, fixed_expire_at"
+            " FROM activation_codes WHERE code = ?",
             (code,),
         ).fetchone()
 
@@ -251,7 +316,7 @@ def redeem(code_input: str, user_id: str, openid: str) -> dict:
             _record_fail(user_id)
             raise HTTPException(status_code=404, detail="激活码不存在，请检查是否输入有误")
 
-        _, plan_days, plan_name, status, bound_user_id = row
+        _, plan_days, plan_name, status, bound_user_id, code_scope, fixed_expire = row
 
         if status == "revoked":
             raise HTTPException(status_code=403, detail="该激活码已被停用，请联系卖家")
@@ -269,17 +334,28 @@ def redeem(code_input: str, user_id: str, openid: str) -> dict:
         if updated != 1:
             raise HTTPException(status_code=409, detail="该激活码已被使用")
 
-        user_row = conn.execute("SELECT vip_expire_at FROM users WHERE id = ?", (user_id,)).fetchone()
+        user_row = conn.execute("SELECT vip_expire_at, scope FROM users WHERE id = ?", (user_id,)).fetchone()
         current_raw = user_row[0] if user_row else None
+        current_scope = user_row[1] if user_row else None
         current_dt = _parse_dt(current_raw)
 
-        if plan_days == 0:
+        if fixed_expire:
+            # 季卡：到期日写死在码上（统一 4-30），不与已有时长相加；已有的更晚就保留更晚的
+            fixed_dt = _parse_dt(fixed_expire)
+            new_raw = current_raw if (current_dt and fixed_dt and current_dt > fixed_dt) else fixed_expire
+        elif plan_days == 0:
             new_raw = PERMANENT_EXPIRE_AT
         else:
             base = current_dt if (current_dt and current_dt > now_dt) else now_dt
             new_raw = (base + timedelta(days=plan_days)).strftime("%Y-%m-%d %H:%M:%S")
 
-        conn.execute("UPDATE users SET vip_expire_at = ? WHERE id = ?", (new_raw, user_id))
+        # 没有 scope 的码（历史码 / 永久码）按全量处理，保持老行为
+        new_scope = merge_scope(current_scope, code_scope or SCOPE_ALL)
+
+        conn.execute(
+            "UPDATE users SET vip_expire_at = ?, scope = ? WHERE id = ?",
+            (new_raw, new_scope, user_id),
+        )
         conn.commit()
 
     _clear_fail(user_id)
@@ -291,6 +367,7 @@ def redeem(code_input: str, user_id: str, openid: str) -> dict:
         "vip_expire_at": status_after["vip_expire_at"],
         "is_permanent": status_after["is_permanent"],
         "days_left": status_after["days_left"],
+        "scope": status_after["scope"],
     }
 
 
@@ -575,3 +652,24 @@ def require_active_user(user: dict = Depends(current_user)) -> dict:
     if not status["activated"] and user["id"] not in DEV_BYPASS_USER_IDS:
         raise HTTPException(status_code=403, detail="NEED_ACTIVATION")
     return {**user, **status}
+
+
+# mode → Part：drill_p1/2/3 各管一个 Part，mock 要三个全开
+MODE_PART = {"drill_p1": "p1", "drill_p2": "p2", "drill_p3": "p3"}
+
+
+def ensure_mode(user: dict, mode: str) -> None:
+    """校验当前会员范围能不能练这个 mode。
+
+    403 的 detail 带上前缀 `NEED_SCOPE:`，前端据此弹「去激活解锁」而不是「请先激活」。
+    mock（完整模考）跨三个 Part，缺一个就不给，避免半套模考算出来的分数失真。
+    """
+    scope = user.get("scope") or []
+    if mode == "mock":
+        missing = [p for p in PART_KEYS if p not in scope]
+        if missing:
+            raise HTTPException(status_code=403, detail=f"NEED_SCOPE:{','.join(missing)}")
+        return
+    part = MODE_PART.get(mode)
+    if part and part not in scope:
+        raise HTTPException(status_code=403, detail=f"NEED_SCOPE:{part}")

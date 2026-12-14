@@ -28,6 +28,8 @@ const families = ref<TopicFamily[]>([])
 const selectedPart = ref<1 | 2 | 3 | 'favorites'>(2)
 const searchText = ref('')
 const favoriteKeys = ref(new Set<string>())
+// 当前会员能练哪些 Part（'p1' | 'p2' | 'p3'）。后端不下发时按全量处理，兼容旧版。
+const scope = ref<string[]>(['p1', 'p2', 'p3'])
 const partTabs: { key: 1 | 2 | 3 | 'favorites'; label: string }[] = [
   { key: 1, label: 'Part 1' }, { key: 2, label: 'Part 2' }, { key: 3, label: 'Part 3' }, { key: 'favorites', label: '收藏' },
 ]
@@ -56,6 +58,7 @@ const load = async () => {
   try {
     const data = await ieltsApi.topics()
     families.value = data.families || []
+    scope.value = data.scope ?? ['p1', 'p2', 'p3']
     try {
       const saved = await ieltsApi.favorites()
       favoriteKeys.value = new Set(saved.items.map((item) => `${item.mode}:${item.script_id}`))
@@ -106,6 +109,31 @@ const openIds = ref(new Set<string>())
 
 const isOpen = (card: TopicCard) => openIds.value.has(card.id)
 
+const partOf = (part: number) => `p${part}`
+
+/** Tab 级别的锁定：整块没买（收藏页不算） */
+const isPartLocked = (part: number | 'favorites') =>
+  part !== 'favorites' && !scope.value.includes(partOf(part))
+
+/** 单张卡的锁定：按卡片所属 mode 判断（收藏页里混着各 Part） */
+const isCardLocked = (card: TopicCard) => {
+  const mode = modeForCard(card)
+  return !scope.value.includes(mode.replace('drill_', ''))
+}
+
+/** 未解锁时给「去激活」引导，而不是直接报错——站内不出现购买/价格字样 */
+const promptUnlock = (partLabel: string) => {
+  uni.showModal({
+    title: `${partLabel} 未解锁`,
+    content: `当前会员范围不含 ${partLabel}。未解锁的部分仍可浏览题目，激活后可练习与评分。`,
+    confirmText: '去激活',
+    cancelText: '知道了',
+    success: (res) => {
+      if (res.confirm) uni.navigateTo({ url: '/pages/activate/activate' })
+    },
+  })
+}
+
 const toggleOpen = (card: TopicCard) => {
   const next = new Set(openIds.value)
   if (next.has(card.id)) next.delete(card.id)
@@ -122,6 +150,10 @@ const toggleOpen = (card: TopicCard) => {
  */
 const openDetail = (family: TopicFamily, card: TopicCard, index: number) => {
   const mode = modeForCard(card)
+  if (!scope.value.includes(mode.replace('drill_', ''))) {
+    promptUnlock(`Part ${mode.slice(-1)}`)
+    return
+  }
   const part = Number(mode.slice(-1)) as 1 | 2 | 3
   uni.setStorageSync('topicDetail', {
     part,
@@ -149,6 +181,7 @@ const toggleAll = () => {
 
 /** 收起状态下的一行副标题：P2 说明是范文，P1/P3 给题量。 */
 const cardMeta = (card: TopicCard) => {
+  if (isCardLocked(card)) return '未解锁 · 激活后可练习'
   if (modeForCard(card) === 'drill_p2') return 'PART 2 · 点开看范文'
   const n = questionsFor(card).length
   return n ? `${n} 道题` : '暂无题目'
@@ -176,7 +209,7 @@ onShow(async () => {
 
     <view class="part-tabs">
       <text v-for="tab in partTabs" :key="String(tab.key)" class="part-tab"
-        :class="{ 'part-tab--active': selectedPart === tab.key }"
+        :class="{ 'part-tab--active': selectedPart === tab.key, 'part-tab--locked': isPartLocked(tab.key) }"
         @click="selectedPart = tab.key">{{ tab.label }}</text>
     </view>
     <input v-model="searchText" class="search" placeholder="搜索题目或话题" confirm-type="search" />
@@ -210,7 +243,7 @@ onShow(async () => {
           v-for="card in family.cards"
           :key="card.id"
           class="card"
-          :class="{ 'card--open': isOpen(card) }"
+          :class="{ 'card--open': isOpen(card), 'card--locked': isCardLocked(card) }"
         >
           <view class="card__head" hover-class="card__head--pressed" @click="onCardTap(family, card)">
             <view class="card__head-main">
@@ -296,6 +329,9 @@ onShow(async () => {
 .part-tabs { display: flex; gap: $sp-2; margin-bottom: $sp-4; }
 .part-tab { flex: 1; padding: $sp-3 0; text-align: center; border-radius: $r-1; background: $paper-100; color: $ink-600; font-size: $fs-caption; }
 .part-tab--active { background: $cover-blue; color: $paper-000; }
+/* 未解锁：能点开看题目，但灰一档，视觉上先说明「这块你没买」 */
+.part-tab--locked { color: $cover-text-3; background: $paper-050; }
+.part-tab--locked.part-tab--active { background: $cover-text-3; color: $paper-000; }
 .search { box-sizing: border-box; width: 100%; margin-bottom: $sp-3; padding: $sp-3 $sp-4; border: 1rpx solid $paper-300; border-radius: $r-1; background: $paper-000; font-size: $fs-body-sm; }
 
 .toolbar {
@@ -369,6 +405,15 @@ onShow(async () => {
 }
 
 /* ---- 题卡 ---- */
+/* 未解锁的卡：淡灰底 + 灰标题，点进去弹「去激活」 */
+.card--locked {
+  background: $paper-050;
+}
+
+.card--locked .card__title {
+  color: $cover-text-2;
+}
+
 .card {
   display: block;
   margin-bottom: $sp-4;

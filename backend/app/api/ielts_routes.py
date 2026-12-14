@@ -24,7 +24,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.config import settings
 from app.services import activation_service, answer_frames, asr_en_service, auth_service, ielts_service
-from app.services.activation_service import require_active_user
+from app.services.activation_service import ensure_mode, require_active_user
 from app.services.auth_service import current_user
 
 router = APIRouter(prefix="/ielts", tags=["ielts-speaking"])
@@ -200,8 +200,11 @@ def _find_script(topics: dict, script_id: str, mode: str) -> dict | None:
 
 
 @router.get("/topics")
-async def topics(_: dict = Depends(require_active_user)):
-    """题库总览。按话题族分组，每族带 Part 1 / 2 / 3 的题目。"""
+async def topics(user: dict = Depends(require_active_user)):
+    """题库总览。按话题族分组，每族带 Part 1 / 2 / 3 的题目。
+
+    顶层带 `scope`：前端据此把没买的 Part 显示成锁定态（能看见内容，点进去提示解锁）。
+    """
     data = load_topics()
     families = []
     for family in data.get("families", []):
@@ -252,6 +255,7 @@ async def topics(_: dict = Depends(require_active_user)):
         "version": data.get("version"),
         "prep_sec": data.get("prep_sec", 60),
         "speak_sec": data.get("speak_sec", 120),
+        "scope": user.get("scope") or [],
         "families": families,
     }
 
@@ -379,6 +383,7 @@ async def scripts(
     题面必须由后端给（IA §13.12）：前端写死的题面在换题、按弱点推荐、
     A/B 测试时都要重新发版，而小程序发版要审核。
     """
+    ensure_mode(user, mode)
     data = load_topics()
 
     # weak 只在「没指定题目」时才去算（要查记录库），但下面每个返回分支都要带上它。
@@ -590,6 +595,7 @@ async def evaluate(request: EvaluateRequest, user: dict = Depends(require_active
     额度先查后扣：未激活用户 1 次模考 + 2 次快练。用完返回 403 NEED_ACTIVATION，
     前端据此跳激活页——不弹「余额不足」这种站内支付措辞（个人主体不能做站内支付）。
     """
+    ensure_mode(user, request.mode)
     activated = await run_in_threadpool(activation_service.is_active_user, user["id"])
     snapshot = await run_in_threadpool(ielts_service.quota, user["id"], activated)
     if not snapshot["unlimited"]:

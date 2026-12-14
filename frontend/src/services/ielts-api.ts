@@ -202,6 +202,8 @@ export type TopicLibrary = {
   version?: string
   prep_sec: number
   speak_sec: number
+  /** 当前会员可练的 Part 列表（如 ['p1','p2']）。缺省视为全量，兼容旧后端。 */
+  scope?: string[]
   families: TopicFamily[]
 }
 
