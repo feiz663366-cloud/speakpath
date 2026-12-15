@@ -251,14 +251,17 @@ class LiveCallSession:
 async def english_live(websocket: WebSocket) -> None:
     await websocket.accept()
     token = websocket.query_params.get("token")
-    user_id = "dev-local"
+    user_id = "web-guest" if settings.open_mode else "dev-local"
     if token:
         try:
             user_id = str(verify_token(token)["sub"])
         except ValueError:
-            await websocket.close(code=1008, reason="请先登录")
-            return
-    elif not is_dev_env():
+            if settings.open_mode:
+                user_id = "web-guest"
+            else:
+                await websocket.close(code=1008, reason="请先登录")
+                return
+    elif not is_dev_env() and not settings.open_mode:
         await websocket.close(code=1008, reason="请先登录")
         return
 

@@ -24,6 +24,7 @@ from datetime import datetime, timedelta
 
 from fastapi import Depends, HTTPException
 
+from app.core.config import settings
 from app.services.auth_service import current_user
 from app.services.chinese_service import CST, DB_PATH, _db_lock, _now, init_db
 
@@ -233,8 +234,21 @@ def _parse_dt(value: str | None) -> datetime | None:
     return None
 
 
+def open_mode_status() -> dict:
+    """开放模式（验证期免账号）下对外呈现的激活态：全量可用、不过期。"""
+    return {
+        "activated": True,
+        "vip_expire_at": None,
+        "is_permanent": False,
+        "days_left": 0,
+        "scope": list(PART_KEYS),
+    }
+
+
 def get_status(user_id: str) -> dict:
     """返回用户的激活状态与可用范围。未激活时 activated=False。"""
+    if settings.open_mode:
+        return open_mode_status()
     init_activation_db()
     with _db_lock, sqlite3.connect(DB_PATH) as conn:
         row = conn.execute("SELECT vip_expire_at, scope FROM users WHERE id = ?", (user_id,)).fetchone()
@@ -641,6 +655,8 @@ def is_active_user(user_id: str) -> bool:
     两处都漏掉了 `DEV_BYPASS_USER_IDS`——本地联调时录音回放恒 403，
     而线上又是对的，这种差异最难查。统一走这里，只留一个判断口。
     """
+    if settings.open_mode:
+        return True
     if user_id in DEV_BYPASS_USER_IDS:
         return True
     return bool(get_status(user_id)["activated"])
@@ -649,7 +665,7 @@ def is_active_user(user_id: str) -> bool:
 def require_active_user(user: dict = Depends(current_user)) -> dict:
     """挂在需要付费权限的接口上。未激活返回 403 NEED_ACTIVATION 供前端识别。"""
     status = get_status(user["id"])
-    if not status["activated"] and user["id"] not in DEV_BYPASS_USER_IDS:
+    if not status["activated"] and user["id"] not in DEV_BYPASS_USER_IDS and not settings.open_mode:
         raise HTTPException(status_code=403, detail="NEED_ACTIVATION")
     return {**user, **status}
 

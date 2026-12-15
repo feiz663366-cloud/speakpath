@@ -115,9 +115,12 @@ try {
   await topicsPage.getByText('已收藏', { exact: true }).waitFor()
   await topicsPage.getByText('收藏', { exact: true }).last().click()
   assert.equal(await topicsPage.locator('.card').count(), 1, 'Favorite tab should show the saved question')
-  await topicsPage.locator('.card').click()
+  // 现在目录里的卡片先展开题目行，点题目行再进独立单题页看答案（a13b28f 起的交互）
+  await topicsPage.locator('.card__head').click()
+  await topicsPage.locator('.q-row').first().waitFor()
+  await topicsPage.locator('.q-row').first().click()
   await topicsPage.getByText('Yes, I do. It is comfortable and close to my workplace.', { exact: true }).waitFor()
-  assert.ok(topicsPage.url().includes('/pages/topics/topics'), 'Reading a bank card should not start an exam')
+  assert.ok(topicsPage.url().includes('/pages/topic-detail/topic-detail'), 'Reading a bank card should open topic detail')
   await topicsPage.close()
   const reportPage = await newPage(true)
   await reportPage.addInitScript(() => {

@@ -15,6 +15,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { guardEntry } from '../../services/activation-guard'
 import AppBottomNav from '../../components/app-bottom-nav/app-bottom-nav.vue'
 import { ieltsApi, type DimensionKey, type IeltsMode, type TopicCard, type TopicFamily } from '../../services/ielts-api'
+import { detectOpenMode, isOpenMode } from '../../services/open-mode'
 
 const DIMENSION_LABEL: Record<DimensionKey, string> = {
   fc: '流利连贯',
@@ -28,11 +29,14 @@ const families = ref<TopicFamily[]>([])
 const selectedPart = ref<1 | 2 | 3 | 'favorites'>(2)
 const searchText = ref('')
 const favoriteKeys = ref(new Set<string>())
+/** 开放模式不保存收藏，隐藏收藏页签与星标 */
+const openMode = ref(isOpenMode())
 // 当前会员能练哪些 Part（'p1' | 'p2' | 'p3'）。后端不下发时按全量处理，兼容旧版。
 const scope = ref<string[]>(['p1', 'p2', 'p3'])
-const partTabs: { key: 1 | 2 | 3 | 'favorites'; label: string }[] = [
+const allTabs: { key: 1 | 2 | 3 | 'favorites'; label: string }[] = [
   { key: 1, label: 'Part 1' }, { key: 2, label: 'Part 2' }, { key: 3, label: 'Part 3' }, { key: 'favorites', label: '收藏' },
 ]
+const partTabs = computed(() => allTabs.filter((tab) => !(openMode.value && tab.key === 'favorites')))
 
 const visibleFamilies = computed(() => {
   const query = searchText.value.trim().toLowerCase()
@@ -56,14 +60,17 @@ const load = async () => {
   loading.value = true
   errorText.value = ''
   try {
+    openMode.value = await detectOpenMode()
     const data = await ieltsApi.topics()
     families.value = data.families || []
     scope.value = data.scope ?? ['p1', 'p2', 'p3']
-    try {
-      const saved = await ieltsApi.favorites()
-      favoriteKeys.value = new Set(saved.items.map((item) => `${item.mode}:${item.script_id}`))
-    } catch {
-      favoriteKeys.value = new Set()
+    if (!openMode.value) {
+      try {
+        const saved = await ieltsApi.favorites()
+        favoriteKeys.value = new Set(saved.items.map((item) => `${item.mode}:${item.script_id}`))
+      } catch {
+        favoriteKeys.value = new Set()
+      }
     }
   } catch (error) {
     errorText.value = (error as Error).message || '题库加载失败，请检查网络'
@@ -74,6 +81,7 @@ const load = async () => {
 }
 
 const toggleFavorite = async (mode: IeltsMode, card: TopicCard) => {
+  if (openMode.value) return
   const key = `${mode}:${card.id}`
   const next = !favoriteKeys.value.has(key)
   try {
@@ -250,7 +258,7 @@ onShow(async () => {
               <text class="card__title">{{ card.title }}</text>
               <text class="card__meta">{{ cardMeta(card) }}</text>
             </view>
-            <text class="card__favorite" @click.stop="toggleFavorite(modeForCard(card), card)">{{ isFavorite(card) ? '已收藏' : '收藏' }}</text>
+            <text v-if="!openMode" class="card__favorite" @click.stop="toggleFavorite(modeForCard(card), card)">{{ isFavorite(card) ? '已收藏' : '收藏' }}</text>
             <view v-if="modeForCard(card) !== 'drill_p2'" class="chev" :class="{ 'chev--open': isOpen(card) }">
               <view class="chev__bar" />
               <view class="chev__head" />

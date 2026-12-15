@@ -14,6 +14,7 @@
  */
 import { API_BASE_URL, wechatLogin } from './api'
 import { NEED_CODE_LOGIN, clearToken, goLogin, isWeb } from './account'
+import { isOpenMode } from './open-mode'
 
 /** 后端约定：未激活时返回 403 + detail=NEED_ACTIVATION */
 export const NEED_ACTIVATION = 'NEED_ACTIVATION'
@@ -97,7 +98,7 @@ export async function authRequest<T>(options: Options): Promise<T> {
         }
         // 网页版令牌过期（有效期默认 30 天）：清掉本地令牌送回登录页，
         // 否则用户会卡在「每个页面都报请求失败」但不知道要重新登录。
-        if (status === 401 && isWeb()) {
+        if (status === 401 && isWeb() && !isOpenMode()) {
           clearToken()
           goLogin()
           reject(new ApiError('登录已过期，请重新输入激活码', 401, NEED_CODE_LOGIN))

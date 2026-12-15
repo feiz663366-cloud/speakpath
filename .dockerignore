@@ -1,0 +1,29 @@
+# 构建上下文只需要后端代码 + 前端源码；本地环境与大数据不进镜像
+.git
+.gitignore
+.workbuddy
+.github
+_verify
+docs
+资料
+brand
+tools
+*.log
+.pytest_cache
+
+backend/.venv
+backend/.env
+backend/.env.example
+backend/h5
+backend/models
+backend/data/*
+# 题库/答案/词汇 JSON 是内容资产，必须进镜像
+!backend/data/*.json
+
+**/__pycache__
+**/*.pyc
+
+frontend/node_modules
+frontend/dist
+frontend/test-results
+frontend/.env*

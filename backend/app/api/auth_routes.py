@@ -47,6 +47,14 @@ async def wechat_login(request: WechatLoginRequest):
 @router.get("/me")
 async def me(user: dict = Depends(current_user)):
     """当前用户信息 + 激活状态。前端进首页调一次，决定显示训练入口还是激活引导。"""
+    if settings.open_mode:
+        # 开放模式：没有账号体系，不往 users 表写访客行；直接返回全量可用状态。
+        return {
+            "id": user["id"],
+            **activation_service.open_mode_status(),
+            "activation_required": False,
+            "open_mode": True,
+        }
     activation_service.ensure_user_row(user["id"], user.get("openid", ""))
     status = activation_service.get_status(user["id"])
     # 本地开发匿名身份通过训练权限闸供 H5 联调；向首页状态接口返回相同
@@ -57,6 +65,7 @@ async def me(user: dict = Depends(current_user)):
         **status,
         # 前端据此决定文案；不做任何购买引导，只提示输入激活码
         "activation_required": not status["activated"],
+        "open_mode": False,
     }
 
 

@@ -5,6 +5,7 @@ import { practiceApi } from '../../services/practice-api'
 import { ieltsApi, fmtClock } from '../../services/ielts-api'
 import { handleActivationError } from '../../services/http'
 import { guardEntry } from '../../services/activation-guard'
+import { detectOpenMode } from '../../services/open-mode'
 import { CHINESE_CONTENT_ENABLED } from '../../config/features'
 import AppBottomNav from '../../components/app-bottom-nav/app-bottom-nav.vue'
 
@@ -149,6 +150,11 @@ const durationText = (row: Row) =>
   row.kind === 'ielts' ? fmtClock(row.duration_sec) || '—' : fmtDuration(row.duration_sec)
 
 onShow(async () => {
+  // 开放模式（验证期免账号）不保存训练记录，记录页没有内容可看：直接送回首页。
+  if (await detectOpenMode()) {
+    uni.reLaunch({ url: '/pages/index/index' })
+    return
+  }
   if (!(await guardEntry())) return
   loadHistory()
 })

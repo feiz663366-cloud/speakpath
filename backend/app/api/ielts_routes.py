@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from app.core.config import settings
+from app.core.config import is_dev_env, settings
 from app.services import activation_service, answer_frames, asr_en_service, auth_service, ielts_service
 from app.services.activation_service import ensure_mode, require_active_user
 from app.services.auth_service import current_user
@@ -673,8 +673,10 @@ async def evaluate(request: EvaluateRequest, user: dict = Depends(require_active
         # 模型失败明确报错，绝不降级成一份「看起来正常」的假报告。
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
+    # 开放模式（验证期免账号）：不保存录音，避免匿名访客的语音文件留在容器里
+    # 却没有记录可归属（报告里也就没有回放地址）。
     audio_url = None
-    if request.sessions:
+    if request.sessions and not settings.open_mode:
         audio_id = await run_in_threadpool(
             asr_en_service.save_combined_wav,
             [item.session_id for item in request.sessions],
@@ -721,7 +723,9 @@ async def evaluate(request: EvaluateRequest, user: dict = Depends(require_active
     )
 
     record_id = None
-    if request.save:
+    # 开放模式验证期：评分结果照常返回，但不写训练记录（记录会在容器重启后丢失，
+    # 与其让用户看到一份随时会消失的成绩单，不如 1a 明确「不保存记录」）。
+    if request.save and not settings.open_mode:
         record_id = await run_in_threadpool(
             ielts_service.save_record,
             user_id=user["id"],
@@ -805,9 +809,9 @@ async def audio_file(
         if auth.lower().startswith("bearer "):
             raw = auth[7:].strip()
     if not raw:
-        from app.core.config import is_dev_env
-
-        if is_dev_env():
+        if settings.open_mode:
+            user_id = auth_service.WEB_GUEST_ID
+        elif is_dev_env():
             user_id = "dev-local"
         else:
             raise HTTPException(status_code=401, detail="请先登录")
@@ -815,7 +819,10 @@ async def audio_file(
         try:
             user_id = auth_service.verify_token(raw)["sub"]
         except ValueError as exc:
-            raise HTTPException(status_code=401, detail=str(exc)) from exc
+            if settings.open_mode:
+                user_id = auth_service.WEB_GUEST_ID
+            else:
+                raise HTTPException(status_code=401, detail=str(exc)) from exc
 
     if "/" in filename or "\\" in filename or not filename.endswith(".wav"):
         raise HTTPException(status_code=400, detail="文件名不合法")
@@ -867,15 +874,19 @@ async def get_quota(user: dict = Depends(current_user)):
     activated = await run_in_threadpool(activation_service.is_active_user, user["id"])
     snapshot = await run_in_threadpool(ielts_service.quota, user["id"], activated)
     status = await run_in_threadpool(activation_service.get_status, user["id"])
-    return {**snapshot, "scope": status["scope"]}
+    return {**snapshot, "scope": status["scope"], "open_mode": settings.open_mode}
 
 
 @router.get("/status")
 async def status():
-    """给前端判断「雅思模块是否可用」，模型没装时页面要能提前告知而不是点了没反应。"""
+    """给前端判断「雅思模块是否可用」，模型没装时页面要能提前告知而不是点了没反应。
+
+    `open_mode` 公开给前端用来识别验证期免账号模式（隐藏会员/记录入口、跳过登录页）。
+    """
     return {
         "en_model_ready": asr_en_service.resolve_model_dir().exists(),
         "asr": asr_en_service.asr_status(),
         "rubric_version": "ielts-3dim-v1",
         "topics_version": load_topics().get("version"),
+        "open_mode": settings.open_mode,
     }

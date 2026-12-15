@@ -122,6 +122,38 @@ test('WeChat privacy authorization waits for an explicit user decision', async (
   assert.equal(rejected, true)
 })
 
+test('open mode probe caches success and does not cache network failure', async () => {
+  let requests = 0
+  let openMode = true
+  let fail = false
+  const openModeMod = loadModule('open-mode', {
+    './env': { API_BASE_URL: 'https://example.hf.space/api/v1' },
+  }, {
+    uni: {
+      request(opts) {
+        requests++
+        if (fail) { opts.fail({ errMsg: 'network down' }); return }
+        opts.success({ statusCode: 200, data: { open_mode: openMode } })
+      },
+    },
+  })
+  assert.equal(openModeMod.isOpenMode(), false)
+  assert.equal(await openModeMod.detectOpenMode(), true)
+  assert.equal(openModeMod.isOpenMode(), true)
+  // 命中缓存，不再发请求
+  assert.equal(await openModeMod.detectOpenMode(), true)
+  assert.equal(requests, 1)
+
+  openModeMod.resetOpenMode()
+  fail = true
+  assert.equal(await openModeMod.detectOpenMode(), false)
+  assert.equal(openModeMod.isOpenMode(), false)
+  fail = false
+  openMode = false
+  assert.equal(await openModeMod.detectOpenMode(), false)
+  assert.equal(requests, 3)
+})
+
 test('production API configuration rejects local, insecure and placeholder origins', () => {
   const { validateProductionApiBase } = loadModule('production-config', {}, { URL })
   assert.doesNotThrow(() => validateProductionApiBase('https://api.yanlianai.cn/api/v1'))

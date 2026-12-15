@@ -4,6 +4,7 @@ import { onLoad, onShow } from '@dcloudio/uni-app'
 import { activationApi, formatExpireCn, type MemberStatus } from '../../services/activation-api'
 import { goBackOrHome } from '../../services/nav'
 import { clearActivationCache } from '../../services/activation-guard'
+import { detectOpenMode } from '../../services/open-mode'
 
 const body = ref('') // 只存 12 位本体，'YL-' 前缀由界面固定显示
 const submitting = ref(false)
@@ -80,7 +81,12 @@ onLoad((options) => {
   fromGate.value = (options as Record<string, string>)?.from === 'gate'
 })
 
-onShow(() => {
+onShow(async () => {
+  // 网页版开放模式（验证期免账号）不需要激活码：直接回首页
+  if (await detectOpenMode()) {
+    uni.reLaunch({ url: '/pages/index/index' })
+    return
+  }
   loadStatus()
 })
 </script>

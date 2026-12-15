@@ -9,10 +9,21 @@
  * 手机端适配：条高 96rpx + `env(safe-area-inset-bottom)`，横条压在内容区底边
  * （不是落进系统手势区）；H5 宽屏时与页面列同宽居中，不做满屏横条。
  */
+import { onMounted, ref } from 'vue'
 import { CHINESE_CONTENT_ENABLED } from '../../config/features'
 import { promptActivation } from '../../services/activation-guard'
+import { detectOpenMode, isOpenMode } from '../../services/open-mode'
 
 withDefaults(defineProps<{ active?: 'train' | 'topics' | 'growth' | 'records' | 'mine' }>(), { active: 'train' })
+
+/** 开放模式（验证期免账号）：训练记录不保存，「报告」入口没有意义，整项隐藏 */
+const openMode = ref(isOpenMode())
+onMounted(() => {
+  openMode.value = isOpenMode()
+  void detectOpenMode().then((value) => {
+    openMode.value = value
+  })
+})
 
 /** 中间项：中文内容在线时是「成长」，下架后是「记录」（雅思训练记录） */
 const midKey = CHINESE_CONTENT_ENABLED ? 'growth' : 'records'
@@ -30,6 +41,7 @@ const go = (key: 'train' | 'topics' | 'mine') => {
  * 「我的」放行——那是账号页，用户得有地方看到自己的激活状态、输激活码。
  */
 const goMid = async () => {
+  if (openMode.value) return
   if (!(await promptActivation())) return
   if (CHINESE_CONTENT_ENABLED) uni.reLaunch({ url: '/pages/growth/growth' })
   else uni.reLaunch({ url: '/pages/practice-history/practice-history' })
@@ -56,7 +68,7 @@ const goMid = async () => {
       <view v-if="active === 'topics'" class="nav__ind" />
     </view>
 
-    <view class="nav__item" :class="{ 'nav__item--active': active === midKey }" @click="goMid">
+    <view v-if="!openMode" class="nav__item" :class="{ 'nav__item--active': active === midKey }" @click="goMid">
       <image
         class="nav__ico"
         :src="active === midKey

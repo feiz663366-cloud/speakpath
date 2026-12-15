@@ -15,6 +15,10 @@ from app.services.http_client import get_client
 
 _bearer = HTTPBearer(auto_error=False)
 
+# 开放模式下匿名请求统一使用的访客身份。不是真实账号，也不落库；
+# 仅用于偏好等「带 user_id 的轻量接口」有一个稳定 key 可读写。
+WEB_GUEST_ID = "web-guest"
+
 
 def _b64(value: bytes) -> str:
     return base64.urlsafe_b64encode(value).rstrip(b"=").decode("ascii")
@@ -73,12 +77,19 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(_bea
     这里必须显式做一次映射，否则真机登录后所有用到 user["id"] 的接口都会 KeyError 500。
     """
     if credentials is None:
+        # 网页版验证期（OPEN_MODE）：不要求登录，匿名请求统一按访客身份处理。
+        if settings.open_mode:
+            return {"id": WEB_GUEST_ID, "openid": WEB_GUEST_ID}
         if is_dev_env():
             return {"id": "dev-local", "openid": "dev-local"}
         raise HTTPException(status_code=401, detail="请先登录")
     try:
         payload = verify_token(credentials.credentials)
     except ValueError as exc:
+        # 开放模式下本地可能残留上一种部署的旧令牌（签名密钥不同），
+        # 不该因为旧缓存把访客挡在门外：退回访客身份即可。
+        if settings.open_mode:
+            return {"id": WEB_GUEST_ID, "openid": WEB_GUEST_ID}
         raise HTTPException(status_code=401, detail=str(exc)) from exc
     return {"id": payload["sub"], "openid": payload["openid"]}
 

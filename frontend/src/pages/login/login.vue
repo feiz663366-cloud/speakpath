@@ -21,6 +21,7 @@ import {
   isWeb,
   loginWithCode,
 } from '../../services/account'
+import { detectOpenMode } from '../../services/open-mode'
 
 type Step = 'code' | 'pin-new' | 'pin-login'
 
@@ -147,9 +148,14 @@ const backToCode = () => {
   errorText.value = ''
 }
 
-onLoad(() => {
+onLoad(async () => {
   // 小程序端不需要这一页：微信登录是自动的，没有「输码」这个环节
   if (!isWeb()) {
+    uni.reLaunch({ url: '/pages/index/index' })
+    return
+  }
+  // 网页版开放模式（验证期免账号）：不需要输激活码，直接回首页
+  if (await detectOpenMode()) {
     uni.reLaunch({ url: '/pages/index/index' })
   }
 })

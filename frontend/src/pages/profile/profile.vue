@@ -6,10 +6,13 @@ import { clearActivationCache, promptActivation } from '../../services/activatio
 import { practiceApi, type GrowthStats } from '../../services/practice-api'
 import { ieltsApi } from '../../services/ielts-api'
 import { CHINESE_CONTENT_ENABLED } from '../../config/features'
+import { detectOpenMode, isOpenMode } from '../../services/open-mode'
 
 const status = ref<MemberStatus | null>(null)
 const stats = ref<GrowthStats | null>(null)
 const loading = ref(true)
+/** 网页版验证期开放模式：免账号，隐藏会员与记录入口，文案说明记录不保存 */
+const openMode = ref(isOpenMode())
 /** 雅思练习的最近一次 band 与累计数据。band 与百分制不能混算，所以单列 */
 const ieltsCount = ref(0)
 const ieltsMinutes = ref(0)
@@ -78,7 +81,7 @@ const load = async () => {
   }
   // 雅思记录要求已激活（未激活一律 403 NEED_ACTIVATION），所以先判状态再请求，
   // 否则每次进「我的」都要吃一次 403、还会被 handleActivationError 弹去激活页。
-  if (activated.value) {
+  if (activated.value && !openMode.value) {
     try {
       const data = await ieltsApi.records(50)
       const items = data.items || []
@@ -127,6 +130,10 @@ const goSettings = () => uni.navigateTo({ url: '/pages/settings/settings' })
 onShow(() => {
   // 从激活页回来要立刻反映新状态，不能吃 60 秒缓存
   clearActivationCache()
+  openMode.value = isOpenMode()
+  void detectOpenMode().then((value) => {
+    openMode.value = value
+  })
   load()
 })
 </script>
@@ -137,12 +144,12 @@ onShow(() => {
     <view class="identity">
       <view class="identity__avatar">♙</view>
       <view class="identity__body">
-        <text class="identity__name">雅思考生</text>
-        <text class="identity__sub">Speakpath 言练 练习账户</text>
+        <text class="identity__name">{{ openMode ? '访客' : '雅思考生' }}</text>
+        <text class="identity__sub">{{ openMode ? '网页版验证期 · 免登录，练习记录不保存' : 'Speakpath 言练 练习账户' }}</text>
       </view>
     </view>
-    <!-- 会员状态卡 -->
-    <view class="member-card" :class="{ active: activated }" @click="goActivate">
+    <!-- 会员状态卡：验证期开放模式没有账号，整块隐藏 -->
+    <view v-if="!openMode" class="member-card" :class="{ active: activated }" @click="goActivate">
       <view class="member-top">
         <text class="member-badge" :class="{ on: activated }">{{ memberTitle }}</text>
         <text class="member-arrow">›</text>
@@ -156,8 +163,8 @@ onShow(() => {
       </view>
     </view>
 
-    <!-- 训练数据 -->
-    <view class="stats-row">
+    <!-- 训练数据：开放模式不保存记录，整块隐藏避免显示一堆 0 -->
+    <view v-if="!openMode" class="stats-row">
       <view class="stat-item">
         <text class="stat-value">{{ totalCount }}</text>
         <text class="stat-label">累计训练</text>
@@ -180,11 +187,11 @@ onShow(() => {
         <text class="menu-label">开始训练</text>
         <text class="menu-arrow">›</text>
       </view>
-      <view class="menu-item" @click="goHistory('history')">
+      <view v-if="!openMode" class="menu-item" @click="goHistory('history')">
         <text class="menu-label">训练记录</text>
         <text class="menu-arrow">›</text>
       </view>
-      <view class="menu-item" v-if="CHINESE_CONTENT_ENABLED" @click="goHistory('growth')">
+      <view class="menu-item" v-if="CHINESE_CONTENT_ENABLED && !openMode" @click="goHistory('growth')">
         <text class="menu-label">成长记录</text>
         <text class="menu-arrow">›</text>
       </view>
@@ -196,7 +203,7 @@ onShow(() => {
         <text class="menu-label">场景词汇</text>
         <text class="menu-arrow">›</text>
       </view>
-      <view class="menu-item" :class="{ highlight: !activated }" @click="goActivate">
+      <view class="menu-item" v-if="!openMode" :class="{ highlight: !activated }" @click="goActivate">
         <text class="menu-label">{{ activated ? '激活码 · 续期' : '输入激活码' }}</text>
         <text class="menu-arrow">›</text>
       </view>
@@ -212,7 +219,7 @@ onShow(() => {
         Speakpath 言练 是一款口语练习工具。提供跟读朗读与自由表达两类练习，录音可回放对比，练习结果自动存档，方便回顾自己的进步。
       </text>
       <text class="about-text">
-        练习录音仅用于本次识别与评分，评分完成后保存在你的训练记录中，不在其他场景使用。
+        练习录音仅用于本次识别与评分，{{ openMode ? '验证期不保存训练记录，也不在其他场景使用。' : '评分完成后保存在你的训练记录中，不在其他场景使用。' }}
       </text>
       <text class="version">版本 v0.4.0</text>
     </view>

@@ -1,3 +1,13 @@
+---
+title: Speakpath 言练
+emoji: 🎙️
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # 言练 AI 1.0
 
 跨端 AI 表达训练产品：H5 + 微信小程序。

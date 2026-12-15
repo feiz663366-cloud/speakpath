@@ -33,9 +33,33 @@ def _is_local_origin(origin: str) -> bool:
     )
 
 
+def _fail(problems: list[str]) -> None:
+    lines = ["", "!" * 68, "[preflight] 生产环境自检未通过，拒绝启动："]
+    for index, item in enumerate(problems, start=1):
+        lines.append(f"  {index}. {item}")
+    lines.append("")
+    lines.append("修好 backend/.env 里对应项后重启。若只是想本地调试，把 APP_ENV 改回 development。")
+    lines.append("!" * 68)
+    message = "\n".join(lines)
+    print(message, flush=True)
+    raise ConfigError(message)
+
+
 def _collect_production_problems() -> list[str]:
     """返回生产环境下的阻断级问题列表。空列表代表可以启动。"""
     problems: list[str] = []
+
+    # 开放模式（网页版验证期，免账号）：没有登录/激活链路，也没有跨域请求
+    # （页面与接口同源）。所以微信凭证、令牌密钥、FRONTEND_ORIGINS 都不再是上线条件，
+    # 只剩「大模型必须可用」和「腾讯云凭证不能半配」这两条硬条件。
+    if settings.open_mode:
+        if not settings.deepseek_api_key.strip():
+            problems.append("DEEPSEEK_API_KEY 为空 → 评分、批改、对话全部不可用")
+        tts_id = bool(settings.tencent_secret_id.strip())
+        tts_key = bool(settings.tencent_secret_key.strip())
+        if tts_id != tts_key:
+            problems.append("TENCENT_SECRET_ID / TENCENT_SECRET_KEY 必须同时填写 → 腾讯云 TTS 备用源配置不完整")
+        return problems
 
     if not settings.wechat_app_id.strip():
         problems.append(
@@ -109,18 +133,13 @@ def run_preflight() -> None:
         return
 
     problems = _collect_production_problems()
-    if not problems:
+    if problems:
+        _fail(problems)
+    if settings.open_mode:
         print(
-            f"[preflight] 生产环境自检通过（APP_ENV={settings.app_env!r}）", flush=True
+            f"[preflight] 开放模式已开启（APP_ENV={settings.app_env!r}, OPEN_MODE=true）："
+            "免账号使用全部训练，评分不落库、不保存录音（网页版验证期）",
+            flush=True,
         )
         return
-
-    lines = ["", "!" * 68, "[preflight] 生产环境自检未通过，拒绝启动："]
-    for index, item in enumerate(problems, start=1):
-        lines.append(f"  {index}. {item}")
-    lines.append("")
-    lines.append("修好 backend/.env 里对应项后重启。若只是想本地调试，把 APP_ENV 改回 development。")
-    lines.append("!" * 68)
-    message = "\n".join(lines)
-    print(message, flush=True)
-    raise ConfigError(message)
+    print(f"[preflight] 生产环境自检通过（APP_ENV={settings.app_env!r}）", flush=True)

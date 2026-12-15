@@ -4,6 +4,7 @@
 // 然后重新执行 npm run dev:mp-weixin（电脑与手机需连同一个 WiFi）。
 import { isMiniProgram } from './platform'
 import { NEED_CODE_LOGIN as NEED_LOGIN } from './env'
+import { detectOpenMode } from './open-mode'
 
 // 常量统一放在 env.ts（api.ts 与 account.ts 互相需要，下沉可避免循环依赖）。
 // 这里转出去，其他模块原有的 `from './api'` 写法不用改。
@@ -51,8 +52,14 @@ export function wechatLogin(): Promise<string | null> {
   // 网页版（H5）：没有微信可用，唯一身份来源是「激活码 + 口令」。
   // 改造前这里返回 null，请求不带 Authorization，靠后端开发环境的匿名放行才跑得通；
   // 那样一上线，所有客户就会共用一个匿名账号，训练记录全部串在一起。
+  //
+  // 例外：网页版验证期开放模式（OPEN_MODE）没有账号体系，后端公开状态接口
+  // 会返回 open_mode=true，此时直接不带令牌请求，后端按访客身份放行。
   if (!isWechatMiniProgram()) {
-    return Promise.reject(new Error(NEED_LOGIN))
+    return detectOpenMode().then((open) => {
+      if (open) return null
+      throw new Error(NEED_LOGIN)
+    })
   }
 
   if (loginPromise) return loginPromise

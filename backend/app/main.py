@@ -84,7 +84,7 @@ app.include_router(ielts_router, prefix=settings.api_prefix)
 @app.get("/healthz")
 async def healthz():
     """探活用，不依赖数据库。给隧道 / 容器平台判活。"""
-    return {"status": "ok", "web": (_h5_dir / "index.html").is_file()}
+    return {"status": "ok", "web": (_h5_dir / "index.html").is_file(), "open_mode": settings.open_mode}
 
 
 # 网页版：把前端构建产物（frontend/dist/build/h5）挂到根路径，一个端口同时给页面和接口。
@@ -103,9 +103,3 @@ else:
     @app.get("/")
     async def root():
         return {"message": "言练 AI API 已启动", "docs": "/docs", "version": "0.4.0"}
-
-
-@app.get("/healthz")
-async def healthz():
-    """给隧道 / 容器平台探活用，不依赖数据库。"""
-    return {"status": "ok", "web": (_h5_dir / "index.html").is_file()}

@@ -23,6 +23,10 @@ def is_dev_env(value: str | None = None) -> bool:
 class Settings(BaseSettings):
     app_name: str = "Yanlian AI API"
     app_env: str = "development"
+    # 网页版验证期（1 期 HF Spaces，方案 1a）：免账号开放全部训练功能。
+    # 打开后：匿名请求以访客身份放行、全部 Part 可用、评分不落库也不保存录音。
+    # 只在部署容器里通过环境变量 OPEN_MODE=true 开启，本地开发保持 false。
+    open_mode: bool = False
     wechat_app_id: str = ""
     wechat_app_secret: str = ""
     auth_token_secret: str = "change-me-in-production"

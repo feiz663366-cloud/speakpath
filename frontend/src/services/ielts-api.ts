@@ -310,7 +310,7 @@ export function sampleWordRange(mode?: string | null): [number, number] {
 
 export const ieltsApi = {
   /** 模块可用性（英文识别模型是否就绪）。模型没装时页面要提前告知，而不是点了没反应 */
-  status: () => authRequest<{ en_model_ready: boolean; topics_version?: string }>({
+  status: () => authRequest<{ en_model_ready: boolean; topics_version?: string; open_mode?: boolean }>({
     path: '/ielts/status',
     needAuth: false,
   }),
