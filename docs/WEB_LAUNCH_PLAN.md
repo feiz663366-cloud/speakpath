@@ -48,8 +48,9 @@
 
 ### 0 期：今晚就能发链接（0 元，0 新代码）
 
-> **状态：已落地并通过验收（2026-12-14）。** 三个接口都通、浏览器全链路走完：
-> 激活码登录 → 首页 → 题库 → 单题页，9 个请求全部同源 200。
+> **状态：已落地并通过验收（2026-12-14）。** 本地与公网隧道两条都验过：
+> 激活码登录 → 首页 → 题库 → 单题页，9 个请求全部同源 200，浏览器无报错。
+> 本机隧道实测地址：`https://dont-utc-sphere-chess.trycloudflare.com`（重启会变，见下）。
 
 **做法**：后端顺手把 H5 静态文件一起托管（同源），再用 Cloudflare 快速隧道把 `8000` 端口暴露出去。
 
@@ -94,8 +95,12 @@ cd frontend && npm run build:h5 && cp -r dist/build/h5 ../backend/h5
 # 2. 启后端（必须 0.0.0.0，否则隧道连不进来）
 cd ../backend && ./.venv/Scripts/python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-# 3. 开隧道（另开一个窗口，cloudflared 装一次即可）
-cloudflared tunnel --url http://localhost:8000
+# 3. 开隧道（另开一个窗口）
+#    cloudflared 装法：winget install Cloudflare.cloudflared 会要管理员权限、且从 GitHub
+#    拉 msi 很慢（本机 4 分钟都没下完）。直接下免安装的单文件更省事（53 MB）：
+#    curl -L -o cloudflared.exe https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe
+#    本机已放在 _verify/bin/cloudflared.exe（_verify/ 已 gitignore）。
+./_verify/bin/cloudflared.exe tunnel --no-autoupdate --url http://localhost:8000
 # 输出形如 https://xxx-yyy-zzz.trycloudflare.com —— 这就是发给别人点开的地址
 ```
 
@@ -107,6 +112,8 @@ cloudflared tunnel --url http://localhost:8000
 - uvicorn 绑 `0.0.0.0` 只监听 IPv4，用 `nohup ... &` 挂会在 shell 退出时一起死掉，要么留一个终端窗口，要么用进程管理器常驻。
 
 **注意**：隧道地址每次重启都会变，重启后要重新发链接。验证期够用，别在这上面花时间。
+
+**隧道连通的预检提示**：本机 `cloudflared` 预检里 `region2` 的 QUIC 失败、自动降级到 `http2`，实测不影响访问（`healthz`、首页、接口、浏览器全链路都通）。日志里那行 `Environment ready with degraded transport` 可以忽略。
 
 ### 1 期：换成固定地址（0 元，半天）
 
