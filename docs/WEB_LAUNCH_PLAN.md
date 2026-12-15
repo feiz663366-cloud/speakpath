@@ -117,13 +117,11 @@ cd ../backend && ./.venv/Scripts/python.exe -m uvicorn app.main:app --host 0.0.0
 
 ### 1 期：换成固定地址（0 元，半天）
 
-> **状态：1a 已落地并上线（2026-12-15）**。原计划用 HF Spaces，但 2026-09 起 HF 免费账号只能开静态 Space，
-> Docker Space 需要 PRO（约 $9/月），实测创建返回 402；因此实际改用 **Render 免费 Web Service**，
-> 部署信息与更新方法见 `docs/RENDER_DEPLOY.md`。代码侧已完成：`Dockerfile`（Node 构 H5 + Python 装依赖 +
-> 构建期下 Vosk 英文模型 + uvicorn 监听 `$PORT`）、`render.yaml`、`.dockerignore`、后端 `OPEN_MODE` 开放模式
-> （匿名访客全量可用、评分不落库/不存录音、`/ielts/status` 公开 `open_mode`）、
-> 前端开放模式适配（免登录进首页，隐藏个人页会员卡/训练记录/激活入口、底部「报告」、题库收藏）。
-> 本机以 `APP_ENV=production OPEN_MODE=true` 跑过同源链路与浏览器验收；线上地址 `https://speakpath.onrender.com`。
+> **状态：已上线（2026-12-15）**。原计划用 HF Spaces，但 2026-09 起 HF 免费账号只能开静态 Space，
+> Docker Space 需要 PRO（约 $9/月），实测创建返回 402；因此实际改用 **Render 免费 Web Service**。
+> 上线时按用户要求保留了「打开网址 → 输入激活码 + 口令」的登录流程（`OPEN_MODE=false`），
+> 并用启动引导体验码保证免费容器重启后仍可登录；免账号的 `OPEN_MODE=true` 能力仍保留，可随时切换。
+> 部署信息、环境变量与验收记录见 `docs/RENDER_DEPLOY.md`。线上地址 `https://speakpath.onrender.com`。
 
 1. 建一个 HF 账号 → New Space → SDK 选 **Docker** → 免费 CPU 档（2 vCPU / 16 GB）；
 2. 仓库里放 `Dockerfile`：装依赖 → 下载 Vosk 模型（68 MB，构建时拉，别塞进 git）→ 拷贝 H5 → 起 uvicorn；
