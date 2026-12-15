@@ -73,7 +73,7 @@ type CaptureConfig = {
 const DEFAULTS: CaptureConfig = {
   frameMs: 20,
   silenceMs: 320,
-  minThreshold: 0.008,
+  minThreshold: 0.015,
   prerollFrames: 15, // 约 300ms，用于打断时补回首字
 };
 
@@ -104,6 +104,8 @@ export class VoiceCapture {
   private silenceRun = 0;
   private speaking = false;
   private boost = 1;
+  /** AI 说话/回答期间暂停人声检测：既不上传音频，也不把扬声器声音判成用户开口 */
+  private suspended = false;
   private preroll: ArrayBuffer[] = [];
   private running = false;
   private extracting = false;
@@ -129,6 +131,21 @@ export class VoiceCapture {
   /** AI 说话期间提高人声判定门槛，降低被自己扬声器回声误触发的概率 */
   setBoost(multiplier: number): void {
     this.boost = Math.max(1, multiplier);
+  }
+
+  /**
+   * 挂起/恢复人声检测。
+   * AI 正在回答或播报时挂起：清空进行中的语音状态，避免把手机扬声器回声当成用户抢话。
+   */
+  setSuspended(value: boolean): void {
+    if (this.suspended === value) return;
+    this.suspended = value;
+    if (value) {
+      this.speaking = false;
+      this.speechRun = 0;
+      this.silenceRun = 0;
+      this.preroll = [];
+    }
   }
 
   async start(): Promise<void> {
@@ -350,14 +367,20 @@ export class VoiceCapture {
 
   private handleFrame(frame: VoiceFrame): void {
     const rms = frame.rms;
-    // 前 500ms 视为环境噪声标定
+    if (this.suspended) {
+      // AI 占线期间只回传电平给界面，不做 VAD、不产生任何待上传音频
+      this.handlers.onLevel?.(0);
+      return;
+    }
+    // 前 500ms 视为环境噪声标定（限制上限，避免用户先说话把门槛拉得太高）
     if (this.calibrationFrames < 25) {
       this.calibrationSum += rms;
       this.calibrationFrames += 1;
-      this.noiseFloor = Math.max(0.002, this.calibrationSum / this.calibrationFrames);
+      const avg = this.calibrationSum / this.calibrationFrames;
+      this.noiseFloor = Math.min(0.03, Math.max(0.002, avg));
     }
 
-    const threshold = Math.max(this.config.minThreshold, this.noiseFloor * 3) * this.boost;
+    const threshold = Math.max(this.config.minThreshold, this.noiseFloor * 2.5) * this.boost;
     const loud = rms >= threshold;
 
     const level = Math.min(1, rms / Math.max(threshold * 2.2, 0.02));
@@ -369,24 +392,26 @@ export class VoiceCapture {
       ? frame
       : { ...frame, pcm: resampleTo16k(frame.pcm, sampleRate) };
 
-    // 每帧都交给上层：由页面决定此刻是否要上传（AI 说话期间会丢弃，避免自听）
-    this.handlers.onFrame(normalized);
-
+    // 只有确认「正在说话」才把音频交给上层上传；静音/环境噪声只进预录缓冲，
+    // 不送给后端 Vosk，避免空房间噪声被识别成几个词后自动触发 AI 回复。
     if (!this.speaking) {
-      // 维护预录音环形缓冲
-      this.preroll.push(frame.pcm);
-      if (this.preroll.length > this.config.prerollFrames) {
-        this.preroll.shift();
-      }
       this.speechRun = loud ? this.speechRun + 1 : 0;
-      if (this.speechRun >= 3) {
+      // 连续 4 帧（80ms）超过门槛才算开口，过滤手机轻微碰撞/瞬时杂音
+      if (this.speechRun >= 4) {
         this.speaking = true;
         this.silenceRun = 0;
         this.handlers.onSpeechStart?.();
+        this.handlers.onFrame(normalized);
+        return;
+      }
+      this.preroll.push(normalized.pcm);
+      if (this.preroll.length > this.config.prerollFrames) {
+        this.preroll.shift();
       }
       return;
     }
 
+    this.handlers.onFrame(normalized);
     this.silenceRun = loud ? 0 : this.silenceRun + 1;
     const silenceFrames = Math.round(this.config.silenceMs / this.config.frameMs);
     if (this.silenceRun >= silenceFrames) {

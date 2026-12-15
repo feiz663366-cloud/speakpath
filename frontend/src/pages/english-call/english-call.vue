@@ -55,8 +55,7 @@ const scrollTarget = ref('')
 let client: LiveClient | null = null
 let capture: VoiceCapture | null = null
 let player: SpeechPlayer | null = null
-let timer: ReturnType<typeof setInterval> | null = null
-let boostTimer: ReturnType<typeof setInterval> | null = null
+let timer: ReturnType<typeof setInterval> | null = null;
 let generating = false
 let playing = false
 let releasing = false
@@ -74,6 +73,11 @@ function aiBusy(): boolean {
   return generating || playing
 }
 
+/** AI 回答/播报期间挂起麦克风人声检测，避免把手机扬声器里的 AI 声音当成用户说话 */
+function syncCaptureGate(): void {
+  capture?.setSuspended(aiBusy())
+}
+
 function refreshStatus(): void {
   if (state.value === 'error') return
   if (state.value === 'connecting') {
@@ -85,7 +89,7 @@ function refreshStatus(): void {
     return
   }
   if (playing) {
-    statusText.value = 'AI 正在说话（可以直接打断）'
+    statusText.value = 'AI 正在说话…'
     return
   }
   if (capture?.isSpeaking) {
@@ -132,6 +136,7 @@ function handleEvent(event: LiveEvent): void {
       generating = true
       aiStreaming.value = ''
       state.value = 'thinking'
+      syncCaptureGate()
       refreshStatus()
       return
     case 'reply_delta':
@@ -153,6 +158,7 @@ function handleEvent(event: LiveEvent): void {
           pushBubble({ role: 'assistant', content: text })
         }
       }
+      syncCaptureGate()
       refreshStatus()
       return
     }
@@ -190,6 +196,7 @@ async function startCall(): Promise<void> {
       playing = value
       if (value) state.value = 'speaking'
       else if (!generating) state.value = 'idle'
+      syncCaptureGate()
       refreshStatus()
     },
     onUnavailable: (reason) => {
@@ -249,20 +256,16 @@ async function startMicrophone(): Promise<void> {
           level01.value = value
         },
         onSpeechStart: () => {
-          // 抢话：AI 还在说 → 立刻静音、掐断上游生成、补发刚才那几百毫秒
-          if (aiBusy()) {
-            player?.interrupt()
-            client?.interrupt()
-            generating = false
-            playing = false
-            for (const frame of capture?.takePreroll() || []) {
-              client?.sendAudio(frame)
-            }
+          if (aiBusy()) return
+          // 把开口前约 300ms 的预录帧补发给后端，避免吞掉第一个字
+          for (const frame of capture?.takePreroll() || []) {
+            client?.sendAudio(frame)
           }
           state.value = 'user'
           refreshStatus()
         },
         onSpeechEnd: () => {
+          if (aiBusy()) return
           client?.endOfSpeech()
           refreshStatus()
         },
@@ -274,10 +277,8 @@ async function startMicrophone(): Promise<void> {
     )
     await capture.start()
     micReady.value = true
-    // 播报期间提高人声门槛，降低扬声器回声误触发
-    boostTimer = setInterval(() => {
-      capture?.setBoost(aiBusy() ? 1.8 : 1)
-    }, 300)
+    // 刚启动时 AI 可能已经在开口，先按当前占线状态挂起检测
+    syncCaptureGate()
   } catch (error) {
     micReady.value = false
     errorText.value =
@@ -306,8 +307,6 @@ async function hangUp(): Promise<void> {
   releasing = true
   if (timer) clearInterval(timer)
   timer = null
-  if (boostTimer) clearInterval(boostTimer)
-  boostTimer = null
   capture?.stop()
   capture = null
   player?.interrupt()
@@ -397,7 +396,6 @@ onLoad(async (query) => {
 onUnload(() => {
   releasing = true
   if (timer) clearInterval(timer)
-  if (boostTimer) clearInterval(boostTimer)
   capture?.stop()
   player?.dispose()
   client?.close()

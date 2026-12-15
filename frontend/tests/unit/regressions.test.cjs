@@ -177,6 +177,41 @@ test('analytics tracks visit/complete with a persistent anonymous visitor id', (
   assert.equal(calls[1].data.event, 'complete')
 })
 
+test('voice capture only uploads speech frames and pauses while AI is talking', () => {
+  const { VoiceCapture } = loadModule('voice-capture', {
+    './platform': { isMiniProgram: () => false },
+    './privacy': { ensurePrivacyAuthorized: async () => {} },
+  })
+  const frames = []
+  let starts = 0
+  let ends = 0
+  const cap = new VoiceCapture({
+    onFrame: () => frames.push(1),
+    onLevel: () => {},
+    onSpeechStart: () => { starts++ },
+    onSpeechEnd: () => { ends++ },
+  }, { silenceMs: 320, frameMs: 20 })
+  const makeFrame = (rms) => ({ pcm: new ArrayBuffer(640), rms })
+  // 安静环境：不应上传任何帧
+  for (let i = 0; i < 50; i++) cap.handleFrame(makeFrame(0.001))
+  assert.equal(frames.length, 0)
+  assert.equal(starts, 0)
+  // 连续 4 帧大声才开口（80ms），随后上传语音帧
+  for (let i = 0; i < 4; i++) cap.handleFrame(makeFrame(0.2))
+  assert.equal(starts, 1)
+  assert.equal(frames.length, 1)
+  assert.ok(cap.takePreroll().length > 0, 'preroll kept for speech onset')
+  // 静音 320ms 后结束说话，会上传过渡帧再发 onSpeechEnd
+  for (let i = 0; i < 16; i++) cap.handleFrame(makeFrame(0.001))
+  assert.equal(ends, 1)
+  const before = frames.length
+  // AI 说话期间挂起：再大声也不上传、不判定开口
+  cap.setSuspended(true)
+  for (let i = 0; i < 10; i++) cap.handleFrame(makeFrame(0.5))
+  assert.equal(frames.length, before)
+  assert.equal(starts, 1)
+})
+
 test('production API configuration rejects local, insecure and placeholder origins', () => {
   const { validateProductionApiBase } = loadModule('production-config', {}, { URL })
   assert.doesNotThrow(() => validateProductionApiBase('https://api.yanlianai.cn/api/v1'))

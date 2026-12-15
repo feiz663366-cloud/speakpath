@@ -34,6 +34,7 @@ import base64
 import binascii
 import json
 import logging
+import re
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
@@ -53,6 +54,31 @@ MAX_TEXT_LENGTH = 3_000
 ALLOWED_LEVELS = {"beginner", "elementary", "intermediate", "advanced"}
 ALLOWED_MODES = {"scene", "free"}
 
+# 识别结果防抖：Vosk 小模型在环境噪声/短促杂音上会吐出一两个词（"the"、"yeah"、"uh"），
+# 如果直接当作用户说话就会触发 AI 回复，表现为「没人说话它自己在聊」。
+# 要求至少 0.35 秒有效音频，且文本至少两个词（或一个非口头禅的实词且够 ~0.5 秒）。
+MIN_UTTERANCE_SEC = 0.35
+MIN_SINGLE_WORD_BYTES = int(SAMPLE_RATE * 2 * 0.5)
+_FILLER_WORDS = {
+    "the", "a", "an", "and", "to", "of", "is", "it", "in", "on", "at", "so", "or",
+    "uh", "um", "uhm", "hmm", "mm", "mhm", "ah", "oh", "er", "erm", "huh",
+}
+
+
+def is_meaningful_utterance(text: str, audio_bytes: int) -> bool:
+    """判断一次识别定稿是否像真正说了一句话（过滤纯噪声/幻听）。"""
+    if audio_bytes < int(SAMPLE_RATE * 2 * MIN_UTTERANCE_SEC):
+        return False
+    tokens = [t.strip("'") for t in re.findall(r"[A-Za-z']+", (text or "").lower())]
+    tokens = [t for t in tokens if t]
+    if not tokens:
+        return False
+    if len(tokens) == 1:
+        only = tokens[0]
+        if only in _FILLER_WORDS or len(only) < 3 or audio_bytes < MIN_SINGLE_WORD_BYTES:
+            return False
+    return sum(len(t) for t in tokens) >= 3
+
 
 class LiveCallSession:
     def __init__(self, websocket: WebSocket) -> None:
@@ -70,6 +96,7 @@ class LiveCallSession:
         self.closed = False
         self.background_tasks: set[asyncio.Task] = set()
         self.audio_bytes = 0
+        self.utterance_bytes = 0
 
     # ------------------------------------------------------------------ 基础
     async def send(self, payload: dict) -> None:
@@ -121,6 +148,7 @@ class LiveCallSession:
             self.asr_failed = True
             return
         self.audio_bytes += len(pcm)
+        self.utterance_bytes += len(pcm)
         try:
             result = await run_vosk(self.asr.accept, pcm)
         except Exception as exc:  # noqa: BLE001
@@ -133,6 +161,11 @@ class LiveCallSession:
             await self.send({"type": "asr", "partial": partial})
         final = result.get("final")
         if final:
+            spoken_bytes = self.utterance_bytes
+            self.utterance_bytes = 0
+            if not is_meaningful_utterance(final, spoken_bytes):
+                logger.debug("忽略疑似噪声识别定稿：%r（%d 字节）", final, spoken_bytes)
+                return
             await self.send({"type": "asr", "final": final})
             await self.start_reply(final)
 
@@ -144,8 +177,10 @@ class LiveCallSession:
             result = await run_vosk(self.asr.force_final)
         except Exception:  # noqa: BLE001
             return
+        spoken_bytes = self.utterance_bytes
+        self.utterance_bytes = 0
         final = (result or {}).get("final")
-        if final:
+        if final and is_meaningful_utterance(final, spoken_bytes):
             await self.send({"type": "asr", "final": final})
             await self.start_reply(final)
 
