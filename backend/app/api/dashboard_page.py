@@ -10,6 +10,7 @@ DASHBOARD_HTML = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/static/brand/speakpath-icon.png">
 <title>言练 · 运营数据看板</title>
 <style>
   :root { --ink:#243447; --ink2:#6E8293; --line:#DCE9F0; --bg:#FFFFFF; --soft:#F7FBFD; --accent:#F28B62; --blue:#4A7FB5; }
