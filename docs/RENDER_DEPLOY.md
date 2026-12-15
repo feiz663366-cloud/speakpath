@@ -28,6 +28,27 @@
 | `FRONTEND_ORIGINS` | `https://speakpath.onrender.com` |
 | `BOOTSTRAP_CODE` | `YL-MNHJ-6W2C-TMWF`（启动引导体验码，容器重启自动重建） |
 | `BOOTSTRAP_PIN` | `2468` |
+| `ADMIN_TOKEN` | 随机 32 位十六进制，管理接口 `X-Admin-Token` 用（批量发码/查码/停用码） |
+| `SUPABASE_URL` | `https://wiszvjuuhyiicrqhmdqc.supabase.co` |
+| `SUPABASE_SERVICE_KEY` | Supabase Secret key（服务端保存，勿泄露） |
+| `STORAGE_BUCKET` | `speakpath-data`（私有桶） |
+| `STORAGE_OBJECT` | `yanlian.db` |
+
+## 2 期数据持久化（已上线，2026-12-15）
+
+免费 Render 没有持久磁盘，所以 2 期把 SQLite 整库快照同步到 **Supabase Storage 免费私有桶**：
+
+- 启动时：先从 `speakpath-data/yanlian.db` 下载最新快照覆盖本地库；云端没有快照（首次部署返回 404/400 NoSuchKey）才按新库启动。
+  如果配置了 Supabase 但下载失败（网络/鉴权错误），服务会拒绝启动，避免空库启动后把云端旧数据覆盖掉。
+- 运行中：每个写接口（POST/PUT/DELETE/PATCH）成功后，用 `sqlite3 backup` 生成一致性快照并上传覆盖同一对象；客户端收到成功即已落云端。
+- 实测：新建两张激活码 → 激活其中一张并产生一条评分记录 → 手动重新部署（新容器、本地磁盘清空）→ 重启后未使用码仍可查到（fresh）、已用码可正常登录、练习记录还在、体验码仍可登录；`/healthz` 返回 `persist:true, persist_ok:true`。
+- 未备份的内容：录音文件（`backend/data/audio/*.wav`）仍只在容器本地，重启后记录里的文字/分数还在但录音回放会失效；音频可后续按需加对象存储。
+- Supabase 免费项目如果连续约 7 天完全无请求会自动暂停，需要到控制台点一次 Resume；正常发客户使用一般不会触发。
+
+### 2 期其余部分现状
+
+- 账号体系（网页版激活码 + 口令）、练习记录/收藏/进度、7 种会员范围 SKU、管理员发码/查码/停用接口：**已有，随本次持久化一起长期保存**。
+- 数据看板（完成率/复用率/主动问价统计页面）：**尚未做**，目前只有 `/api/v1/admin/codes/stats` 的激活码统计；需要的话下一步补。
 
 ### 启动引导体验码（为什么需要）
 
@@ -42,7 +63,7 @@ Render 免费实例**没有持久磁盘**：容器重启/重新部署后 `backen
 - 内存 **512 MB**、CPU **0.1**（Vosk 英文识别已实测可用，8.3 秒音频约 17 秒；文字评分约 4 秒）；
 - 15 分钟没人访问会休眠，下次打开**冷启动约 1 分钟**，第一次点开慢是正常的；
 - 每月 750 实例小时，单个免费服务 24 小时挂着约 744 小时，够用；
-- 没有持久磁盘：重启/重新部署后除引导体验码外，其他激活码、用户、记录归零。
+- 本地磁盘仍是临时的，**业务数据靠 Supabase 快照持久化**（见上节）；重启后录音文件会丢。
 
 ## 怎么更新代码
 
