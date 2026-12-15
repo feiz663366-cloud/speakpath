@@ -443,7 +443,7 @@ onUnload(() => {
       </view>
       <view v-if="!bubbles.length && !aiStreaming && !userPartial" class="hint">
         <text>接通后直接说英语就行，不用按键。</text>
-        <text class="hint-sub">AI 说话时你随时可以抢话，它会立刻停下来听你说。</text>
+        <text class="hint-sub">AI 回答完之后再开口说下一句，避免把 AI 的声音也录进去。</text>
       </view>
       <view class="feed-bottom"></view>
     </scroll-view>
