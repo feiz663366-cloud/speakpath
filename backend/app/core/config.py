@@ -32,6 +32,14 @@ class Settings(BaseSettings):
     # 格式形如 YL-XXXX-XXXX-XXXX；留空则不做引导。
     bootstrap_code: str = ""
     bootstrap_pin: str = "2468"
+
+    # 2 期数据持久化：把 SQLite 快照同步到 Supabase 免费存储（无需绑卡）。
+    # 免费容器重启/休眠会清空本地磁盘，启动时先从云端取回最新快照，
+    # 每次写接口成功后把快照传回云端（同对象覆盖，不占多份空间）。
+    supabase_url: str = ""
+    supabase_service_key: str = ""
+    storage_bucket: str = "speakpath-data"
+    storage_object: str = "yanlian.db"
     wechat_app_id: str = ""
     wechat_app_secret: str = ""
     auth_token_secret: str = "change-me-in-production"

@@ -13,8 +13,10 @@ from app.api.reading_routes import router as reading_router
 from app.api.auth_routes import router as auth_router
 from app.api.admin_routes import router as admin_router
 from app.api.ielts_routes import router as ielts_router
-from app.services import activation_service, asr_cn_service, asr_en_service
+from app.services import activation_service, asr_cn_service, asr_en_service, storage_backup
+from app.services.chinese_service import DB_PATH
 from app.services.http_client import close_client
+from starlette.concurrency import run_in_threadpool
 
 
 @asynccontextmanager
@@ -22,6 +24,15 @@ async def lifespan(app: FastAPI):
     # 配置自检放最前面：生产环境缺关键配置就抛异常，进程起不来。
     # 宁可当场起不来，也不要在「APP_ENV=development」的匿名放行下裸奔上线。
     run_preflight()
+    # 2 期持久化：先从云端取回最新数据库快照（若已配置）。配置了但取不到会抛错，
+    # 宁可启动失败，也不能用空库启动后再把云端旧数据覆盖掉。
+    try:
+        restore_state = await run_in_threadpool(storage_backup.restore_on_startup, DB_PATH)
+        if restore_state != "skipped":
+            print(f"[startup] 云端数据恢复：{restore_state}", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[startup] 云端数据恢复失败：{exc}", flush=True)
+        raise
     # 建表（含激活码表与 users.vip_expire_at 补列），幂等操作，放启动阶段一次搞定。
     try:
         activation_service.init_activation_db()
@@ -69,6 +80,9 @@ async def lifespan(app: FastAPI):
         print("[startup] 雅思记录表已就绪", flush=True)
     except Exception as exc:  # noqa: BLE001
         print(f"[startup] 雅思记录表初始化失败：{exc}", flush=True)
+    # 启动阶段的数据变更（建表 / 引导体验码）也立刻同步到云端
+    if storage_backup.is_configured():
+        await run_in_threadpool(storage_backup.sync_now, DB_PATH)
     yield
     await close_client()
 
@@ -82,6 +96,22 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def persist_sqlite_after_write(request, call_next):
+    """写接口成功后同步 SQLite 快照到云端，客户端收到成功即已持久化。"""
+    response = await call_next(request)
+    if (
+        storage_backup.is_configured()
+        and request.method in ("POST", "PUT", "DELETE", "PATCH")
+        and request.url.path.startswith(settings.api_prefix)
+        and response.status_code < 400
+    ):
+        await run_in_threadpool(storage_backup.sync_now, DB_PATH)
+    return response
+
+
 app.include_router(router, prefix=settings.api_prefix)
 app.include_router(live_router, prefix=settings.api_prefix)
 app.include_router(practice_router, prefix=settings.api_prefix)
@@ -94,7 +124,13 @@ app.include_router(ielts_router, prefix=settings.api_prefix)
 @app.get("/healthz")
 async def healthz():
     """探活用，不依赖数据库。给隧道 / 容器平台判活。"""
-    return {"status": "ok", "web": (_h5_dir / "index.html").is_file(), "open_mode": settings.open_mode}
+    return {
+        "status": "ok",
+        "web": (_h5_dir / "index.html").is_file(),
+        "open_mode": settings.open_mode,
+        "persist": storage_backup.is_configured(),
+        "persist_ok": storage_backup.status()["last_error"] is None,
+    }
 
 
 # 网页版：把前端构建产物（frontend/dist/build/h5）挂到根路径，一个端口同时给页面和接口。
