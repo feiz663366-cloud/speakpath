@@ -1,18 +1,17 @@
 <script lang="ts">
 // uni-app 应用入口：App.vue 不能写 <template>，只提供应用级生命周期与全局样式。
-import { isWeb, readToken } from './services/account'
 import { registerPrivacyAuthorizationHandler } from './services/privacy'
 
 export default {
   onLaunch() {
     console.log('[Speakpath] App launch')
     registerPrivacyAuthorizationHandler()
-    // 网页版首屏守卫：没登录就直接落到登录页，避免首页先发一轮请求、
-    // 每个请求都 401 再被踢走，用户看到的是空白页闪两下。
-    // 小程序端有微信登录，是自动的，不走这条。
-    if (isWeb() && !readToken()) {
-      uni.reLaunch({ url: '/pages/login/login' })
-    }
+    // 这里**不要**做「未登录就 reLaunch 到登录页」：uni-app H5 在 onLaunch 里发的
+    // 跳转会和应用自己的入口页导航撞车（排队重放后被判为一次失败的导航），
+    // 结果是跳转虽然生效，却留下一个无人处理的 Promise 拒绝 —— 控制台报一条
+    // message 只有 "Object"、没有堆栈的错（生产包里 vue-router 把失败原因抹成了空串，
+    // 只剩 `{errMsg:"reLaunch:fail"}`）。而且它本来就是多余的：首页接口层在未登录时
+    // 先拦下来直接送去登录页，实测一个请求都不会发。
   },
   onShow() {
     console.log('[Speakpath] App show')
