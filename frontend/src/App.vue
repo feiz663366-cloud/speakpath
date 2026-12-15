@@ -1,11 +1,14 @@
 <script lang="ts">
 // uni-app 应用入口：App.vue 不能写 <template>，只提供应用级生命周期与全局样式。
 import { registerPrivacyAuthorizationHandler } from './services/privacy'
+import { trackEvent } from './services/analytics'
 
 export default {
   onLaunch() {
     console.log('[Speakpath] App launch')
     registerPrivacyAuthorizationHandler()
+    // 运营看板埋点：打开设备数（匿名 visitor_id，失败静默）
+    trackEvent('visit')
     // 这里**不要**做「未登录就 reLaunch 到登录页」：uni-app H5 在 onLaunch 里发的
     // 跳转会和应用自己的入口页导航撞车（排队重放后被判为一次失败的导航），
     // 结果是跳转虽然生效，却留下一个无人处理的 Promise 拒绝 —— 控制台报一条

@@ -23,6 +23,7 @@ import { handleActivationError, handleScopeError } from '../../services/http'
 import { RecordingCapture, arrayBufferToBase64 } from '../../services/recording-capture'
 import { SpeechPlayer } from '../../services/speech-playback'
 import { emptyScript, fetchExamScript, type ExamScript } from '../../services/exam-scripts'
+import { trackEvent } from '../../services/analytics'
 
 /* ---------------------------------------------------------------- 类型 */
 type Mode = 'mock' | 'drill_p1' | 'drill_p2' | 'drill_p3'
@@ -561,6 +562,8 @@ const generate = async () => {
       save: true,
     })
     clearInterval(noteTimer)
+    // 评分成功 = 这次练习真正完成（运营看板完成率用）
+    trackEvent('complete')
     uni.setStorageSync(REPORT_CACHE_KEY, result.report)
     // 报告页据此区分 ESTIMATED BAND / PART 2 · ESTIMATE（IA §15 禁止单 Part 冒充总分）
     uni.setStorageSync('yanlianExamMode', mode.value)

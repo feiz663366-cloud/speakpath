@@ -3,6 +3,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.core.preflight import run_preflight
@@ -12,6 +13,8 @@ from app.api.practice_routes import router as practice_router
 from app.api.reading_routes import router as reading_router
 from app.api.auth_routes import router as auth_router
 from app.api.admin_routes import router as admin_router
+from app.api.analytics_routes import router as analytics_router
+from app.api.dashboard_page import DASHBOARD_HTML
 from app.api.ielts_routes import router as ielts_router
 from app.services import activation_service, asr_cn_service, asr_en_service, storage_backup
 from app.services.chinese_service import DB_PATH
@@ -74,6 +77,13 @@ async def lifespan(app: FastAPI):
     except Exception as exc:  # noqa: BLE001
         print(f"[startup] 朗读记录表初始化失败：{exc}", flush=True)
     try:
+        from app.services import analytics_service
+
+        analytics_service.init_db()
+        print("[startup] 访问统计表已就绪", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[startup] 访问统计表初始化失败：{exc}", flush=True)
+    try:
         from app.services import ielts_service
 
         ielts_service.init_db()
@@ -118,6 +128,7 @@ app.include_router(practice_router, prefix=settings.api_prefix)
 app.include_router(reading_router, prefix=settings.api_prefix)
 app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(admin_router, prefix=settings.api_prefix)
+app.include_router(analytics_router, prefix=settings.api_prefix)
 app.include_router(ielts_router, prefix=settings.api_prefix)
 
 
@@ -131,6 +142,12 @@ async def healthz():
         "persist": storage_backup.is_configured(),
         "persist_ok": storage_backup.status()["last_error"] is None,
     }
+
+
+@app.get("/admin-dashboard", response_class=HTMLResponse)
+async def admin_dashboard():
+    """运营数据看板（单页，输入管理员口令后拉取 /api/v1/admin/overview）。"""
+    return HTMLResponse(DASHBOARD_HTML)
 
 
 # 网页版：把前端构建产物（frontend/dist/build/h5）挂到根路径，一个端口同时给页面和接口。

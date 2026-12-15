@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
-from app.services import activation_service
+from app.services import activation_service, analytics_service
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -77,6 +77,12 @@ def list_codes(
 @router.get("/codes/stats")
 def stats(_: None = Depends(_guard)):
     return activation_service.code_stats()
+
+
+@router.get("/overview")
+def overview(_: None = Depends(_guard)):
+    """运营数据看板汇总：打开设备/完成率/7 天复用/激活码/练习记录。"""
+    return analytics_service.overview()
 
 
 @router.post("/codes/revoke")

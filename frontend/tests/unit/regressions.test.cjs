@@ -154,6 +154,29 @@ test('open mode probe caches success and does not cache network failure', async 
   assert.equal(requests, 3)
 })
 
+test('analytics tracks visit/complete with a persistent anonymous visitor id', () => {
+  const storage = new Map()
+  const calls = []
+  const analytics = loadModule('analytics', {
+    './env': { API_BASE_URL: 'https://speakpath.onrender.com/api/v1' },
+  }, {
+    uni: {
+      getStorageSync: (k) => storage.get(k) || '',
+      setStorageSync: (k, v) => storage.set(k, v),
+      request: (opts) => calls.push(opts),
+    },
+  })
+  analytics.trackEvent('visit')
+  analytics.trackEvent('complete')
+  assert.equal(calls.length, 2)
+  const ids = calls.map((c) => c.data.visitor_id)
+  assert.equal(ids[0], ids[1], 'same visitor id across events')
+  assert.match(ids[0], /^[A-Za-z0-9_-]{8,64}$/)
+  assert.ok(calls[0].url.endsWith('/analytics/event'))
+  assert.equal(calls[0].data.event, 'visit')
+  assert.equal(calls[1].data.event, 'complete')
+})
+
 test('production API configuration rejects local, insecure and placeholder origins', () => {
   const { validateProductionApiBase } = loadModule('production-config', {}, { URL })
   assert.doesNotThrow(() => validateProductionApiBase('https://api.yanlianai.cn/api/v1'))
