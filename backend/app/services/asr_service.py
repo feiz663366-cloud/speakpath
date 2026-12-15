@@ -52,14 +52,24 @@ def resolve_model_dir() -> Path:
     configured = (settings.vosk_model_dir or "").strip()
     if configured:
         return Path(configured).expanduser()
-    candidates = [
-        Path("D:/wb-models/vosk-model-small-en-us-0.15"),
-        BACKEND_DIR / "models" / "vosk-model-small-en-us-0.15",
-    ]
+    # 容器（Render / Dockerfile）里同一个英文小模型由 VOSK_EN_MODEL_DIR 指向 /opt/models；
+    # 之前这里只看旧变量 VOSK_MODEL_DIR 和本机 D:/ 路径，导致线上「AI 自由对话」
+    # 连上了却报「未找到离线识别模型」。
+    candidates = []
+    en_configured = (settings.vosk_en_model_dir or "").strip()
+    if en_configured:
+        candidates.append(Path(en_configured).expanduser())
+    candidates.extend(
+        [
+            Path("/opt/models/vosk-model-small-en-us-0.15"),
+            Path("D:/wb-models/vosk-model-small-en-us-0.15"),
+            BACKEND_DIR / "models" / "vosk-model-small-en-us-0.15",
+        ]
+    )
     for candidate in candidates:
         if candidate.exists():
             return candidate
-    return candidates[0]
+    return candidates[-1]
 
 
 def _load_model():
