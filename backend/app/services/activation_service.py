@@ -536,6 +536,65 @@ def activate_web(code_input: str, pin_input: str) -> dict:
     return {"user_id": user_id, "openid": openid, "plan_name": plan_name, **get_status(user_id)}
 
 
+def ensure_bootstrap_web_code(
+    code_input: str, pin_input: str = "2468", plan_name: str = "验证期体验"
+) -> dict:
+    """启动引导体验码：容器重置 SQLite 后也能用固定的「码 + 口令」登录。
+
+    免费容器没有持久磁盘，普通激活码重启即丢。这里把环境变量里的一个固定码
+    写成「已设口令、永久有效、全量 Part」的网页版账号；仅在码缺失或口令不一致时补写，
+    重复调用幂等。注意：它只是让登录入口在重启后仍然可用，练习记录仍不持久。
+    """
+    code = normalize_code(code_input)
+    if not code or not code.startswith(CODE_PREFIX):
+        raise ValueError(f"引导体验码格式不对：{code_input!r}")
+    pin = _normalize_pin(pin_input)
+    init_activation_db()
+    user_id, openid = derive_web_identity(code)
+    ensure_user_row(user_id, openid)
+    now_str = _now()
+    pin_hash = _pin_hash(code, pin)
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute(
+            "SELECT status, pin_hash, bound_user_id FROM activation_codes WHERE code = ?", (code,)
+        ).fetchone()
+        if not row:
+            conn.execute(
+                "INSERT INTO activation_codes(code, plan_days, plan_name, batch, status,"
+                " bound_user_id, bound_openid, created_at, used_at, note, pin_hash,"
+                " activated_via, scope, fixed_expire_at)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)",
+                (
+                    code,
+                    0,
+                    plan_name,
+                    "bootstrap",
+                    "used",
+                    user_id,
+                    openid,
+                    now_str,
+                    now_str,
+                    "启动引导体验码（容器重启自动重建）",
+                    pin_hash,
+                    "web",
+                    SCOPE_ALL,
+                ),
+            )
+        elif row[0] != "used" or row[1] != pin_hash or row[2] != user_id:
+            conn.execute(
+                "UPDATE activation_codes SET plan_days=0, status='used', pin_hash=?,"
+                " bound_user_id=?, bound_openid=?, activated_via='web', scope=?,"
+                " fixed_expire_at=NULL WHERE code=?",
+                (pin_hash, user_id, openid, SCOPE_ALL, code),
+            )
+        conn.execute(
+            "UPDATE users SET vip_expire_at = ?, scope = ? WHERE id = ?",
+            (PERMANENT_EXPIRE_AT, SCOPE_ALL, user_id),
+        )
+        conn.commit()
+    return {"code": code, "user_id": user_id, "activated_via": "web"}
+
+
 def login_web(code_input: str, pin_input: str) -> dict:
     """网页版再次登录：码 + 口令 → 同一个账号。
 

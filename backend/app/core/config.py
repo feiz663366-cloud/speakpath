@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     # 打开后：匿名请求以访客身份放行、全部 Part 可用、评分不落库也不保存录音。
     # 只在部署容器里通过环境变量 OPEN_MODE=true 开启，本地开发保持 false。
     open_mode: bool = False
+    # 免费容器（如 Render）没有持久磁盘，重启后激活码库会被清空。
+    # 设一个固定体验激活码，启动时自动写入：客户打开网址输「码 + 口令」即可进入。
+    # 格式形如 YL-XXXX-XXXX-XXXX；留空则不做引导。
+    bootstrap_code: str = ""
+    bootstrap_pin: str = "2468"
     wechat_app_id: str = ""
     wechat_app_secret: str = ""
     auth_token_secret: str = "change-me-in-production"

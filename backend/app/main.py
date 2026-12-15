@@ -28,6 +28,16 @@ async def lifespan(app: FastAPI):
         print("[startup] 数据库就绪（含激活码表）", flush=True)
     except Exception as exc:  # noqa: BLE001
         print(f"[startup] 数据库初始化失败：{exc}", flush=True)
+    # 免费容器重启后 SQLite 会重置；固定体验激活码在每次启动时自动补回来，
+    # 这样客户打开网址仍能按「输入激活码 + 口令」的流程登录。
+    try:
+        if settings.bootstrap_code.strip():
+            activation_service.ensure_bootstrap_web_code(
+                settings.bootstrap_code.strip(), settings.bootstrap_pin
+            )
+            print("[startup] 引导体验激活码已就绪", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[startup] 引导体验激活码初始化失败：{exc}", flush=True)
     # 启动阶段就把中文识别模型加载好。
     # Vosk 的 C++ 层在请求线程中首次初始化不稳定（会直接崩溃），放在这里最安全，
     # 代价只是启动多等 1-3 秒。
