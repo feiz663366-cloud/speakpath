@@ -102,6 +102,27 @@ def restore_bytes(data: bytes, dest: Path) -> None:
     tmp.replace(dest)
 
 
+def _is_missing_response(resp: httpx.Response) -> bool:
+    """Supabase Storage 对「对象/桶不存在」有时返回 HTTP 400 + statusCode 404 的 JSON。"""
+    if resp.status_code == 404:
+        return True
+    if resp.status_code != 400:
+        return False
+    try:
+        data = resp.json()
+    except Exception:  # noqa: BLE001
+        data = {}
+    code = str(data.get("statusCode", "")) + " " + str(data.get("code", ""))
+    text = resp.text.lower()
+    return (
+        data.get("statusCode") in (404, "404")
+        or str(data.get("code", "")).lower() in {"nosuchkey", "not_found", "notfound"}
+        or "object not found" in text
+        or "not found" in text
+        or "bucket not found" in text
+    )
+
+
 def restore_on_startup(db_path: Path) -> str:
     """启动恢复。返回 'skipped' / 'restored' / 'fresh'；配置了但失败会抛 RuntimeError。"""
     if not is_configured():
@@ -115,7 +136,7 @@ def restore_on_startup(db_path: Path) -> str:
                 restore_bytes(resp.content, db_path)
                 logger.info("[persist] 已从云端恢复数据库（%d 字节）", len(resp.content))
                 return "restored"
-            if resp.status_code == 404:
+            if _is_missing_response(resp):
                 # 可能是首次部署（还没有对象），也可能是 bucket 还没建
                 _ensure_bucket()
                 logger.info("[persist] 云端暂无数据库快照，按首次部署处理")

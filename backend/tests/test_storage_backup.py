@@ -74,6 +74,19 @@ def test_restore_downloads_snapshot(configured, tmp_path, monkeypatch):
     assert _read_db(dest) == "from-cloud"
 
 
+def test_restore_fresh_when_supabase_returns_400_nosuchkey(configured, tmp_path, monkeypatch):
+    """Supabase Storage 对缺失对象实际返回 HTTP 400 + statusCode 404，应识别为首次部署。"""
+    def fake_request(method, url, **kwargs):
+        if method == "GET":
+            return httpx.Response(
+                400,
+                json={"statusCode": "404", "error": "not_found", "message": "Object not found", "code": "NoSuchKey"},
+            )
+        return httpx.Response(200, json={})
+    monkeypatch.setattr(storage_backup, "_request", fake_request)
+    assert storage_backup.restore_on_startup(tmp_path / "yanlian.db") == "fresh"
+
+
 def test_sync_uploads_consistent_snapshot(configured, tmp_path, monkeypatch):
     db = tmp_path / "yanlian.db"
     _make_db(db, "hello")
