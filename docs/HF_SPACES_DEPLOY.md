@@ -1,5 +1,10 @@
 # 网页版 1 期 · Hugging Face Spaces 部署清单（2026-12-15）
 
+> ⚠️ **已过时说明（2026-12-15 实测）**：HF 新政策下，免费账号只能开 Static Space；
+> 创建 Docker Space（即使选免费 cpu-basic）会返回 `402 Payment Required`，需要 PRO 订阅（约 $9/月）。
+> 本项目 1 期实际已改部署到 **Render 免费 Web Service**，见 `docs/RENDER_DEPLOY.md`。
+> 本文保留作为「以后开通 HF PRO 时的参考」。下面的 Dockerfile 与 OPEN_MODE 依然适用。
+
 > 目标：把「本机 + 临时隧道」换成**固定 HTTPS 地址**，本机关机也能访问。
 > 方案选的是 1a：**验证期不要账号**——打开即练、评分即出、记录不保存。
 > 容器重启后 SQLite 会重置，所以账号、激活码、练习记录都不保留（这是刻意取舍，见 `docs/WEB_LAUNCH_PLAN.md`）。
