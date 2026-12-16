@@ -8,16 +8,19 @@
 - 码体去掉 0/O/1/I/L 等易混字符（用户会手抄、会看截图转发）
 - 同一用户连续输错达上限后短暂锁定，防在线爆破
 
-网页版（H5）多一层：**码 + 口令**
+网页版（H5）多一层：**码 + 口令 + 浏览器名额**
 - 网页版没有微信 openid，无法用 wx.login 认人，所以「码」直接当账号用
-- 用户首次激活时自设 4–8 位数字口令，之后任何设备输「码 + 口令」即可回到同一账号
-- 不绑定设备：绑定设备会让「换手机 / 清缓存」变成需要人工解绑的客服工单，
-  而它换来的安全性很有限——口令才是真正的第二因素
-- 转发码无口令进不去；码 + 口令一起转发挡不住，这是刻意接受的取舍（见 docs）
+- 用户首次激活时自设 4–8 位数字口令，之后输「码 + 口令」即可回到同一账号
+- 每个激活码最多绑定 3 个不同浏览器：后端记录「码 → 浏览器列表」，
+  激活和登录时校验；浏览器身份优先用本地随机 ID（localStorage + Cookie 双存），
+  ID 丢失时可用浏览器指纹辅助认回；满 3 个后新浏览器会被拦截，需卖家解绑旧浏览器
+- 转发码无口令进不去；码 + 口令 + 至少 3 个不同浏览器环境挡不住，这是防转发的
+  产品限制而非强 DRM，具体边界见 docs/BROWSER_LIMIT.md
 """
 from __future__ import annotations
 
 import hashlib
+import re
 import secrets
 import sqlite3
 from datetime import datetime, timedelta
@@ -36,6 +39,14 @@ CODE_BODY_LEN = 12
 PERMANENT_EXPIRE_AT = "9999-12-31 23:59:59"
 MAX_FAIL_PER_USER = 5
 LOCK_SECONDS = 600
+
+# 网页版激活码最多可绑定/使用的浏览器数量
+MAX_BROWSERS_PER_CODE = 3
+BROWSER_LIMIT_MESSAGE = (
+    f"该激活码最多只能在 {MAX_BROWSERS_PER_CODE} 个浏览器上激活使用，已达上限。"
+    "如需更换设备或浏览器，请联系卖家解绑旧浏览器后再试。"
+)
+_BROWSER_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{8,64}$")
 
 # ---- 会员可用范围（SKU）--------------------------------------------------
 # 7 个 SKU 都是这三种 Part 的组合：p1 / p2 / p3 / p1p2 / p2p3 / p1p3 / p1p2p3。
@@ -106,6 +117,23 @@ def init_activation_db() -> None:
         conn.execute("CREATE INDEX IF NOT EXISTS idx_codes_status ON activation_codes(status)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_codes_batch ON activation_codes(batch)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_codes_user ON activation_codes(bound_user_id)")
+        # 激活码 ↔ 浏览器绑定表：每个码最多 MAX_BROWSERS_PER_CODE 行
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS activation_code_browsers (
+                code TEXT NOT NULL,
+                browser_id TEXT NOT NULL,
+                fingerprint TEXT,
+                label TEXT,
+                created_at TEXT NOT NULL,
+                last_seen_at TEXT NOT NULL,
+                PRIMARY KEY (code, browser_id)
+            )
+            """
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_code_browsers_code ON activation_code_browsers(code)"
+        )
         # 老库补列：CREATE TABLE IF NOT EXISTS 不会给已存在的表加字段
         code_cols = {row[1] for row in conn.execute("PRAGMA table_info(activation_codes)").fetchall()}
         if "pin_hash" not in code_cols:
@@ -448,11 +476,112 @@ def _record_code_fail(code: str) -> None:
     _code_fail_state[code] = (count + 1, first_at)
 
 
-def code_state(code_input: str) -> dict:
+# ----------------------------------------------------------------------------
+# 浏览器名额（每个激活码最多 3 个不同浏览器）
+# ----------------------------------------------------------------------------
+def _fingerprint_hash(browser_hint: str | None) -> str | None:
+    """把前端传来的浏览器指纹提示做哈希后保存；空值/超长忽略。"""
+    text = (browser_hint or "").strip()
+    if not text or len(text) > 256:
+        return None
+    return hashlib.sha256(("fp:" + text).encode()).hexdigest()[:32]
+
+
+def _normalize_browser_id(browser_id: str | None, fingerprint: str | None) -> str:
+    """主标识：前端生成的随机 browser_id；旧客户端未带时退回指纹派生或统一占位。"""
+    raw = (browser_id or "").strip()
+    if _BROWSER_ID_RE.match(raw):
+        return raw
+    if fingerprint:
+        return f"fp_{fingerprint[:24]}"
+    return "unknown-browser"
+
+
+def _browser_label(user_agent: str | None) -> str | None:
+    ua = (user_agent or "").strip()
+    return ua[:180] if ua else None
+
+
+def _browser_rows(conn: sqlite3.Connection, code: str) -> list[tuple]:
+    return conn.execute(
+        "SELECT browser_id, fingerprint, created_at, last_seen_at"
+        " FROM activation_code_browsers WHERE code = ? ORDER BY created_at, browser_id",
+        (code,),
+    ).fetchall()
+
+
+def _browser_known(rows: list[tuple], browser_id: str, fingerprint: str | None) -> bool:
+    for row in rows:
+        if row[0] == browser_id:
+            return True
+        if fingerprint and row[1] == fingerprint:
+            return True
+    return False
+
+
+def _bind_browser(
+    conn: sqlite3.Connection,
+    code: str,
+    browser_id: str,
+    fingerprint: str | None,
+    label: str | None,
+    now_str: str,
+) -> dict:
+    """在事务内把一个浏览器名额绑定到激活码；超限抛 403。
+
+    规则：
+    - 同一个 browser_id 再次访问 → 只刷新 last_seen，不占新名额；
+    - browser_id 变了但指纹与已绑定记录一致（清了本地存储/无痕等）→
+      视为同一个浏览器，把旧记录改绑到新 browser_id，不占新名额；
+    - 否则算新浏览器：已有 3 个 → 403 拦截；不足 3 个 → 新增一条记录。
+    """
+    rows = _browser_rows(conn, code)
+    for row in rows:
+        if row[0] == browser_id:
+            conn.execute(
+                "UPDATE activation_code_browsers SET last_seen_at = ?,"
+                " fingerprint = COALESCE(?, fingerprint), label = COALESCE(?, label)"
+                " WHERE code = ? AND browser_id = ?",
+                (now_str, fingerprint, label, code, browser_id),
+            )
+            return {"bound": True, "new": False, "recovered": False, "count": len(rows)}
+
+    if fingerprint:
+        for row in rows:
+            if row[1] == fingerprint:
+                try:
+                    conn.execute(
+                        "UPDATE activation_code_browsers SET browser_id = ?, last_seen_at = ?,"
+                        " label = COALESCE(?, label) WHERE code = ? AND browser_id = ?",
+                        (browser_id, now_str, label, code, row[0]),
+                    )
+                    return {"bound": True, "new": False, "recovered": True, "count": len(rows)}
+                except sqlite3.IntegrityError:
+                    # 极端情况下两个旧记录的 browser_id 冲突，退回按新浏览器处理
+                    break
+
+    if len(rows) >= MAX_BROWSERS_PER_CODE:
+        raise HTTPException(status_code=403, detail=BROWSER_LIMIT_MESSAGE)
+    conn.execute(
+        "INSERT INTO activation_code_browsers"
+        " (code, browser_id, fingerprint, label, created_at, last_seen_at)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (code, browser_id, fingerprint, label, now_str, now_str),
+    )
+    return {"bound": True, "new": True, "recovered": False, "count": len(rows) + 1}
+
+
+def code_state(
+    code_input: str,
+    browser_id: str | None = None,
+    browser_hint: str | None = None,
+    user_agent: str | None = None,
+) -> dict:
     """给前端判断该显示哪一步：首次设口令 / 输口令 / 码无效。
 
     公开接口。会暴露「码是否存在」，所以前端在 404 时只提示「码有误」，
     不区分「格式对但不存在」，避免被用来批量探测。
+    传入浏览器身份时会提前检查名额：满 3 个且本浏览器未绑定 → 403。
     """
     code = normalize_code(code_input)
     if not code or not code.startswith(CODE_PREFIX):
@@ -463,6 +592,7 @@ def code_state(code_input: str) -> dict:
         row = conn.execute(
             "SELECT plan_name, status, pin_hash FROM activation_codes WHERE code = ?", (code,)
         ).fetchone()
+        rows = _browser_rows(conn, code) if row else []
 
     if not row:
         raise HTTPException(status_code=404, detail="激活码有误，请核对后重试")
@@ -471,16 +601,33 @@ def code_state(code_input: str) -> dict:
     if status == "revoked":
         raise HTTPException(status_code=403, detail="该激活码已被停用，请联系卖家")
 
+    fingerprint = _fingerprint_hash(browser_hint)
+    check_browser = bool((browser_id or "").strip() or fingerprint)
+    bid = _normalize_browser_id(browser_id, fingerprint) if check_browser else None
+    bound = _browser_known(rows, bid, fingerprint) if bid else False
+    if check_browser and status in ("unused", "used") and not bound and len(rows) >= MAX_BROWSERS_PER_CODE:
+        raise HTTPException(status_code=403, detail=BROWSER_LIMIT_MESSAGE)
+
+    extra = {"browsers_used": len(rows), "max_browsers": MAX_BROWSERS_PER_CODE}
+    if bid:
+        extra["browser_bound"] = bound
+
     if status == "unused":
-        return {"code": code, "state": "fresh", "plan_name": plan_name}
+        return {"code": code, "state": "fresh", "plan_name": plan_name, **extra}
     if pin_hash:
-        return {"code": code, "state": "ready", "plan_name": plan_name}
+        return {"code": code, "state": "ready", "plan_name": plan_name, **extra}
     # 在小程序期内兑换过的老码：绑的是微信身份，没有口令，网页版认不了
-    return {"code": code, "state": "legacy", "plan_name": plan_name}
+    return {"code": code, "state": "legacy", "plan_name": plan_name, **extra}
 
 
-def activate_web(code_input: str, pin_input: str) -> dict:
-    """网页版首次激活：校验码 → 设口令 → 绑定派生身份 → 写入有效期。"""
+def activate_web(
+    code_input: str,
+    pin_input: str,
+    browser_id: str | None = None,
+    browser_hint: str | None = None,
+    user_agent: str | None = None,
+) -> dict:
+    """网页版首次激活：校验码 → 设口令 → 绑账号 + 占第 1 个浏览器名额 → 写有效期。"""
     code = normalize_code(code_input)
     pin = _normalize_pin(pin_input)
     if not code:
@@ -492,6 +639,9 @@ def activate_web(code_input: str, pin_input: str) -> dict:
     ensure_user_row(user_id, openid)
     now_str = _now()
     now_dt = datetime.now(CST)
+    fingerprint = _fingerprint_hash(browser_hint)
+    bid = _normalize_browser_id(browser_id, fingerprint)
+    label = _browser_label(user_agent)
 
     with _db_lock, sqlite3.connect(DB_PATH) as conn:
         row = conn.execute(
@@ -509,6 +659,9 @@ def activate_web(code_input: str, pin_input: str) -> dict:
             if pin_hash:
                 raise HTTPException(status_code=409, detail="这张码已经设过口令了，直接输入口令登录")
             raise HTTPException(status_code=409, detail="该激活码已被使用")
+
+        # 先占浏览器名额：首次激活从 0 → 1，不会超限；异常会随事务回滚
+        browser_info = _bind_browser(conn, code, bid, fingerprint, label, now_str)
 
         # 条件更新：并发下只有一次能抢到
         updated = conn.execute(
@@ -533,7 +686,13 @@ def activate_web(code_input: str, pin_input: str) -> dict:
         conn.commit()
 
     _code_fail_state.pop(code, None)
-    return {"user_id": user_id, "openid": openid, "plan_name": plan_name, **get_status(user_id)}
+    return {
+        "user_id": user_id,
+        "openid": openid,
+        "plan_name": plan_name,
+        "browsers_used": browser_info["count"],
+        **get_status(user_id),
+    }
 
 
 def ensure_bootstrap_web_code(
@@ -595,11 +754,14 @@ def ensure_bootstrap_web_code(
     return {"code": code, "user_id": user_id, "activated_via": "web"}
 
 
-def login_web(code_input: str, pin_input: str) -> dict:
-    """网页版再次登录：码 + 口令 → 同一个账号。
-
-    这里**不绑定设备**：换手机直接重新登录即可，无需解绑。
-    """
+def login_web(
+    code_input: str,
+    pin_input: str,
+    browser_id: str | None = None,
+    browser_hint: str | None = None,
+    user_agent: str | None = None,
+) -> dict:
+    """网页版再次登录：码 + 口令 → 同一个账号；新浏览器会占一个名额，满 3 个拦截。"""
     code = normalize_code(code_input)
     pin = _normalize_pin(pin_input)
     if not code:
@@ -607,6 +769,9 @@ def login_web(code_input: str, pin_input: str) -> dict:
 
     _check_code_lock(code)
     init_activation_db()
+    fingerprint = _fingerprint_hash(browser_hint)
+    bid = _normalize_browser_id(browser_id, fingerprint)
+    label = _browser_label(user_agent)
 
     with _db_lock, sqlite3.connect(DB_PATH) as conn:
         row = conn.execute(
@@ -630,11 +795,81 @@ def login_web(code_input: str, pin_input: str) -> dict:
         _record_code_fail(code)
         raise HTTPException(status_code=401, detail="激活码或口令不正确")
 
-    _code_fail_state.pop(code, None)
     user_id, openid = derive_web_identity(code)
     uid = bound_user_id or user_id
     ensure_user_row(uid, bound_openid or openid)
-    return {"user_id": uid, "openid": bound_openid or openid, **get_status(uid)}
+    now_str = _now()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        browser_info = _bind_browser(conn, code, bid, fingerprint, label, now_str)
+        conn.commit()
+    _code_fail_state.pop(code, None)
+    return {
+        "user_id": uid,
+        "openid": bound_openid or openid,
+        "browsers_used": browser_info["count"],
+        **get_status(uid),
+    }
+
+
+# ----------------------------------------------------------------------------
+# 激活码浏览器列表（客服解绑用）
+# ----------------------------------------------------------------------------
+def list_code_browsers(code_input: str) -> dict:
+    """查看某张激活码当前绑定的浏览器列表（不暴露完整指纹与全部 UA）。"""
+    code = normalize_code(code_input)
+    init_activation_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        exists = conn.execute("SELECT 1 FROM activation_codes WHERE code = ?", (code,)).fetchone()
+        if not exists:
+            raise HTTPException(status_code=404, detail="激活码不存在")
+        rows = conn.execute(
+            "SELECT browser_id, fingerprint, label, created_at, last_seen_at"
+            " FROM activation_code_browsers WHERE code = ? ORDER BY created_at, browser_id",
+            (code,),
+        ).fetchall()
+    return {
+        "code": code,
+        "max_browsers": MAX_BROWSERS_PER_CODE,
+        "count": len(rows),
+        "browsers": [
+            {
+                "browser_id": row[0],
+                "fingerprint": (row[1] or "")[:8],
+                "label": row[2] or "",
+                "created_at": row[3],
+                "last_seen_at": row[4],
+            }
+            for row in rows
+        ],
+    }
+
+
+def unbind_code_browser(code_input: str, browser_id: str) -> int:
+    """解绑指定浏览器（客户换设备/清数据后由卖家调用）。返回删除条数。"""
+    code = normalize_code(code_input)
+    bid = (browser_id or "").strip()
+    if not bid:
+        raise HTTPException(status_code=400, detail="browser_id 不能为空")
+    init_activation_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        removed = conn.execute(
+            "DELETE FROM activation_code_browsers WHERE code = ? AND browser_id = ?",
+            (code, bid),
+        ).rowcount
+        conn.commit()
+    return removed
+
+
+def reset_code_browsers(code_input: str) -> int:
+    """清空某张激活码的全部浏览器绑定（设备全换/客户丢失所有旧设备时用）。"""
+    code = normalize_code(code_input)
+    init_activation_db()
+    with _db_lock, sqlite3.connect(DB_PATH) as conn:
+        removed = conn.execute(
+            "DELETE FROM activation_code_browsers WHERE code = ?", (code,)
+        ).rowcount
+        conn.commit()
+    return removed
 
 
 # ----------------------------------------------------------------------------

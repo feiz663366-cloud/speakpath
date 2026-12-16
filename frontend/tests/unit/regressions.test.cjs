@@ -212,6 +212,45 @@ test('voice capture only uploads speech frames and pauses while AI is talking', 
   assert.equal(starts, 1)
 })
 
+test('browser identity survives half-cleared storage and is stable per environment', () => {
+  const storage = new Map()
+  let cookieJar = {}
+  let randomCall = 0
+  const document = {
+    get cookie() { return Object.entries(cookieJar).map(([k, v]) => `${k}=${v}`).join('; ') },
+    set cookie(value) { const [pair] = String(value).split(';'); const [k, v] = pair.split('='); cookieJar[k] = v || '' },
+    createElement: () => ({
+      getContext: () => ({ fillRect() {}, fillText() {}, beginPath() {}, arc() {}, stroke() {} }),
+      toDataURL: () => 'data:image/png;base64,test-canvas',
+    }),
+  }
+  const identityMod = loadModule('browser-identity', {}, {
+    uni: {
+      getStorageSync: (k) => storage.get(k) || '',
+      setStorageSync: (k, v) => storage.set(k, v),
+    },
+    document,
+    location: { protocol: 'https:' },
+    crypto: { getRandomValues: (arr) => { randomCall++; for (let i = 0; i < arr.length; i++) arr[i] = (i + 1 + randomCall * 17) & 255; return arr } },
+    navigator: { userAgent: 'UnitTest UA', platform: 'MacIntel', languages: ['zh-CN', 'en'], language: 'zh-CN', hardwareConcurrency: 8, maxTouchPoints: 0 },
+    screen: { width: 390, height: 844, availWidth: 390, availHeight: 844, colorDepth: 24 },
+    window: { devicePixelRatio: 3 },
+  })
+  const a = identityMod.getBrowserIdentity()
+  assert.match(a.browser_id, /^b_[a-f0-9]{32}$/)
+  assert.match(a.browser_hint, /^[a-f0-9]{16}$/)
+  // 清掉 localStorage，仍能从 Cookie 找回同一个 browser_id
+  storage.clear()
+  const b = identityMod.getBrowserIdentity()
+  assert.equal(b.browser_id, a.browser_id)
+  // 再清掉 Cookie（=全部站点数据），会生成新的随机 ID，但指纹摘要仍相同
+  cookieJar = {}
+  storage.clear()
+  const c = identityMod.getBrowserIdentity()
+  assert.notEqual(c.browser_id, a.browser_id)
+  assert.equal(c.browser_hint, a.browser_hint)
+})
+
 test('production API configuration rejects local, insecure and placeholder origins', () => {
   const { validateProductionApiBase } = loadModule('production-config', {}, { URL })
   assert.doesNotThrow(() => validateProductionApiBase('https://api.yanlianai.cn/api/v1'))

@@ -70,7 +70,7 @@ const titleText = computed(() => {
 
 const bodyText = computed(() => {
   if (step.value === 'pin-new') {
-    return '4–8 位数字，好记就行。以后换手机、换浏览器，输同一张码加这个口令就能回到你的练习记录。'
+    return '4–8 位数字，好记就行。每个激活码最多可在 3 个不同浏览器上使用，换设备需联系卖家解绑旧浏览器。'
   }
   if (step.value === 'pin-login') {
     return planName.value

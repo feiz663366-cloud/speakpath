@@ -89,3 +89,23 @@ def overview(_: None = Depends(_guard)):
 def revoke(request: RevokeRequest, _: None = Depends(_guard)):
     changed = activation_service.revoke_codes(request.codes)
     return {"revoked": changed}
+
+
+# ----------------------------------------------------------------------------
+# 浏览器名额管理：每个激活码最多绑定 3 个浏览器，客服可查看/解绑
+# ----------------------------------------------------------------------------
+@router.get("/codes/{code}/browsers")
+def code_browsers(code: str, _: None = Depends(_guard)):
+    return activation_service.list_code_browsers(code)
+
+
+@router.post("/codes/{code}/browsers/{browser_id}/unbind")
+def unbind_browser(code: str, browser_id: str, _: None = Depends(_guard)):
+    removed = activation_service.unbind_code_browser(code, browser_id)
+    return {"removed": removed}
+
+
+@router.post("/codes/{code}/browsers/reset")
+def reset_browsers(code: str, _: None = Depends(_guard)):
+    removed = activation_service.reset_code_browsers(code)
+    return {"removed": removed}

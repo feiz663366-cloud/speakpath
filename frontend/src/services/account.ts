@@ -6,14 +6,17 @@
  * Authorization。改造前 web 端的做法是「没有 token 就不带」，靠后端开发环境的
  * 匿名放行勉强能跑——一旦上线，所有客户会共用同一个匿名账号，训练记录全部串在一起。
  *
- * 设计取舍（刻意如此）：
- * - **不绑定设备**。客户换手机、清缓存、换浏览器只需重新输一遍「码 + 口令」，
- *   不需要找你解绑。绑定设备换来的安全性很有限，换来的客服工单却很多。
- * - 口令 4–8 位数字，够短到客户愿意记，配合「码本身当 salt」+ 5 次失败锁定，
- *   挡住了「转发码」和「猜口令」两个主要威胁。
+ * 设计取舍：
+ * - **每个激活码最多 3 个不同浏览器**。主标识是本地随机生成的 `browser_id`
+ *   （localStorage + Cookie 双存），指纹只用于本地 ID 丢失时辅助认回同一个浏览器；
+ *   满 3 个后新浏览器会被拦截，需卖家通过管理接口解绑旧浏览器。
+ * - 口令 4–8 位数字，足够短好记，配合「码本身当 salt」+ 5 次失败锁定，
+ *   挡住「转发码」和「猜口令」两个威胁；浏览器名额限制用于减少一码多设备外传。
+ * - 具体识别方式与边界处理见 docs/BROWSER_LIMIT.md。
  */
 import { API_BASE_URL, NEED_CODE_LOGIN, TOKEN_KEY } from './env'
 import { isMiniProgram } from './platform'
+import { getBrowserIdentity } from './browser-identity'
 
 export { NEED_CODE_LOGIN }
 
@@ -28,7 +31,14 @@ export type CodeState =
   /** 小程序期内激活过的老码，绑的是微信身份，网页版认不了 */
   | 'legacy'
 
-export type CodeCheck = { code: string; state: CodeState; plan_name?: string | null }
+export type CodeCheck = {
+  code: string
+  state: CodeState
+  plan_name?: string | null
+  browsers_used?: number
+  max_browsers?: number
+  browser_bound?: boolean
+}
 
 export type WebSession = {
   token: string
@@ -119,13 +129,14 @@ function toSession(payload: unknown): WebSession {
   }
 }
 
-/** 输入码之后先问一句：这张码要「设口令」还是「输口令」。 */
+/** 输入码之后先问一句：这张码要「设口令」还是「输口令」，本浏览器有没有名额。 */
 export async function checkCode(code: string): Promise<CodeCheck> {
+  const identity = getBrowserIdentity()
   const res = await new Promise<RawResponse>((resolve, reject) => {
     uni.request({
       url: `${API_BASE_URL}/auth/code/check`,
       method: 'GET',
-      data: { code },
+      data: { code, ...identity },
       timeout: 20000,
       success: (r) => resolve({ status: r.statusCode ?? 0, data: r.data }),
       fail: (err) => reject(new Error(err?.errMsg || '网络连接失败，请检查网络后重试')),
@@ -136,13 +147,15 @@ export async function checkCode(code: string): Promise<CodeCheck> {
 }
 
 export async function activateCode(code: string, pin: string): Promise<WebSession> {
-  const res = await post('/auth/code/activate', { code, pin })
+  const identity = getBrowserIdentity()
+  const res = await post('/auth/code/activate', { code, pin, ...identity })
   if (res.status >= 200 && res.status < 300) return toSession(res.data)
   throw new Error(detailOf(res.data, '激活失败，请稍后重试'))
 }
 
 export async function loginWithCode(code: string, pin: string): Promise<WebSession> {
-  const res = await post('/auth/code/login', { code, pin })
+  const identity = getBrowserIdentity()
+  const res = await post('/auth/code/login', { code, pin, ...identity })
   if (res.status >= 200 && res.status < 300) return toSession(res.data)
   throw new Error(detailOf(res.data, '登录失败，请核对激活码与口令'))
 }

@@ -19,6 +19,7 @@ def _make_code() -> str:
 
 def _cleanup(code: str, user_id: str) -> None:
     with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("DELETE FROM activation_code_browsers WHERE code = ?", (code,))
         conn.execute("DELETE FROM activation_codes WHERE code = ?", (code,))
         conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
         conn.commit()

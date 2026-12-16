@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
@@ -19,10 +19,16 @@ class ActivateRequest(BaseModel):
 
 
 class CodeLoginRequest(BaseModel):
-    """网页版登录：码 + 口令。口令单独传，不拼进 code 里，避免日志里连带记录。"""
+    """网页版登录：码 + 口令。口令单独传，不拼进 code 里，避免日志里连带记录。
+
+    browser_id 是前端生成并在 localStorage + Cookie 双存的随机浏览器标识；
+    browser_hint 是浏览器指纹摘要，只用于本地标识被清掉时辅助认回同一个浏览器。
+    """
 
     code: str = Field(min_length=1, max_length=64)
     pin: str = Field(min_length=1, max_length=16)
+    browser_id: str | None = Field(default=None, max_length=64)
+    browser_hint: str | None = Field(default=None, max_length=128)
 
 
 @router.post("/wechat/login")
@@ -83,18 +89,35 @@ async def activate(request: ActivateRequest, user: dict = Depends(current_user))
 # 换成「他手里那张码」，口令作第二因素。
 # ----------------------------------------------------------------------------
 @router.get("/code/check")
-async def code_check(code: str):
-    """输入码之后先问一句：这张码是「首次」还是「已设过口令」。
+async def code_check(
+    request: Request,
+    code: str,
+    browser_id: str | None = None,
+    browser_hint: str | None = None,
+):
+    """输入码之后先问一句：这张码是「首次」还是「已设过口令」，以及本浏览器有没有名额。
 
-    前端据此决定下一步显示「设置口令」还是「输入口令」，少一次试错。
+    前端据此决定下一步显示「设置口令」还是「输入口令」，少一次试错；
+    满 3 个浏览器且本浏览器未绑定会直接返回 403，前端展示 detail。
     """
-    return activation_service.code_state(code)
+    return activation_service.code_state(
+        code,
+        browser_id=browser_id,
+        browser_hint=browser_hint,
+        user_agent=request.headers.get("user-agent"),
+    )
 
 
 @router.post("/code/activate")
-async def code_activate(request: CodeLoginRequest):
-    """首次激活：设置口令并绑定账号。返回的 token 与小程序登录完全同构。"""
-    result = activation_service.activate_web(request.code, request.pin)
+async def code_activate(request: Request, payload: CodeLoginRequest):
+    """首次激活：设置口令并绑定账号，同时占用该码的第 1 个浏览器名额。"""
+    result = activation_service.activate_web(
+        payload.code,
+        payload.pin,
+        browser_id=payload.browser_id,
+        browser_hint=payload.browser_hint,
+        user_agent=request.headers.get("user-agent"),
+    )
     return {
         "access_token": auth_service.issue_token(result["user_id"], result["openid"]),
         "token_type": "bearer",
@@ -106,13 +129,20 @@ async def code_activate(request: CodeLoginRequest):
             "vip_expire_at": result["vip_expire_at"],
             "is_permanent": result["is_permanent"],
             "days_left": result["days_left"],
+            "browsers_used": result.get("browsers_used"),
         },
     }
 
 
 @router.post("/code/login")
-async def code_login(request: CodeLoginRequest):
-    result = activation_service.login_web(request.code, request.pin)
+async def code_login(request: Request, payload: CodeLoginRequest):
+    result = activation_service.login_web(
+        payload.code,
+        payload.pin,
+        browser_id=payload.browser_id,
+        browser_hint=payload.browser_hint,
+        user_agent=request.headers.get("user-agent"),
+    )
     return {
         "access_token": auth_service.issue_token(result["user_id"], result["openid"]),
         "token_type": "bearer",
@@ -123,5 +153,6 @@ async def code_login(request: CodeLoginRequest):
             "vip_expire_at": result["vip_expire_at"],
             "is_permanent": result["is_permanent"],
             "days_left": result["days_left"],
+            "browsers_used": result.get("browsers_used"),
         },
     }
